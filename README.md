@@ -148,3 +148,8 @@ These models are used for the custom weapons and are licensed under [Creative Co
 - ["Bullet 7.35×51mm carcano"](https://skfb.ly/oxFNS) by **CN08**
 
 These models were resized, re-rigged and animated for use in Black Ops II. The GPL-3.0 license above covers this mod's code; the 3D models stay under their own CC BY 4.0 licenses.
+
+### Audio credits
+
+- Thanks to the YouTube video ["COD Zombies Ray Gun Sounds"](https://www.youtube.com/watch?v=T7r0OtXcnTs) for helping get the right audio for the Ray Gun.
+
