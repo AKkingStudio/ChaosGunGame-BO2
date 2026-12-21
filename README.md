@@ -139,3 +139,14 @@ Black Ops II is © Activision / Treyarch. This is an unofficial fan mod and is n
 - Made by **AKkingStudio**
 - Built for [Plutonium T6](https://plutonium.pw/)
 - Thanks to [OpenAssetTools](https://github.com/Laupetin/OpenAssetTools) and the [plutoniummod t6-scripts dump](https://github.com/plutoniummod/t6-scripts) for documenting how BO2's Gun Game works
+
+### 3D model credits
+
+These models are used for the custom weapons and are licensed under [Creative Commons Attribution 4.0 (CC BY 4.0)](http://creativecommons.org/licenses/by/4.0/):
+
+- ["Model 1891/1938 Carcano Rifle"](https://skfb.ly/ptzMu) by **Arquebus**
+- ["Colt 1911"](https://skfb.ly/6nEUA) by **AlexChuchvaga**
+- ["Bullet 7.35×51mm carcano"](https://skfb.ly/oxFNS) by **CN08**
+- ["STG-44"](https://skfb.ly/69VPN) by **Arbuzz747**
+
+These models were resized, re-rigged and animated for use in Black Ops II. The GPL-3.0 license above covers this mod's code; the 3D models stay under their own CC BY 4.0 licenses.
