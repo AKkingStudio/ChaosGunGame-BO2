@@ -102,7 +102,7 @@
   <div class="wrap">
     <nav>
       <div class="brand">Chaos <span>Gun Game</span></div>
-      <ul><li><a href="#features">Features</a></li><li><a href="#guns">Custom guns</a></li><li><a href="#events">Events</a></li><li><a href="#install">Install</a></li><li><a href="#settings">Settings</a></li><li><a href="https://github.com/AKkingStudio/ChaosGunGame-BO2">GitHub</a></li></ul>
+      <ul><li><a href="#features">Features</a></li><li><a href="#guns">Custom guns</a></li><li><a href="#crates">Care packages</a></li><li><a href="#events">Events</a></li><li><a href="#install">Install</a></li><li><a href="#settings">Settings</a></li><li><a href="https://github.com/AKkingStudio/ChaosGunGame-BO2">GitHub</a></li></ul>
     </nav>
     <div class="hero">
       <div class="menu">
@@ -111,6 +111,7 @@
         <a href="#features">Features</a>
         <a href="#guns">Custom guns</a>
         <a href="#mods">Gun mods</a>
+        <a href="#crates">Care packages</a>
         <a href="#roulette">Roulette</a>
         <a href="#events">Events</a>
         <a href="#install">Install</a>
@@ -145,7 +146,7 @@
       <div class="card"><span class="k">Gun mods</span><h3>They stack</h3><p>Up to 2 custom mods per gun, each a 75% roll. Pack-a-Punch and care packages can add more. Good mods in green, evil in red.</p></div>
       <div class="card"><span class="k">Machine</span><h3>Pack-a-Punch</h3><p>Drops onto the map at the start. Use it for up to 2 new mods (75% good, 25% evil), then it flies off and lands somewhere else 30 seconds later.</p></div>
       <div class="card"><span class="k">Perks</span><h3>3 random perks</h3><p>Kept for the whole match. Includes the custom perk Lung Extensions: unlimited stamina, or extra speed if you already have it.</p></div>
-      <div class="card"><span class="k">Care packages</span><h3>Every 60 seconds</h3><p>Marked on the map. Hold Use for a second: skip a gun, new attachments, a perk, grenades, power-ups, a good mod, a scorestreak, or a trap. Every chance is adjustable.</p></div>
+      <div class="card"><span class="k">Care packages</span><h3>Every 60 seconds</h3><p>Marked on the map. Hold Use for a second: 13 possible rewards, from skipping a gun to a scorestreak, or a trap. <a href="#crates">See the chances</a>.</p></div>
       <div class="card"><span class="k">HUD</span><h3>Hold TAB</h3><p>See your perks, attachments and every custom mod on your gun.</p></div>
       <div class="card"><span class="k">Callouts</span><h3>5 and 10 kills</h3><p>Go on a streak and everyone sees CAUTION with your name. You're pinged on the minimap for 10 seconds.</p></div>
     </div>
@@ -183,6 +184,30 @@
       <tr><td class="good"><b>Grippy</b>: 25% less recoil</td><td class="evil"><b>Slippery</b>: slower to raise</td></tr>
       <tr><td class="good"><b>Uranium Tipped</b>: hits poison for 10 s, stacking</td><td></td></tr>
     </table></div>
+  </div>
+</section>
+
+<section id="crates">
+  <div class="wrap">
+    <h2><small>Every 60 seconds</small>Care packages</h2>
+    <p class="sub">One drops at the start of the match, then one every minute, plus 10 more during the Supply Drops event. Each is marked on the minimap and on screen, and disappears after 40 seconds if nobody opens it. Hold <b>Use</b> next to one for a second to see what you got.</p>
+    <div class="panel"><table>
+      <tr><th>Reward</th><th>What it does</th><th>Chance</th><th>Setting</th></tr>
+      <tr><td><b>Skip A Gun</b></td><td>Promotes you one gun (never onto the final weapon)</td><td class="d">3.7%</td><td><code>cgg_crate_skip 6</code></td></tr>
+      <tr><td><b>New Attachments</b></td><td>Re-rolls the attachments on your current gun</td><td class="d">8.7%</td><td><code>cgg_crate_reroll 14</code></td></tr>
+      <tr><td><b>Bonus Perk</b></td><td>An extra random perk until you die</td><td class="d">8.7%</td><td><code>cgg_crate_perk 14</code></td></tr>
+      <tr><td><b>Grenade</b></td><td>One random lethal or tactical</td><td class="d">9.3%</td><td><code>cgg_crate_grenade 15</code></td></tr>
+      <tr><td><b>4 Grenades</b></td><td>One random lethal you can throw 4 times</td><td class="d">6.2%</td><td><code>cgg_crate_grenades4 10</code></td></tr>
+      <tr><td><b>Fast Reload</b></td><td>Faster reloads for 30 seconds</td><td class="d">11.2%</td><td><code>cgg_crate_fastreload 18</code></td></tr>
+      <tr><td><b>Invisible</b></td><td>Invisible for 20 seconds</td><td class="d">6.2%</td><td><code>cgg_crate_invisible 10</code></td></tr>
+      <tr><td><b>Immortal</b></td><td>Can't be hurt for 10 seconds</td><td class="d">6.2%</td><td><code>cgg_crate_immortal 10</code></td></tr>
+      <tr><td><b>Unlimited Stamina</b></td><td>Endless sprint for 30 seconds</td><td class="d">10.6%</td><td><code>cgg_crate_stamina 17</code></td></tr>
+      <tr><td><b>Good Modifier</b></td><td>A good gun mod you don't have yet</td><td class="d">10.6%</td><td><code>cgg_crate_goodmod 17</code></td></tr>
+      <tr><td><b>Scorestreak</b></td><td>Goes off right away: UAV, Counter-UAV, Orbital VSAT, EMP Systems or Swarm</td><td class="d">6.2%</td><td><code>cgg_crate_streak 10</code></td></tr>
+      <tr><td class="evil"><b>Trap: BOOM</b></td><td>The crate blows up on you</td><td class="d">6.2%</td><td><code>cgg_crate_boom 10</code></td></tr>
+      <tr><td class="evil"><b>Trap: Mortars</b></td><td>A mortar lands on you</td><td class="d">6.2%</td><td><code>cgg_crate_mortar 10</code></td></tr>
+    </table></div>
+    <p class="note">Change any chance in the console, for example <code>seta cgg_crate_streak 30</code>. The numbers are weights, not percentages: each reward's chance is its weight divided by the total of all of them, and 0 means never.</p>
   </div>
 </section>
 
