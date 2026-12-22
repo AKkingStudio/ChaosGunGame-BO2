@@ -95,6 +95,12 @@
   .bar i{display:block;height:100%;background:var(--hot);animation:load 3s ease-in-out infinite alternate}
   @keyframes load{from{width:8%}to{width:100%}}
   @media (prefers-reduced-motion:reduce){.bar i{animation:none;width:100%}}
+  form{display:grid;gap:14px;padding:22px}
+  form label{display:grid;gap:4px;font-size:15px;color:var(--muted)}
+  input,select,textarea{width:100%;font:16px "Barlow",system-ui,sans-serif;color:var(--text);background:#040506;border:1px solid var(--line);padding:10px 12px}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--hot)}
+  textarea{min-height:140px;resize:vertical}
+  form .btn{border:0;cursor:pointer;justify-self:start;font-family:"Teko","Barlow Condensed",sans-serif;text-transform:uppercase}
 </style>
 </head>
 <body>
@@ -102,7 +108,7 @@
   <div class="wrap">
     <nav>
       <div class="brand">Chaos <span>Gun Game</span></div>
-      <ul><li><a href="#features">Features</a></li><li><a href="#guns">Custom guns</a></li><li><a href="#crates">Care packages</a></li><li><a href="#events">Events</a></li><li><a href="#install">Install</a></li><li><a href="#settings">Settings</a></li><li><a href="https://github.com/AKkingStudio/ChaosGunGame-BO2">GitHub</a></li></ul>
+      <ul><li><a href="#features">Features</a></li><li><a href="#guns">Custom guns</a></li><li><a href="#crates">Care packages</a></li><li><a href="#events">Events</a></li><li><a href="#install">Install</a></li><li><a href="#settings">Settings</a></li><li><a href="#feedback">Feedback</a></li><li><a href="https://github.com/AKkingStudio/ChaosGunGame-BO2">GitHub</a></li></ul>
     </nav>
     <div class="hero">
       <div class="menu">
@@ -116,6 +122,7 @@
         <a href="#events">Events</a>
         <a href="#install">Install</a>
         <a href="#settings">Settings</a>
+        <a href="#feedback">Feedback</a>
       </div>
       <div>
         <div class="tag">Plutonium T6 · Free mod · v1.2</div>
@@ -290,6 +297,22 @@
   </div>
 </section>
 
+<section id="feedback">
+  <div class="wrap two">
+    <div>
+      <h2><small>Tell us what you think</small>Feedback</h2>
+      <p class="sub">Found a bug, got an idea or want to rate a gun? Fill this in and press <b>Send</b>. GitHub opens with your message already typed: press its green <b>Create</b> button to post it.</p>
+      <p class="note">You need a free GitHub account to post. Posts are public, so leave out personal details.</p>
+    </div>
+    <div class="panel"><form id="fb">
+      <label>Type<select name="type"><option>Bug</option><option>Idea</option><option>Other</option></select></label>
+      <label>Short summary<input name="summary" required maxlength="100" placeholder="Care package marker never goes away"></label>
+      <label>Details<textarea name="details" required maxlength="3000" placeholder="What happened? Which map and gun? Full or Classic version?"></textarea></label>
+      <button class="btn primary" type="submit">Send feedback</button>
+    </form></div>
+  </div>
+</section>
+
 <footer>
   <div class="wrap">
     <p style="margin:0 0 14px"><b style="color:var(--text)">3D model credits</b> (all <a href="http://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>):
@@ -301,5 +324,14 @@
     Unofficial fan mod, not affiliated with Activision, Treyarch or Plutonium.
   </div>
 </footer>
+<script>
+  document.getElementById("fb").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var f = e.target.elements;
+    var url = "https://github.com/AKkingStudio/ChaosGunGame-BO2/issues/new?title=" +
+      encodeURIComponent("[" + f.type.value + "] " + f.summary.value) + "&body=" + encodeURIComponent(f.details.value);
+    if (!window.open(url, "_blank")) location.href = url;
+  });
+</script>
 </body>
 </html>
