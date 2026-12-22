@@ -1,5 +1,68 @@
 # Changelog
 
+## 1.2 — Zombies, Hellhounds and a calmer server
+
+Compared with 1.1. Same two downloads: **Chaos Gun Game** (with the custom guns and `mod.ff`) and **Chaos Gun Game (Classic)** (stock weapons only). Everyone in a lobby needs the same version: scripts run on the host, but the full version's `mod.ff` has to match.
+
+### Fixes
+- **Server crash fixed: "G_FindConfigstringIndex: overflow".** Holding TAB built a new on-screen sentence every time, and the server ran out of room for text and disconnected everyone. The TAB panel now shows one name per line in three columns (Perks, Attachments, Gun mods), so the same names are reused.
+- **TAB shows every mod** on your gun, not just the first few.
+- **Explosive Rounds work again**, and now show a small explosion where each bullet lands.
+- **Un-extended Mag no longer loops reloads forever** on guns that load one round at a time (Carcano, Python, Olympia).
+- **Bots no longer lose their gun** after getting a kill.
+- **Map markers work** for Marked, kill-streak callouts, mortar strikes, care packages and Pack-a-Punch.
+- **Care packages and mortars land all over the map**, not just in a few spots.
+- **Sticks And Stones** now gives 2 tomahawks right away and empties everyone's reserve ammo.
+- Staminup ending (or the stamina care package running out) no longer takes away a Lung Extensions player's sprint.
+
+### New events (15 in total)
+| Event | Lasts | Effect |
+|---|---|---|
+| **Humiliated** | 30 s | Humiliations knock you back 2 guns |
+| **Zombie Horde** | rest of the match | Up to 20 knife-only zombie bots join (only as many as fit on the server). They're fast and sprint forever, and the fewer that fit, the more health each has (60 to 600). Dying to one is a humiliation; killing one doesn't move you up. Once per match; if no zombie fits, a different event is picked |
+| **Hellhounds** | until killed | 10 AI attack dogs (the scorestreak dogs) spawn and hunt everyone. A hound kill is half a humiliation: every 2nd hound death knocks you back a gun |
+| **Elasticity** | 30 s | Bodies get launched hard in the direction they were shot |
+
+### Event changes
+- **Event timer:** a countdown just above your score shows each running event and how long it has left.
+- The event title shows higher up on the screen.
+- The first event comes after **60 seconds** (was 2 minutes).
+- **Leave A Gift:** 90 seconds (was 3 minutes).
+- **Headshot223:** 20 seconds (was 1 minute), and explosives can kill too.
+- **Supply Drops:** all 10 crates drop within 30 seconds (was 2 minutes).
+- **Clankers!!!:** up to 4 bots for 1 minute, never over the server's player limit (was 1 bot for the rest of the match). If the server is full, a different event happens.
+- **Watch The Skies:** a strike every 8 seconds (was 15), spread around the map; only the first one is announced.
+- **Lightning Rounds:** Tranzit's electric trap and shock effects (full version).
+
+### Gun mods
+- New good mod: **Uranium Tipped**. Every hit poisons the target for 1 damage a second for 10 seconds, and poisons stack. Poison kills count as kills with your gun.
+- A gun now rolls **at most 2 custom mods** (Pack-a-Punch and care packages can still add more).
+- Mods you had on your previous gun are much less likely to come up again.
+- **Pack-a-Punch** gives **2 mods** when your gun has room for them.
+
+### Perks
+- New custom perk: **Lung Extensions** (unlimited stamina). If you have it and get unlimited stamina again from Staminup or a care package, you run **20% faster** instead.
+
+### Care packages
+- New rewards: a **Scorestreak** that goes off right away (UAV, Counter-UAV, Orbital VSAT, EMP Systems or Swarm; Gun Game would wipe a held one on your next gun) and **4 Grenades** (one random lethal you can throw 4 times).
+- **Every reward's chance can be changed** with the `cgg_crate_*` settings (see the README). New defaults: Skip A Gun is rarer (3.7%); Fast Reload, Unlimited Stamina and Good Modifier are the most common.
+- Unopened crates disappear after **40 seconds** (was 90) and stay marked on the map until then.
+
+### Custom guns (full version)
+- **Ray Gun** hits harder: 35 per direct hit, plus a blast of 55 to 25 damage around the impact.
+- **Barrett M82A1** is pinpoint accurate when scoped (hip fire is still wild).
+
+### Callouts
+- Kill-streak callouts say **CAUTION** and trigger at 5 kills and again at 10.
+
+### Settings
+| Setting | 1.1 default | 1.2 default |
+|---|---|---|
+| `cgg_minatt` | 3 | **1** |
+| `cgg_eventinterval` | 120 | **60** |
+| `cgg_cratelife` | 90 | **40** |
+| `cgg_crate_skip` … `cgg_crate_mortar` | new | see README |
+
 ## 1.1 — custom guns, Pack-a-Punch and stacking gun mods
 
 Compared with 1.0. Two downloads now:

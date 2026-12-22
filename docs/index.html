@@ -117,11 +117,11 @@
         <a href="#settings">Settings</a>
       </div>
       <div>
-        <div class="tag">Plutonium T6 · Free mod · v1.1</div>
+        <div class="tag">Plutonium T6 · Free mod · v1.2</div>
         <h1>Gun Game,<br><em>but chaos.</em></h1>
         <p class="lead">Random guns, including six custom weapons. A random build for every player, gun mods that stack, Pack-a-Punch, care packages, a roulette wheel and random events that keep coming faster until the match ends.</p>
         <div class="btns">
-          <a class="btn primary" href="https://github.com/AKkingStudio/ChaosGunGame-BO2/releases/latest">Download v1.1</a>
+          <a class="btn primary" href="https://github.com/AKkingStudio/ChaosGunGame-BO2/releases/latest">Download v1.2</a>
           <a class="btn ghost" href="https://github.com/AKkingStudio/ChaosGunGame-BO2">View on GitHub</a>
         </div>
         <p class="note">Two downloads: the full mod with custom guns, or Classic (stock weapons only). Only changes Gun Game; every other mode plays normally.</p>
@@ -141,13 +141,13 @@
     <p class="sub">Every match is different, and every player has a different version of every gun.</p>
     <div class="grid">
       <div class="card"><span class="k">The ladder</span><h3>Random guns</h3><p>19 random guns from every class in the game (custom guns included), re-rolled every match. The final weapon is always the Ballistic Knife.</p></div>
-      <div class="card"><span class="k">Builds</span><h3>Random attachments</h3><p>Every player gets their own build on every gun (3 to 4 attachments by default). It stays the same until you move to the next gun.</p></div>
-      <div class="card"><span class="k">Gun mods</span><h3>They stack</h3><p>A 75% chance of a custom mod, then another 75% chance of another, and so on. Good mods in green, evil mods in red.</p></div>
-      <div class="card"><span class="k">Machine</span><h3>Pack-a-Punch</h3><p>Drops onto the map at the start. Use it for a new mod (75% good, 25% evil), then it flies off and lands somewhere else 30 seconds later.</p></div>
-      <div class="card"><span class="k">Perks</span><h3>3 random perks</h3><p>Rolled at the start and kept for the whole match.</p></div>
-      <div class="card"><span class="k">Care packages</span><h3>Every 60 seconds</h3><p>Shown on the minimap. Hold Use for a second: skip a gun, new attachments, a bonus perk, a grenade, power-ups, a good mod, or a trap.</p></div>
+      <div class="card"><span class="k">Builds</span><h3>Random attachments</h3><p>Every player gets their own build on every gun (1 to 4 attachments by default). It stays the same until you move to the next gun.</p></div>
+      <div class="card"><span class="k">Gun mods</span><h3>They stack</h3><p>Up to 2 custom mods per gun, each a 75% roll. Pack-a-Punch and care packages can add more. Good mods in green, evil in red.</p></div>
+      <div class="card"><span class="k">Machine</span><h3>Pack-a-Punch</h3><p>Drops onto the map at the start. Use it for up to 2 new mods (75% good, 25% evil), then it flies off and lands somewhere else 30 seconds later.</p></div>
+      <div class="card"><span class="k">Perks</span><h3>3 random perks</h3><p>Kept for the whole match. Includes the custom perk Lung Extensions: unlimited stamina, or extra speed if you already have it.</p></div>
+      <div class="card"><span class="k">Care packages</span><h3>Every 60 seconds</h3><p>Marked on the map. Hold Use for a second: skip a gun, new attachments, a perk, grenades, power-ups, a good mod, a scorestreak, or a trap. Every chance is adjustable.</p></div>
       <div class="card"><span class="k">HUD</span><h3>Hold TAB</h3><p>See your perks, attachments and every custom mod on your gun.</p></div>
-      <div class="card"><span class="k">Callouts</span><h3>5-kill streaks</h3><p>Go on a streak and everyone hears your name. You're pinged on the minimap for 10 seconds.</p></div>
+      <div class="card"><span class="k">Callouts</span><h3>5 and 10 kills</h3><p>Go on a streak and everyone sees CAUTION with your name. You're pinged on the minimap for 10 seconds.</p></div>
     </div>
   </div>
 </section>
@@ -181,6 +181,7 @@
       <tr><td class="good"><b>Barrel Choke</b>: more range</td><td class="evil"><b>Heavy</b>: move slower</td></tr>
       <tr><td class="good"><b>Stabilizer</b>: less sway</td><td class="evil"><b>Full Rubber Jacket</b>: 25% less damage</td></tr>
       <tr><td class="good"><b>Grippy</b>: 25% less recoil</td><td class="evil"><b>Slippery</b>: slower to raise</td></tr>
+      <tr><td class="good"><b>Uranium Tipped</b>: hits poison for 10 s, stacking</td><td></td></tr>
     </table></div>
   </div>
 </section>
@@ -198,7 +199,7 @@
       <tr><td><b>Marked</b></td><td>First place shows on the minimap for 30 seconds</td></tr>
       <tr><td><b>Mulligan</b></td><td>Everyone gets new attachments and perks</td></tr>
       <tr><td><b>BOOM</b></td><td>A random number of players explode (no penalty)</td></tr>
-      <tr><td><b>Sticks and Stones</b></td><td>No reserve ammo, everyone gets a tomahawk, and tomahawk kills humiliate</td></tr>
+      <tr><td><b>Sticks and Stones</b></td><td>No reserve ammo, everyone gets 2 tomahawks, and tomahawk kills humiliate</td></tr>
     </table></div>
   </div>
 </section>
@@ -206,20 +207,24 @@
 <section id="events">
   <div class="wrap">
     <h2><small>Faster and faster</small>Random events</h2>
-    <p class="sub">The first event hits at 2:00. Each one after that comes 10% sooner, until there's one every 30 seconds.</p>
+    <p class="sub">The first event hits at 1:00. Each one after that comes 10% sooner, until there's one every 30 seconds. A timer shows how long each has left.</p>
     <div class="panel"><table>
       <tr><th>Event</th><th>Lasts</th><th>Effect</th></tr>
-      <tr><td><b>Leave A Gift</b></td><td class="d">3 min</td><td>Everyone who dies drops a live grenade</td></tr>
+      <tr><td><b>Leave A Gift</b></td><td class="d">90 s</td><td>Everyone who dies drops a live grenade</td></tr>
       <tr><td><b>Staminup</b></td><td class="d">2 min</td><td>Unlimited sprint for everyone</td></tr>
-      <tr><td><b>Headshot223</b></td><td class="d">1 min</td><td>Only headshots (and knives) do damage</td></tr>
-      <tr><td><b>Supply Drops</b></td><td class="d">2 min</td><td>10 extra care packages rain down</td></tr>
-      <tr><td><b>Clankers!!!</b></td><td class="d">permanent</td><td>A bot joins the match</td></tr>
-      <tr><td><b>Watch The Skies</b></td><td class="d">2 min</td><td>A mortar strike every 15 seconds</td></tr>
+      <tr><td><b>Headshot223</b></td><td class="d">20 s</td><td>Only headshots do damage (knives and explosives still kill)</td></tr>
+      <tr><td><b>Supply Drops</b></td><td class="d">30 s</td><td>10 extra care packages rain down</td></tr>
+      <tr><td><b>Clankers!!!</b></td><td class="d">1 min</td><td>Up to 4 bots join the match</td></tr>
+      <tr><td><b>Watch The Skies</b></td><td class="d">2 min</td><td>A mortar strike every 8 seconds</td></tr>
       <tr><td><b>Rocket Rifle</b></td><td class="d">10 s</td><td>Every shot also fires a rocket</td></tr>
       <tr><td><b>One Shot</b></td><td class="d">10 s</td><td>Every bullet kills in one hit</td></tr>
       <tr><td><b>Lightning Rounds</b></td><td class="d">30 s</td><td>Every hit zaps players near the target</td></tr>
       <tr><td><b>Unlimited Lethals</b></td><td class="d">30 s</td><td>A new random lethal after every throw</td></tr>
       <tr><td><b>Damn Its Got Some Kick!</b></td><td class="d">30 s</td><td>Recoil is 10x stronger</td></tr>
+      <tr><td><b>Humiliated</b></td><td class="d">30 s</td><td>Humiliations knock you back 2 guns</td></tr>
+      <tr><td><b>Zombie Horde</b></td><td class="d">rest of match</td><td>Up to 20 knife-only zombies join; dying to one is a humiliation</td></tr>
+      <tr><td><b>Hellhounds</b></td><td class="d">until killed</td><td>10 attack dogs hunt everyone</td></tr>
+      <tr><td><b>Elasticity</b></td><td class="d">30 s</td><td>Bodies go flying</td></tr>
     </table></div>
     <div class="bar"><i style="width:100%"></i></div>
   </div>
@@ -232,8 +237,8 @@
       <p class="sub">You need Black Ops II running through <a href="https://plutonium.pw/">Plutonium</a>.</p>
     </div>
     <ol class="steps">
-      <li><a href="https://github.com/AKkingStudio/ChaosGunGame-BO2/releases/latest">Download a ZIP from the latest release</a>: <code>ChaosGunGame-v1.1.zip</code> (with custom guns) or <code>ChaosGunGame-v1.1-Classic.zip</code> (stock weapons only).</li>
-      <li>Copy the <code>chaos_gun_game</code> folder from the ZIP into:
+      <li><a href="https://github.com/AKkingStudio/ChaosGunGame-BO2/releases/latest">Download a ZIP from the latest release</a>: <code>ChaosGunGame-v1.2.zip</code> (with custom guns) or <code>ChaosGunGame-v1.2-Classic.zip</code> (stock weapons only).</li>
+      <li>Copy the folder inside the ZIP (<code>chaos_gun_game</code> or <code>chaos_gun_game_classic</code>) into:
         <pre><code>%localappdata%\Plutonium\storage\t6\mods\</code></pre>
         (Press <b>Win + R</b>, paste that path and press Enter.)</li>
       <li>Start Black Ops II multiplayer, open <b>Mods</b> and pick <b>Chaos Gun Game</b>.</li>
@@ -249,12 +254,13 @@
     <div class="panel"><table>
       <tr><th>Command</th><th>Default</th><th>What it does</th></tr>
       <tr><td><code>seta cgg_bots 4</code></td><td>0</td><td>Add bots (BO2 doesn't normally allow them in Gun Game)</td></tr>
-      <tr><td><code>seta cgg_minatt 2</code></td><td>3</td><td>Fewest attachments per gun</td></tr>
+      <tr><td><code>seta cgg_minatt 2</code></td><td>1</td><td>Fewest attachments per gun</td></tr>
       <tr><td><code>seta cgg_maxatt 5</code></td><td>4</td><td>Most attachments per gun</td></tr>
       <tr><td><code>seta cgg_modchance 50</code></td><td>75</td><td>Chance of a custom gun mod (and of each extra one), in %</td></tr>
       <tr><td><code>seta cgg_crateinterval 30</code></td><td>60</td><td>Seconds between care packages</td></tr>
-      <tr><td><code>seta cgg_eventinterval 60</code></td><td>120</td><td>Seconds before the first event</td></tr>
+      <tr><td><code>seta cgg_eventinterval 90</code></td><td>60</td><td>Seconds before the first event</td></tr>
       <tr><td><code>seta cgg_roulette 0</code></td><td>1</td><td>Turn the roulette wheel off</td></tr>
+      <tr><td><code>seta cgg_crate_streak 30</code></td><td>10</td><td>Care package reward chances (one setting per reward, see the README)</td></tr>
     </table></div>
   </div>
 </section>

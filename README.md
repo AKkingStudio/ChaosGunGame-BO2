@@ -8,7 +8,7 @@ A **Black Ops II** multiplayer mod for **[Plutonium](https://plutonium.pw/)** th
 
 ---
 
-> **New in 1.1:** six custom guns (Carcano, Ray Gun, Olympia, M1911, Barrett, Python), the Pack-a-Punch machine, stacking good and evil gun mods, minimap markers and a TAB info panel. See the **[full change list](CHANGELOG.md)**.
+> **New in 1.2:** four new events (Humiliated, Zombie Horde, Hellhounds, Elasticity), an on-screen event timer, the Uranium Tipped gun mod, the Lung Extensions perk, scorestreaks and grenade bundles in care packages, adjustable care package chances, and a fix for the TAB server crash. See the **[full change list](CHANGELOG.md)**.
 
 ---
 
@@ -18,10 +18,10 @@ A **Black Ops II** multiplayer mod for **[Plutonium](https://plutonium.pw/)** th
 Carcano M91/38, Ray Gun, Olympia, M1911, Barrett M82A1 and Python join the random gun pool, with their own animations, sounds and special attachments (**Double Trigger** on the Olympia, **Fan Fire** on the Python). Want stock weapons only? Use **Chaos Gun Game (Classic)**.
 
 ### Pack-a-Punch
-Drops onto the map at the start of the match (shown on the minimap and on screen). Press **Use** to give your gun a random custom mod it doesn't have (75% good, 25% evil). It then flies away and lands somewhere new 30 seconds later.
+Drops onto the map at the start of the match (shown on the minimap and on screen). Press **Use** to give your gun up to 2 random custom mods it doesn't have (each 75% good, 25% evil). It then flies away and lands somewhere new 30 seconds later.
 
 ### Hold TAB
-Shows your perks and everything on your gun (attachments + custom mods).
+Shows your perks, attachments and every custom mod on your gun (good in green, evil in red).
 
 ### Random guns
 - Every match picks **19 random guns** from the whole game: pistols, SMGs, assault rifles, shotguns, LMGs, snipers, launchers and the crossbow.
@@ -29,23 +29,38 @@ Shows your perks and everything on your gun (attachments + custom mods).
 - A new ladder is rolled every time a match starts.
 
 ### Random attachment builds
-- Every player gets **their own random build** for every gun: **at least 3 attachments**, up to as many as the gun can take.
+- Every player gets **their own random build** for every gun: **1 to 4 attachments** by default (see `cgg_minatt` / `cgg_maxatt`).
 - Builds are always **legal**: only attachments that gun can use, at most one optic, and no conflicting fire modes, so nothing can crash the game.
 - The mod tries to give **every player a different build** on the same gun.
 - Your build stays the same if you die, and changes only when you move to the next gun.
-- **Gun mods:** a 75% chance of a custom mod, and they stack (another 75% roll for each extra). Good: Explosive Rounds, Vampire, Barrel Choke, Stabilizer, Grippy. Evil (red): Un-extended Mag, Loudener, Heavy, Full Rubber Jacket, Slippery.
+- **Gun mods:** a 75% chance of a custom mod, and a second 75% roll for another (at most 2 per gun; Pack-a-Punch and care packages can add more). Mods you had on your last gun are less likely to come up again.
+  - Good: **Explosive Rounds** (a small explosion where bullets land), **Vampire** (hits heal you), **Barrel Choke** (more range), **Stabilizer** (less sway), **Grippy** (less recoil), **Uranium Tipped** (every hit poisons for 1 damage a second for 10 seconds, stacking)
+  - Evil (red): **Un-extended Mag**, **Loudener**, **Heavy**, **Full Rubber Jacket**, **Slippery**
 
 ### Perks
 - Every player gets **3 random perks** for the whole match.
+- Custom perk **Lung Extensions**: unlimited stamina. If you'd get unlimited stamina again (Staminup event or a care package), you run 20% faster instead.
 
 ### Care packages
 - One drops **at the start of the match** and then **every 60 seconds**.
-- They land near the middle of the map and show on the minimap. Hold **Use** next to it for 1 second to open it. Rewards include:
-  - **Skip a gun** (not onto the final weapon)
-  - **New attachments** for your current gun
-  - **Bonus perk** until you die
-  - **Random grenade** (Frag, Semtex, Combat Axe, C4, Claymore, Bouncing Betty, Concussion, Flashbang, EMP, Smoke or Shock Charge)
-  - **Good Modifier**, Fast Reload, Invisible, Immortal, Unlimited Stamina... or a trap
+- They land around the map and are marked on the minimap and on screen. Hold **Use** next to one for 1 second to open it. Unopened crates disappear after 40 seconds.
+- Rewards and their default chances (change them with the `cgg_crate_*` settings: the numbers are weights, 0 = never):
+
+| Reward | Chance | Setting (default) |
+|---|---|---|
+| **Skip A Gun** (never onto the final weapon) | 3.7% | `cgg_crate_skip 6` |
+| **New Attachments** for your current gun | 8.7% | `cgg_crate_reroll 14` |
+| **Bonus Perk** until you die | 8.7% | `cgg_crate_perk 14` |
+| **Grenade** (one random lethal or tactical) | 9.3% | `cgg_crate_grenade 15` |
+| **4 Grenades** (one random lethal, thrown 4 times) | 6.2% | `cgg_crate_grenades4 10` |
+| **Fast Reload** for 30 seconds | 11.2% | `cgg_crate_fastreload 18` |
+| **Invisible** for 20 seconds | 6.2% | `cgg_crate_invisible 10` |
+| **Immortal** for 10 seconds | 6.2% | `cgg_crate_immortal 10` |
+| **Unlimited Stamina** for 30 seconds | 10.6% | `cgg_crate_stamina 17` |
+| **Good Modifier** (a good gun mod you don't have) | 10.6% | `cgg_crate_goodmod 17` |
+| **Scorestreak**, used right away: UAV, Counter-UAV, Orbital VSAT, EMP Systems or Swarm | 6.2% | `cgg_crate_streak 10` |
+| **Trap: BOOM** (the crate blows up) | 6.2% | `cgg_crate_boom 10` |
+| **Trap: Mortars** (a mortar lands on you) | 6.2% | `cgg_crate_mortar 10` |
 
 ### Roulette wheel (every 3 minutes)
 | Result | Effect |
@@ -54,27 +69,33 @@ Shows your perks and everything on your gun (attachments + custom mods).
 | **Marked** | The player in first place shows on everyone's minimap for 30 seconds |
 | **Mulligan** | Everyone gets new attachments and new perks |
 | **BOOM** | A random number of players explode (doesn't knock anyone down a gun) |
-| **Sticks And Stones** | All reserve ammo set to 0, everyone gets a tomahawk. **Tomahawk kills humiliate** |
+| **Sticks And Stones** | All reserve ammo set to 0, everyone gets 2 tomahawks. **Tomahawk kills humiliate** |
 
 ### Random events
-The first event fires at **2:00**. After that, each event comes **10% sooner** than the last, down to one every **30 seconds**.
+The first event fires at **1:00**. After that, each event comes **10% sooner** than the last, down to one every **30 seconds**.
 
 | Event | Lasts | Effect |
 |---|---|---|
-| **Leave A Gift** | 3 min | Every player who dies drops a live grenade |
+| **Leave A Gift** | 90 s | Every player who dies drops a live grenade |
 | **Staminup** | 2 min | Unlimited sprint for everyone |
-| **Headshot223** | 1 min | Only headshots (and knives) do damage |
-| **Supply Drops** | 2 min | 10 extra care packages rain down |
-| **Clankers!!!** | permanent | A bot joins the match |
-| **Watch The Skies** | 2 min | A mortar strike every 15 seconds (target shown on the minimap) |
+| **Headshot223** | 20 s | Only headshots do damage (knives and explosives still kill) |
+| **Supply Drops** | 30 s | 10 extra care packages rain down |
+| **Clankers!!!** | 1 min | Up to 4 bots join (only as many as the server has room for) |
+| **Watch The Skies** | 2 min | A mortar strike every 8 seconds, anywhere on the map (target shown on the minimap) |
 | **Rocket Rifle** | 10 s | Every shot also fires a rocket |
 | **One Shot** | 10 s | Every bullet kills in one hit |
-| **Lightning Rounds** | 30 s | Every hit zaps players standing near the target |
+| **Lightning Rounds** | 30 s | Every hit zaps players standing near the target (with the Tranzit lightning effects in the full version) |
 | **Unlimited Lethals** | 30 s | A new random lethal after every throw |
-| **Damn Its Got Some Kick!** | 30 s | Huge recoil on every shot |
+| **Damn Its Got Some Kick!** | 30 s | Recoil is 10x stronger |
+| **Humiliated** | 30 s | Humiliations knock you back 2 guns |
+| **Zombie Horde** | rest of match | Up to 20 knife-only zombie bots join, the fewer that fit the tougher they are. Dying to one is a humiliation. Once per match |
+| **Hellhounds** | until killed | 10 attack dogs hunt everyone. Every 2nd hound death knocks you back a gun |
+| **Elasticity** | 30 s | Bodies go flying |
+
+A timer under the event shows how long it has left.
 
 ### Callouts
-Get a **5-kill streak** and everyone is told your name, and you're pinged on the minimap for 10 seconds.
+Get a **5-kill streak** (and again at 10) and everyone sees **CAUTION** with your name, and you're pinged on the minimap for 10 seconds.
 
 ### Bots
 BO2 normally doesn't allow bots in Gun Game. This mod can add them (off by default, see settings).
@@ -83,7 +104,7 @@ BO2 normally doesn't allow bots in Gun Game. This mod can add them (off by defau
 
 ## Install
 
-1. Download the latest version: **[Code → Download ZIP](https://github.com/AKkingStudio/ChaosGunGame-BO2/archive/refs/heads/main.zip)**, or grab it from **Releases**.
+1. Download the latest version from **[Releases](https://github.com/AKkingStudio/ChaosGunGame-BO2/releases/latest)** (or **Code → Download ZIP**).
 2. Open the ZIP and copy **one** of these folders:
    - **`mod/chaos_gun_game`**: full version with the custom guns (keep `mod.ff`, `mod.all.sabl` and `mod.all.sabs` inside it)
    - **`mod/chaos_gun_game_classic`**: stock weapons only
@@ -114,18 +135,19 @@ Change any setting in-game: open the console with the **`~`** key, type the comm
 | `seta cgg_botdiff 1` | 1 | Bot difficulty: 0 easy, 1 normal, 2 hard, 3 veteran |
 | `seta cgg_randomguns 1` | 1 | 1 = random guns, 0 = normal Gun Game list |
 | `seta cgg_guncount 20` | 20 | Number of guns in the ladder (including the final weapon) |
-| `seta cgg_minatt 3` | 3 | Fewest attachments per gun |
+| `seta cgg_minatt 1` | 1 | Fewest attachments per gun |
 | `seta cgg_maxatt 4` | 4 | Most attachments per gun (0 = no limit, may crash) |
 | `seta cgg_unique 1` | 1 | 1 = try to give every player a different build |
 | `seta cgg_modchance 75` | 75 | % chance of a custom gun mod, rolled again for each extra (stacking) |
 | `seta cgg_perks 3` | 3 | Random perks per player |
 | `seta cgg_cratestart 1` | 1 | 1 = care package at the start of the match |
 | `seta cgg_crateinterval 60` | 60 | Seconds between care packages |
-| `seta cgg_cratelife 90` | 90 | Seconds before an unopened care package disappears |
+| `seta cgg_cratelife 40` | 40 | Seconds before an unopened care package disappears |
+| `seta cgg_crate_skip 6` (etc.) | see above | Care package reward chances (weights, 0 = never) |
 | `seta cgg_roulette 1` | 1 | 1 = roulette wheel on |
 | `seta cgg_rouletteinterval 180` | 180 | Seconds between roulette spins |
 | `seta cgg_events 1` | 1 | 1 = random events on |
-| `seta cgg_eventinterval 120` | 120 | Seconds before the first event |
+| `seta cgg_eventinterval 60` | 60 | Seconds before the first event |
 | `seta cgg_eventspeedup 10` | 10 | Each next event comes this % sooner (0 = no speed-up) |
 | `seta cgg_eventmin 30` | 30 | Shortest gap between events (seconds) |
 | `seta cgg_calloutstreak 5` | 5 | Kill streak that triggers a callout (0 = off) |
