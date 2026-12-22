@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Chaos Gun Game – Black Ops II Plutonium mod</title>
-<meta name="description" content="A Plutonium T6 mod that turns Black Ops II Gun Game into chaos: random guns, random attachment builds, perks, care packages, a roulette wheel and escalating random events.">
+<meta name="description" content="A Plutonium T6 mod that turns Black Ops II Gun Game into chaos: random guns, custom weapons, stacking gun mods, Pack-a-Punch, care packages, a roulette wheel and escalating random events.">
 <style>
   :root{--bg:#0f1012;--panel:#17191d;--line:#2a2d33;--text:#e8e6e1;--muted:#9a9891;--hot:#ff6a1a;--hot2:#ffb21a;--ok:#57d18c}
   *{box-sizing:border-box}
@@ -70,17 +70,17 @@
   <div class="wrap">
     <nav>
       <div class="brand">Chaos <span>Gun Game</span></div>
-      <ul><li><a href="#features">Features</a></li><li><a href="#events">Events</a></li><li><a href="#install">Install</a></li><li><a href="#settings">Settings</a></li><li><a href="https://github.com/AKkingStudio/ChaosGunGame-BO2">GitHub</a></li></ul>
+      <ul><li><a href="#features">Features</a></li><li><a href="#guns">Custom guns</a></li><li><a href="#events">Events</a></li><li><a href="#install">Install</a></li><li><a href="#settings">Settings</a></li><li><a href="https://github.com/AKkingStudio/ChaosGunGame-BO2">GitHub</a></li></ul>
     </nav>
     <div class="hero">
-      <div class="tag">Black Ops II · Plutonium T6 · Free mod</div>
+      <div class="tag">Black Ops II · Plutonium T6 · Free mod · v1.1</div>
       <h1>Gun Game,<br><em>but chaos.</em></h1>
-      <p class="lead">Random guns. Random builds for every player. Perks, care packages, a roulette wheel and random events that keep coming faster until the match ends.</p>
+      <p class="lead">Random guns, including six custom weapons. A random build for every player, gun mods that stack, Pack-a-Punch, care packages, a roulette wheel and random events that keep coming faster until the match ends.</p>
       <div class="btns">
-        <a class="btn primary" href="https://github.com/AKkingStudio/ChaosGunGame-BO2/archive/refs/heads/main.zip">Download the mod</a>
+        <a class="btn primary" href="https://github.com/AKkingStudio/ChaosGunGame-BO2/releases/latest">Download v1.1</a>
         <a class="btn ghost" href="https://github.com/AKkingStudio/ChaosGunGame-BO2">View on GitHub</a>
       </div>
-      <p class="note">Only changes Gun Game. Every other mode plays normally, even with the mod loaded.</p>
+      <p class="note">Two downloads: the full mod with custom guns, or Classic (stock weapons only). Only changes Gun Game; every other mode plays normally.</p>
     </div>
   </div>
 </header>
@@ -90,13 +90,48 @@
     <h2><small>What's different</small>Features</h2>
     <p class="sub">Every match is different, and every player has a different version of every gun.</p>
     <div class="grid">
-      <div class="card"><span class="k">The ladder</span><h3>19 random guns</h3><p>Pulled from every class in the game and re-rolled every match. The final weapon is always the Ballistic Knife.</p></div>
-      <div class="card"><span class="k">Builds</span><h3>3+ random attachments</h3><p>Every player gets their own legal build on every gun, with no upper limit. It stays the same until you move to the next gun.</p></div>
-      <div class="card"><span class="k">Gun mods</span><h3>Explosive &amp; Vampire</h3><p>A 25% chance your build comes with Explosive Rounds (a blast where bullets land) or Vampire (hits heal you).</p></div>
+      <div class="card"><span class="k">The ladder</span><h3>Random guns</h3><p>19 random guns from every class in the game (custom guns included), re-rolled every match. The final weapon is always the Ballistic Knife.</p></div>
+      <div class="card"><span class="k">Builds</span><h3>Random attachments</h3><p>Every player gets their own build on every gun (3 to 4 attachments by default). It stays the same until you move to the next gun.</p></div>
+      <div class="card"><span class="k">Gun mods</span><h3>They stack</h3><p>A 75% chance of a custom mod, then another 75% chance of another, and so on. Good mods in green, evil mods in red.</p></div>
+      <div class="card"><span class="k">Machine</span><h3>Pack-a-Punch</h3><p>Drops onto the map at the start. Use it for a new mod (75% good, 25% evil), then it flies off and lands somewhere else 30 seconds later.</p></div>
       <div class="card"><span class="k">Perks</span><h3>3 random perks</h3><p>Rolled at the start and kept for the whole match.</p></div>
-      <div class="card"><span class="k">Care packages</span><h3>Every 60 seconds</h3><p>Hold Use to open: skip a gun, new attachments, a bonus perk or a random grenade.</p></div>
+      <div class="card"><span class="k">Care packages</span><h3>Every 60 seconds</h3><p>Shown on the minimap. Hold Use for a second: skip a gun, new attachments, a bonus perk, a grenade, power-ups, a good mod, or a trap.</p></div>
+      <div class="card"><span class="k">HUD</span><h3>Hold TAB</h3><p>See your perks, attachments and every custom mod on your gun.</p></div>
       <div class="card"><span class="k">Callouts</span><h3>5-kill streaks</h3><p>Go on a streak and everyone hears your name. You're pinged on the minimap for 10 seconds.</p></div>
     </div>
+  </div>
+</section>
+
+<section id="guns">
+  <div class="wrap">
+    <h2><small>Full version only</small>Custom guns</h2>
+    <p class="sub">Six guns that aren't in Black Ops II multiplayer, each with its own textures, class-menu picture and melee. You can also put them in your own classes.</p>
+    <table>
+      <tr><th>Gun</th><th>Type</th><th>Highlights</th></tr>
+      <tr><td><b>Carcano M91/38</b></td><td class="d">Sniper</td><td>WW2 bolt action with custom animations: clip reload from empty, one-at-a-time top-ups, real recorded gunshot and bolt sounds</td></tr>
+      <tr><td><b>Ray Gun</b></td><td class="d">Pistol</td><td>Exploding green bolts, no damage drop-off, akimbo</td></tr>
+      <tr><td><b>Olympia</b></td><td class="d">Shotgun</td><td>Double barrel. Fast Mag loads both shells at once; Double Trigger fires both barrels</td></tr>
+      <tr><td><b>M1911</b></td><td class="d">Pistol</td><td>.45 sidearm from Zombies</td></tr>
+      <tr><td><b>Barrett M82A1</b></td><td class="d">Sniper</td><td>.50 cal semi-auto, one-shot chest kills, wild hip fire</td></tr>
+      <tr><td><b>Python</b></td><td class="d">Pistol</td><td>.357 revolver. Fast Mag is a speed loader; Fan Fire fans the hammer from the hip; akimbo</td></tr>
+    </table>
+  </div>
+</section>
+
+<section id="mods">
+  <div class="wrap two">
+    <div>
+      <h2><small>On your gun</small>Gun mods</h2>
+      <p class="sub">Mods only change when you move to the next gun, not when you die.</p>
+    </div>
+    <table>
+      <tr><th>Good</th><th>Evil</th></tr>
+      <tr><td><b>Explosive Rounds</b>: a blast where bullets land</td><td><b>Un-extended Mag</b>: half the mag</td></tr>
+      <tr><td><b>Vampire</b>: hits heal you</td><td><b>Loudener</b>: louder, more kick</td></tr>
+      <tr><td><b>Barrel Choke</b>: more range</td><td><b>Heavy</b>: move slower</td></tr>
+      <tr><td><b>Stabilizer</b>: less sway</td><td><b>Full Rubber Jacket</b>: 25% less damage</td></tr>
+      <tr><td><b>Grippy</b>: 25% less recoil</td><td><b>Slippery</b>: slower to raise</td></tr>
+    </table>
   </div>
 </section>
 
@@ -133,6 +168,8 @@
       <tr><td><b>Rocket Rifle</b></td><td class="d">10 s</td><td>Every shot also fires a rocket</td></tr>
       <tr><td><b>One Shot</b></td><td class="d">10 s</td><td>Every bullet kills in one hit</td></tr>
       <tr><td><b>Lightning Rounds</b></td><td class="d">30 s</td><td>Every hit zaps players near the target</td></tr>
+      <tr><td><b>Unlimited Lethals</b></td><td class="d">30 s</td><td>A new random lethal after every throw</td></tr>
+      <tr><td><b>Damn Its Got Some Kick!</b></td><td class="d">30 s</td><td>Recoil is 10x stronger</td></tr>
     </table>
     <div class="bar"><i style="width:100%"></i></div>
   </div>
@@ -145,12 +182,12 @@
       <p class="sub">You need Black Ops II running through <a href="https://plutonium.pw/">Plutonium</a>.</p>
     </div>
     <ol class="steps">
-      <li><a href="https://github.com/AKkingStudio/ChaosGunGame-BO2/archive/refs/heads/main.zip">Download the ZIP</a> and open it.</li>
-      <li>Copy the folder <code>mod/chaos_gun_game</code> into:
+      <li><a href="https://github.com/AKkingStudio/ChaosGunGame-BO2/releases/latest">Download a ZIP from the latest release</a>: <code>ChaosGunGame-v1.1.zip</code> (with custom guns) or <code>ChaosGunGame-v1.1-Classic.zip</code> (stock weapons only).</li>
+      <li>Copy the <code>chaos_gun_game</code> folder from the ZIP into:
         <pre><code>%localappdata%\Plutonium\storage\t6\mods\</code></pre>
         (Press <b>Win + R</b>, paste that path and press Enter.)</li>
       <li>Start Black Ops II multiplayer, open <b>Mods</b> and pick <b>Chaos Gun Game</b>.</li>
-      <li>Start a private match with the mode set to <b>Gun Game</b>.</li>
+      <li>Start a private match with the mode set to <b>Gun Game</b>. Friends joining need the same version in the same folder name.</li>
     </ol>
   </div>
 </section>
@@ -162,8 +199,9 @@
     <table>
       <tr><th>Command</th><th>Default</th><th>What it does</th></tr>
       <tr><td><code>seta cgg_bots 4</code></td><td>0</td><td>Add bots (BO2 doesn't normally allow them in Gun Game)</td></tr>
-      <tr><td><code>seta cgg_maxatt 5</code></td><td>0</td><td>Cap attachments per gun (0 = no limit)</td></tr>
-      <tr><td><code>seta cgg_modchance 50</code></td><td>25</td><td>Chance of Explosive Rounds or Vampire, in %</td></tr>
+      <tr><td><code>seta cgg_minatt 2</code></td><td>3</td><td>Fewest attachments per gun</td></tr>
+      <tr><td><code>seta cgg_maxatt 5</code></td><td>4</td><td>Most attachments per gun</td></tr>
+      <tr><td><code>seta cgg_modchance 50</code></td><td>75</td><td>Chance of a custom gun mod (and of each extra one), in %</td></tr>
       <tr><td><code>seta cgg_crateinterval 30</code></td><td>60</td><td>Seconds between care packages</td></tr>
       <tr><td><code>seta cgg_eventinterval 60</code></td><td>120</td><td>Seconds before the first event</td></tr>
       <tr><td><code>seta cgg_roulette 0</code></td><td>1</td><td>Turn the roulette wheel off</td></tr>
