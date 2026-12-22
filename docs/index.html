@@ -5,64 +5,96 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Chaos Gun Game – Black Ops II Plutonium mod</title>
 <meta name="description" content="A Plutonium T6 mod that turns Black Ops II Gun Game into chaos: random guns, custom weapons, stacking gun mods, Pack-a-Punch, care packages, a roulette wheel and escalating random events.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Teko:wght@400;500;600&family=Barlow+Condensed:wght@400;500;600&family=Barlow:wght@400;500&display=swap" rel="stylesheet">
 <style>
-  :root{--bg:#0f1012;--panel:#17191d;--line:#2a2d33;--text:#e8e6e1;--muted:#9a9891;--hot:#ff6a1a;--hot2:#ffb21a;--ok:#57d18c}
+  :root{--bg:#07090b;--panel:rgba(18,22,26,.82);--panel2:#12161a;--line:rgba(255,255,255,.09);--line2:rgba(242,140,40,.45);
+    --text:#e9e7e2;--muted:#8d949a;--hot:#f28c28;--hot2:#ffb347;--red:#e0483e;--green:#7ed957;--cyan:#5ec8ff}
   *{box-sizing:border-box}
   html{scroll-behavior:smooth}
-  body{margin:0;background:var(--bg);color:var(--text);font:16px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  body{margin:0;color:var(--text);font:17px/1.6 "Barlow",system-ui,sans-serif;background:var(--bg);
+    background-image:
+      radial-gradient(ellipse at 75% -10%,rgba(242,140,40,.16),transparent 55%),
+      radial-gradient(ellipse at 0% 110%,rgba(94,200,255,.06),transparent 50%),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='98' viewBox='0 0 56 98'%3E%3Cpath d='M28 66L0 50V16L28 0l28 16v34L28 66zm0 32L0 82V66l28 16 28-16v16L28 98z' fill='none' stroke='%23ffffff' stroke-opacity='.035'/%3E%3C/svg%3E");
+    background-attachment:fixed}
+  body:after{content:"";position:fixed;inset:0;pointer-events:none;z-index:50;
+    background:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 1px,transparent 1px 3px);mix-blend-mode:multiply}
   a{color:var(--hot2)}
-  .wrap{max-width:1040px;margin:0 auto;padding:0 22px}
-  header{position:relative;overflow:hidden;border-bottom:1px solid var(--line);
-    background:
-      repeating-linear-gradient(135deg,rgba(255,106,26,.06) 0 14px,transparent 14px 28px),
-      radial-gradient(ellipse at 70% -20%,rgba(255,106,26,.28),transparent 60%),var(--bg)}
-  nav{display:flex;justify-content:space-between;align-items:center;padding:18px 0;font-size:14px}
-  nav .brand{font-weight:800;letter-spacing:.14em;text-transform:uppercase}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+  h1,h2,h3,nav,.tag,.btn,th,.k,.menu a,.prompt,.d,.wheel span{font-family:"Teko","Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.04em}
+
+  /* top bar */
+  nav{display:flex;justify-content:space-between;align-items:center;padding:16px 0;border-bottom:1px solid var(--line);font-size:20px}
+  nav .brand{font-size:26px;font-weight:600;letter-spacing:.08em}
   nav .brand span{color:var(--hot)}
-  nav ul{display:flex;gap:22px;list-style:none;margin:0;padding:0}
+  nav ul{display:flex;gap:26px;list-style:none;margin:0;padding:0}
   nav a{color:var(--muted);text-decoration:none}
-  nav a:hover{color:var(--text)}
-  .hero{padding:70px 0 90px}
-  .tag{display:inline-block;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--hot2);
-    border:1px solid rgba(255,178,26,.35);padding:5px 10px;border-radius:3px;margin-bottom:22px}
-  h1{font-size:clamp(46px,8vw,92px);line-height:.92;margin:0 0 22px;font-weight:900;letter-spacing:-.02em;text-transform:uppercase}
-  h1 em{font-style:normal;color:var(--hot);text-shadow:0 0 36px rgba(255,106,26,.45)}
-  .lead{font-size:20px;color:#cfccc5;max-width:640px;margin:0 0 34px}
+  nav a:hover{color:var(--hot)}
+
+  /* main-menu hero */
+  .hero{display:grid;grid-template-columns:280px 1fr;gap:48px;padding:64px 0 54px;align-items:center}
+  .menu{display:flex;flex-direction:column;gap:2px}
+  .menu .mt{font-family:"Barlow Condensed";font-size:13px;letter-spacing:.24em;color:var(--muted);margin:0 0 10px 14px}
+  .menu a{position:relative;display:block;padding:6px 14px 2px;font-size:30px;line-height:1.15;color:#cfd3d6;text-decoration:none;border-left:3px solid transparent;transition:.12s}
+  .menu a:hover,.menu a.on{color:#fff;background:linear-gradient(90deg,rgba(242,140,40,.32),rgba(242,140,40,0));border-left-color:var(--hot)}
+  .menu a.on:after,.menu a:hover:after{content:"";position:absolute;right:0;top:50%;width:8px;height:8px;margin-top:-4px;background:var(--hot);transform:rotate(45deg)}
+  .tag{display:inline-block;font-size:18px;color:var(--hot);margin-bottom:12px;letter-spacing:.16em}
+  .tag:before{content:"";display:inline-block;width:28px;height:2px;background:var(--hot);vertical-align:middle;margin-right:10px}
+  h1{font-size:clamp(64px,10vw,128px);line-height:.82;margin:0 0 20px;font-weight:600;letter-spacing:.01em}
+  h1 em{font-style:normal;color:var(--hot);text-shadow:0 0 40px rgba(242,140,40,.35)}
+  .lead{font-size:19px;color:#c7cbcf;max-width:620px;margin:0 0 30px}
   .btns{display:flex;gap:14px;flex-wrap:wrap}
-  .btn{display:inline-flex;align-items:center;gap:10px;padding:14px 22px;border-radius:4px;font-weight:700;text-decoration:none;font-size:15px}
-  .btn.primary{background:var(--hot);color:#120800}
-  .btn.primary:hover{background:#ff7f3a}
-  .btn.ghost{border:1px solid var(--line);color:var(--text)}
-  .btn.ghost:hover{border-color:var(--muted)}
-  .note{margin-top:18px;font-size:13px;color:var(--muted)}
-  section{padding:76px 0;border-bottom:1px solid var(--line)}
-  h2{font-size:32px;margin:0 0 10px;text-transform:uppercase;letter-spacing:.02em}
-  h2 small{display:block;font-size:13px;letter-spacing:.18em;color:var(--hot);margin-bottom:6px}
-  .sub{color:var(--muted);margin:0 0 34px;max-width:680px}
-  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px}
-  .card{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:22px}
-  .card h3{margin:0 0 8px;font-size:18px}
-  .card p{margin:0;color:#c4c1ba;font-size:15px}
-  .card .k{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--hot2);margin-bottom:10px;display:block}
-  table{width:100%;border-collapse:collapse;font-size:15px}
-  th,td{text-align:left;padding:11px 12px;border-bottom:1px solid var(--line);vertical-align:top}
-  th{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:600}
-  td b{color:var(--text)}
-  td.d{color:var(--hot2);white-space:nowrap}
-  .two{display:grid;grid-template-columns:1fr 1fr;gap:28px}
-  @media (max-width:820px){.two{grid-template-columns:1fr}nav ul{display:none}}
+  .btn{display:inline-flex;align-items:center;gap:10px;padding:10px 26px 6px;font-size:24px;text-decoration:none;
+    clip-path:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px)}
+  .btn.primary{background:var(--hot);color:#140a00}
+  .btn.primary:hover{background:var(--hot2)}
+  .btn.ghost{background:rgba(255,255,255,.07);color:var(--text);box-shadow:inset 0 0 0 1px var(--line)}
+  .btn.ghost:hover{background:rgba(255,255,255,.13)}
+  .note{margin-top:16px;font-size:14px;color:var(--muted)}
+  .prompts{display:flex;gap:22px;flex-wrap:wrap;padding:12px 0 18px;border-top:1px solid var(--line);font-size:14px;color:var(--muted)}
+  .prompt{font-size:18px;color:#cfd3d6}
+  kbd{display:inline-block;min-width:26px;padding:1px 6px 0;margin-right:6px;font:600 15px "Barlow Condensed";text-align:center;color:#140a00;background:var(--hot2);border-radius:3px}
+
+  /* sections */
+  section{padding:70px 0;position:relative}
+  section:before{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:linear-gradient(90deg,transparent,var(--line2),transparent)}
+  h2{font-size:54px;line-height:.9;margin:0 0 8px;font-weight:500}
+  h2 small{display:block;font-size:18px;letter-spacing:.2em;color:var(--hot);margin-bottom:8px}
+  .sub{color:var(--muted);margin:0 0 30px;max-width:680px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+  .card,.panel{position:relative;background:var(--panel);border:1px solid var(--line);padding:20px 22px;backdrop-filter:blur(2px);
+    clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,16px 100%,0 calc(100% - 16px))}
+  .card:before{content:"";position:absolute;left:0;top:0;width:34px;height:3px;background:var(--hot)}
+  .card:hover{border-color:var(--line2);background:rgba(28,33,38,.9)}
+  .card h3{margin:0 0 4px;font-size:30px;font-weight:500;line-height:1}
+  .card p{margin:0;color:#b9bec3;font-size:15px}
+  .card .k{display:block;font-size:16px;letter-spacing:.16em;color:var(--hot);margin-bottom:6px}
+  .panel{padding:4px 4px}
+  table{width:100%;border-collapse:collapse;font-size:16px}
+  th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font-size:18px;color:var(--hot);font-weight:500;background:rgba(242,140,40,.07)}
+  tr:hover td{background:rgba(255,255,255,.03)}
+  td b{color:#fff;font-weight:500}
+  td.d{color:var(--hot2);white-space:nowrap;font-size:19px}
+  .good b{color:var(--green)} .evil b{color:var(--red)}
+  .two{display:grid;grid-template-columns:1fr 1.3fr;gap:36px;align-items:start}
+  @media (max-width:860px){.two,.hero{grid-template-columns:1fr}.menu{display:none}nav ul{display:none}}
   .wheel{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 20px}
-  .wheel span{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:6px 10px;border-radius:3px;background:#22252b;border:1px solid var(--line)}
+  .wheel span{font-size:20px;padding:6px 12px 2px;background:rgba(255,255,255,.05);border:1px solid var(--line)}
   .steps{counter-reset:s;list-style:none;padding:0;margin:0}
-  .steps li{counter-increment:s;position:relative;padding:0 0 22px 52px}
-  .steps li:before{content:counter(s);position:absolute;left:0;top:-2px;width:34px;height:34px;border-radius:50%;
-    display:grid;place-items:center;background:var(--hot);color:#120800;font-weight:800}
-  code{background:#22252b;border:1px solid var(--line);padding:2px 6px;border-radius:3px;font-size:14px;color:#f1d7b4}
-  pre{background:#0a0b0c;border:1px solid var(--line);padding:14px 16px;border-radius:5px;overflow:auto}
+  .steps li{counter-increment:s;position:relative;padding:0 0 24px 58px}
+  .steps li:before{content:counter(s);position:absolute;left:0;top:-4px;width:40px;height:40px;display:grid;place-items:center;
+    background:var(--hot);color:#140a00;font:600 26px/1 "Teko";clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
+  code{background:rgba(255,255,255,.07);border:1px solid var(--line);padding:1px 6px;font-size:14px;color:#ffd39a}
+  pre{background:#040506;border:1px solid var(--line);border-left:3px solid var(--hot);padding:12px 16px;overflow:auto}
   pre code{background:none;border:0;padding:0}
-  footer{padding:36px 0 50px;color:var(--muted);font-size:14px}
-  .bar{height:6px;border-radius:3px;background:#22252b;overflow:hidden;margin-top:12px}
-  .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--hot),var(--hot2))}
+  footer{padding:40px 0 54px;color:var(--muted);font-size:14px;border-top:1px solid var(--line)}
+  .bar{height:4px;background:rgba(255,255,255,.06);overflow:hidden;margin-top:14px}
+  .bar i{display:block;height:100%;background:var(--hot);animation:load 3s ease-in-out infinite alternate}
+  @keyframes load{from{width:8%}to{width:100%}}
+  @media (prefers-reduced-motion:reduce){.bar i{animation:none;width:100%}}
 </style>
 </head>
 <body>
@@ -73,14 +105,32 @@
       <ul><li><a href="#features">Features</a></li><li><a href="#guns">Custom guns</a></li><li><a href="#events">Events</a></li><li><a href="#install">Install</a></li><li><a href="#settings">Settings</a></li><li><a href="https://github.com/AKkingStudio/ChaosGunGame-BO2">GitHub</a></li></ul>
     </nav>
     <div class="hero">
-      <div class="tag">Black Ops II · Plutonium T6 · Free mod · v1.1</div>
-      <h1>Gun Game,<br><em>but chaos.</em></h1>
-      <p class="lead">Random guns, including six custom weapons. A random build for every player, gun mods that stack, Pack-a-Punch, care packages, a roulette wheel and random events that keep coming faster until the match ends.</p>
-      <div class="btns">
-        <a class="btn primary" href="https://github.com/AKkingStudio/ChaosGunGame-BO2/releases/latest">Download v1.1</a>
-        <a class="btn ghost" href="https://github.com/AKkingStudio/ChaosGunGame-BO2">View on GitHub</a>
+      <div class="menu">
+        <div class="mt">Multiplayer</div>
+        <a class="on" href="https://github.com/AKkingStudio/ChaosGunGame-BO2/releases/latest">Download</a>
+        <a href="#features">Features</a>
+        <a href="#guns">Custom guns</a>
+        <a href="#mods">Gun mods</a>
+        <a href="#roulette">Roulette</a>
+        <a href="#events">Events</a>
+        <a href="#install">Install</a>
+        <a href="#settings">Settings</a>
       </div>
-      <p class="note">Two downloads: the full mod with custom guns, or Classic (stock weapons only). Only changes Gun Game; every other mode plays normally.</p>
+      <div>
+        <div class="tag">Plutonium T6 · Free mod · v1.1</div>
+        <h1>Gun Game,<br><em>but chaos.</em></h1>
+        <p class="lead">Random guns, including six custom weapons. A random build for every player, gun mods that stack, Pack-a-Punch, care packages, a roulette wheel and random events that keep coming faster until the match ends.</p>
+        <div class="btns">
+          <a class="btn primary" href="https://github.com/AKkingStudio/ChaosGunGame-BO2/releases/latest">Download v1.1</a>
+          <a class="btn ghost" href="https://github.com/AKkingStudio/ChaosGunGame-BO2">View on GitHub</a>
+        </div>
+        <p class="note">Two downloads: the full mod with custom guns, or Classic (stock weapons only). Only changes Gun Game; every other mode plays normally.</p>
+      </div>
+    </div>
+    <div class="prompts">
+      <span class="prompt"><kbd>Enter</kbd>Select</span>
+      <span class="prompt"><kbd>Esc</kbd>Back</span>
+      <span class="prompt"><kbd>~</kbd>Console settings</span>
     </div>
   </div>
 </header>
@@ -106,7 +156,7 @@
   <div class="wrap">
     <h2><small>Full version only</small>Custom guns</h2>
     <p class="sub">Six guns that aren't in Black Ops II multiplayer, each with its own textures, class-menu picture and melee. You can also put them in your own classes.</p>
-    <table>
+    <div class="panel"><table>
       <tr><th>Gun</th><th>Type</th><th>Highlights</th></tr>
       <tr><td><b>Carcano M91/38</b></td><td class="d">Sniper</td><td>WW2 bolt action with custom animations: clip reload from empty, one-at-a-time top-ups, real recorded gunshot and bolt sounds</td></tr>
       <tr><td><b>Ray Gun</b></td><td class="d">Pistol</td><td>Exploding green bolts, no damage drop-off, akimbo</td></tr>
@@ -114,7 +164,7 @@
       <tr><td><b>M1911</b></td><td class="d">Pistol</td><td>.45 sidearm from Zombies</td></tr>
       <tr><td><b>Barrett M82A1</b></td><td class="d">Sniper</td><td>.50 cal semi-auto, one-shot chest kills, wild hip fire</td></tr>
       <tr><td><b>Python</b></td><td class="d">Pistol</td><td>.357 revolver. Fast Mag is a speed loader; Fan Fire fans the hammer from the hip; akimbo</td></tr>
-    </table>
+    </table></div>
   </div>
 </section>
 
@@ -124,14 +174,14 @@
       <h2><small>On your gun</small>Gun mods</h2>
       <p class="sub">Mods only change when you move to the next gun, not when you die.</p>
     </div>
-    <table>
+    <div class="panel"><table>
       <tr><th>Good</th><th>Evil</th></tr>
-      <tr><td><b>Explosive Rounds</b>: a blast where bullets land</td><td><b>Un-extended Mag</b>: half the mag</td></tr>
-      <tr><td><b>Vampire</b>: hits heal you</td><td><b>Loudener</b>: louder, more kick</td></tr>
-      <tr><td><b>Barrel Choke</b>: more range</td><td><b>Heavy</b>: move slower</td></tr>
-      <tr><td><b>Stabilizer</b>: less sway</td><td><b>Full Rubber Jacket</b>: 25% less damage</td></tr>
-      <tr><td><b>Grippy</b>: 25% less recoil</td><td><b>Slippery</b>: slower to raise</td></tr>
-    </table>
+      <tr><td class="good"><b>Explosive Rounds</b>: a blast where bullets land</td><td class="evil"><b>Un-extended Mag</b>: half the mag</td></tr>
+      <tr><td class="good"><b>Vampire</b>: hits heal you</td><td class="evil"><b>Loudener</b>: louder, more kick</td></tr>
+      <tr><td class="good"><b>Barrel Choke</b>: more range</td><td class="evil"><b>Heavy</b>: move slower</td></tr>
+      <tr><td class="good"><b>Stabilizer</b>: less sway</td><td class="evil"><b>Full Rubber Jacket</b>: 25% less damage</td></tr>
+      <tr><td class="good"><b>Grippy</b>: 25% less recoil</td><td class="evil"><b>Slippery</b>: slower to raise</td></tr>
+    </table></div>
   </div>
 </section>
 
@@ -142,14 +192,14 @@
       <p class="sub">The wheel spins at the top of the screen and lands on one of five outcomes.</p>
       <div class="wheel"><span style="color:#ff5a4f">Juggernaut</span><span style="color:#ffd04a">Marked</span><span style="color:#5ec8ff">Mulligan</span><span style="color:#ff5a4f">Boom</span><span style="color:#6be08e">Sticks and Stones</span></div>
     </div>
-    <table>
+    <div class="panel"><table>
       <tr><th>Result</th><th>Effect</th></tr>
       <tr><td><b>Juggernaut</b></td><td>Last place gets 30x health until they die</td></tr>
       <tr><td><b>Marked</b></td><td>First place shows on the minimap for 30 seconds</td></tr>
       <tr><td><b>Mulligan</b></td><td>Everyone gets new attachments and perks</td></tr>
       <tr><td><b>BOOM</b></td><td>A random number of players explode (no penalty)</td></tr>
       <tr><td><b>Sticks and Stones</b></td><td>No reserve ammo, everyone gets a tomahawk, and tomahawk kills humiliate</td></tr>
-    </table>
+    </table></div>
   </div>
 </section>
 
@@ -157,7 +207,7 @@
   <div class="wrap">
     <h2><small>Faster and faster</small>Random events</h2>
     <p class="sub">The first event hits at 2:00. Each one after that comes 10% sooner, until there's one every 30 seconds.</p>
-    <table>
+    <div class="panel"><table>
       <tr><th>Event</th><th>Lasts</th><th>Effect</th></tr>
       <tr><td><b>Leave A Gift</b></td><td class="d">3 min</td><td>Everyone who dies drops a live grenade</td></tr>
       <tr><td><b>Staminup</b></td><td class="d">2 min</td><td>Unlimited sprint for everyone</td></tr>
@@ -170,7 +220,7 @@
       <tr><td><b>Lightning Rounds</b></td><td class="d">30 s</td><td>Every hit zaps players near the target</td></tr>
       <tr><td><b>Unlimited Lethals</b></td><td class="d">30 s</td><td>A new random lethal after every throw</td></tr>
       <tr><td><b>Damn Its Got Some Kick!</b></td><td class="d">30 s</td><td>Recoil is 10x stronger</td></tr>
-    </table>
+    </table></div>
     <div class="bar"><i style="width:100%"></i></div>
   </div>
 </section>
@@ -196,7 +246,7 @@
   <div class="wrap">
     <h2><small>Tweak it in-game</small>Settings</h2>
     <p class="sub">Open the console with <code>~</code>, type a command and start or restart the match. The full list is in the <a href="https://github.com/AKkingStudio/ChaosGunGame-BO2#settings">README</a>.</p>
-    <table>
+    <div class="panel"><table>
       <tr><th>Command</th><th>Default</th><th>What it does</th></tr>
       <tr><td><code>seta cgg_bots 4</code></td><td>0</td><td>Add bots (BO2 doesn't normally allow them in Gun Game)</td></tr>
       <tr><td><code>seta cgg_minatt 2</code></td><td>3</td><td>Fewest attachments per gun</td></tr>
@@ -205,7 +255,7 @@
       <tr><td><code>seta cgg_crateinterval 30</code></td><td>60</td><td>Seconds between care packages</td></tr>
       <tr><td><code>seta cgg_eventinterval 60</code></td><td>120</td><td>Seconds before the first event</td></tr>
       <tr><td><code>seta cgg_roulette 0</code></td><td>1</td><td>Turn the roulette wheel off</td></tr>
-    </table>
+    </table></div>
   </div>
 </section>
 
