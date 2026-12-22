@@ -8,7 +8,20 @@ A **Black Ops II** multiplayer mod for **[Plutonium](https://plutonium.pw/)** th
 
 ---
 
+> **New in 1.1:** six custom guns (Carcano, Ray Gun, Olympia, M1911, Barrett, Python), the Pack-a-Punch machine, stacking good and evil gun mods, minimap markers and a TAB info panel. See the **[full change list](CHANGELOG.md)**.
+
+---
+
 ## Features
+
+### Custom guns (full version)
+Carcano M91/38, Ray Gun, Olympia, M1911, Barrett M82A1 and Python join the random gun pool, with their own animations, sounds and special attachments (**Double Trigger** on the Olympia, **Fan Fire** on the Python). Want stock weapons only? Use **Chaos Gun Game (Classic)**.
+
+### Pack-a-Punch
+Drops onto the map at the start of the match (shown on the minimap and on screen). Press **Use** to give your gun a random custom mod it doesn't have (75% good, 25% evil). It then flies away and lands somewhere new 30 seconds later.
+
+### Hold TAB
+Shows your perks and everything on your gun (attachments + custom mods).
 
 ### Random guns
 - Every match picks **19 random guns** from the whole game: pistols, SMGs, assault rifles, shotguns, LMGs, snipers, launchers and the crossbow.
@@ -20,18 +33,19 @@ A **Black Ops II** multiplayer mod for **[Plutonium](https://plutonium.pw/)** th
 - Builds are always **legal**: only attachments that gun can use, at most one optic, and no conflicting fire modes, so nothing can crash the game.
 - The mod tries to give **every player a different build** on the same gun.
 - Your build stays the same if you die, and changes only when you move to the next gun.
-- **Gun mods:** a 25% chance that a build also gets **Explosive Rounds** (small blast where each bullet lands) or **Vampire** (hits heal you).
+- **Gun mods:** a 75% chance of a custom mod, and they stack (another 75% roll for each extra). Good: Explosive Rounds, Vampire, Barrel Choke, Stabilizer, Grippy. Evil (red): Un-extended Mag, Loudener, Heavy, Full Rubber Jacket, Slippery.
 
 ### Perks
 - Every player gets **3 random perks** for the whole match.
 
 ### Care packages
 - One drops **at the start of the match** and then **every 60 seconds**.
-- Hold **Use** next to it for 1.5 seconds to open it. Rewards:
+- They land near the middle of the map and show on the minimap. Hold **Use** next to it for 1 second to open it. Rewards include:
   - **Skip a gun** (not onto the final weapon)
   - **New attachments** for your current gun
   - **Bonus perk** until you die
   - **Random grenade** (Frag, Semtex, Combat Axe, C4, Claymore, Bouncing Betty, Concussion, Flashbang, EMP, Smoke or Shock Charge)
+  - **Good Modifier**, Fast Reload, Invisible, Immortal, Unlimited Stamina... or a trap
 
 ### Roulette wheel (every 3 minutes)
 | Result | Effect |
@@ -56,6 +70,8 @@ The first event fires at **2:00**. After that, each event comes **10% sooner** t
 | **Rocket Rifle** | 10 s | Every shot also fires a rocket |
 | **One Shot** | 10 s | Every bullet kills in one hit |
 | **Lightning Rounds** | 30 s | Every hit zaps players standing near the target |
+| **Unlimited Lethals** | 30 s | A new random lethal after every throw |
+| **Damn Its Got Some Kick!** | 30 s | Huge recoil on every shot |
 
 ### Callouts
 Get a **5-kill streak** and everyone is told your name, and you're pinged on the minimap for 10 seconds.
@@ -68,7 +84,11 @@ BO2 normally doesn't allow bots in Gun Game. This mod can add them (off by defau
 ## Install
 
 1. Download the latest version: **[Code → Download ZIP](https://github.com/AKkingStudio/ChaosGunGame-BO2/archive/refs/heads/main.zip)**, or grab it from **Releases**.
-2. Open the ZIP and copy the folder **`mod/chaos_gun_game`** into:
+2. Open the ZIP and copy **one** of these folders:
+   - **`mod/chaos_gun_game`**: full version with the custom guns (keep `mod.ff`, `mod.all.sabl` and `mod.all.sabs` inside it)
+   - **`mod/chaos_gun_game_classic`**: stock weapons only
+
+   into:
    ```
    %localappdata%\Plutonium\storage\t6\mods\
    ```
@@ -95,9 +115,9 @@ Change any setting in-game: open the console with the **`~`** key, type the comm
 | `seta cgg_randomguns 1` | 1 | 1 = random guns, 0 = normal Gun Game list |
 | `seta cgg_guncount 20` | 20 | Number of guns in the ladder (including the final weapon) |
 | `seta cgg_minatt 3` | 3 | Fewest attachments per gun |
-| `seta cgg_maxatt 0` | 0 | Most attachments per gun (0 = no limit) |
+| `seta cgg_maxatt 4` | 4 | Most attachments per gun (0 = no limit, may crash) |
 | `seta cgg_unique 1` | 1 | 1 = try to give every player a different build |
-| `seta cgg_modchance 25` | 25 | % chance of a gun mod (Explosive Rounds / Vampire) |
+| `seta cgg_modchance 75` | 75 | % chance of a custom gun mod, rolled again for each extra (stacking) |
 | `seta cgg_perks 3` | 3 | Random perks per player |
 | `seta cgg_cratestart 1` | 1 | 1 = care package at the start of the match |
 | `seta cgg_crateinterval 60` | 60 | Seconds between care packages |
@@ -118,7 +138,8 @@ Change any setting in-game: open the console with the **`~`** key, type the comm
 
 - **Nothing changed in Gun Game:** make sure **Chaos Gun Game** is selected in the Mods menu and the folder is at `...\storage\t6\mods\chaos_gun_game\`.
 - **Something seems wrong:** set `seta cgg_debug 1`, play a match, and include `...\storage\t6\mods\chaos_gun_game\games_mp.log` when you open an [issue](https://github.com/AKkingStudio/ChaosGunGame-BO2/issues).
-- **Crash with lots of attachments:** builds have no attachment limit by default, which BO2's own menus never allow. If your game crashes, try `seta cgg_maxatt 5`.
+- **Crash with lots of attachments:** keep `cgg_maxatt` at 4 (the default). Very long builds can crash BO2.
+- **Custom guns missing / crash on start:** use the full version folder with `mod.ff`, `mod.all.sabl` and `mod.all.sabs` next to `mod.json`, or switch to Classic.
 
 ## Known limitations
 

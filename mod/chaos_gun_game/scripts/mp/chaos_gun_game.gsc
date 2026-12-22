@@ -12,12 +12,10 @@
 
      Only runs in Gun Game (g_gametype "gun"); every other mode is untouched.
      Install: copy the "chaos_gun_game" folder into
-         %localappdata%\Plutonium\storage\t6\mods\
-     then pick "Chaos Gun Game" in the in-game Mods menu.
-
-     Every setting can be changed from the console (~), e.g.
-         seta cgg_bots 4
-     See the README for the full list.
+       %localappdata%\Plutonium\storage\t6\mods\
+     The full version needs mod.ff, mod.all.sabl and mod.all.sabs in the same
+     folder (custom guns, Pack-a-Punch model, sounds).
+     Settings: the cgg_* dvars (see init()).
     =====================================================================
 */
 
@@ -37,7 +35,9 @@ init()
     // then start (or restart) a match. The number written here is only the
     // default used when you haven't set one in the console.
     level.rgg_min      = rgg_setting( "cgg_minatt", 3 );   // fewest attachments a gun gets
-    level.rgg_max      = rgg_setting( "cgg_maxatt", 0 );   // most attachments a gun can get (0 = no limit, as many legal ones as the gun has)
+    level.rgg_max      = rgg_setting( "cgg_maxatt", 4 );   // most attachments a gun can get (the game only keeps a few anyway; long names crash it)
+    if ( level.rgg_max <= 0 || level.rgg_max > 4 )
+        level.rgg_max = 4;   // more than 4 makes weapon names long enough to crash the game
     level.rgg_chaos    = 0;   // 1 = any attachments, illegal combos (CRASHED THE GAME), 0 = only legal builds
     level.rgg_unique   = rgg_setting( "cgg_unique", 1 );   // 1 = try to give every player a different build, 0 = pure random
     level.rgg_announce = rgg_setting( "cgg_announce", 1 );   // 1 = print "Your build: ..." when you get a new gun, 0 = silent
@@ -55,13 +55,13 @@ init()
 
     // Every gun the random ladder can pick from. Delete a name to stop it showing up.
     level.rgg_gunpool = strtok(
-        "fiveseven_mp fnp45_mp beretta93r_mp judge_mp kard_mp "                        // pistols
+        "fiveseven_mp fnp45_mp beretta93r_mp judge_mp kard_mp m1911_mp python_mp "                        // pistols
       + "mp7_mp pdw57_mp vector_mp insas_mp qcw05_mp evoskorpion_mp peacekeeper_mp "   // SMGs
       + "tar21_mp type95_mp sig556_mp sa58_mp hk416_mp scar_mp saritch_mp xm8_mp an94_mp " // assault rifles
-      + "870mcs_mp saiga12_mp ksg_mp srm1216_mp "                                      // shotguns
+      + "870mcs_mp saiga12_mp ksg_mp srm1216_mp olympia_mp "                                      // shotguns
       + "mk48_mp qbb95_mp lsat_mp hamr_mp "                                            // LMGs
-      + "svu_mp dsr50_mp ballista_mp as50_mp "                                         // snipers
-      + "smaw_mp usrpg_mp m32_wager_mp crossbow_mp",                                   // launchers + crossbow
+      + "svu_mp dsr50_mp ballista_mp as50_mp carcano_mp barrett_mp "                                         // snipers
+      + "smaw_mp usrpg_mp m32_wager_mp crossbow_mp raygun_mp",                                   // launchers + crossbow
         " " );
 
     // Random perks (3 per player, kept for the whole match)
@@ -87,7 +87,7 @@ init()
     level.rgg_botdifficulty = rgg_setting( "cgg_botdiff", 1 );     // 0 = easy, 1 = normal, 2 = hard, 3 = veteran
 
     // Custom gun mods (rolled with each new build)
-    level.rgg_modchance = rgg_setting( "cgg_modchance", 25 );   // % chance a build gets a custom mod (0 = never)
+    level.rgg_modchance = rgg_setting( "cgg_modchance", 75 );   // % chance a build gets a custom mod, then the same chance for each extra one (0 = never)
 
     // Callouts
     level.rgg_calloutstreak = rgg_setting( "cgg_calloutstreak", 5 );   // kills in a row that trigger a callout (0 = off)
@@ -167,12 +167,27 @@ init()
     // Replace Gun Game's "give the player their gun" function with ours.
     level.givecustomloadout = ::rgg_givecustomloadout;
     precachemodel( level.rgg_cratemodel );
+    level.rgg_papmodel = "p6_anim_zm_buildable_pap_on";   // Pack-a-Punch from Tranzit (packed in mod.ff)
+    precachemodel( level.rgg_papmodel );
     precacheshader( level.rgg_markshader );
+    level.rgg_crateicon = "compass_supply_drop_green";   // minimap icon for care packages
+    level.rgg_papicon   = "compass_waypoint_target";     // minimap icon for the Pack-a-Punch
+    precacheshader( level.rgg_crateicon );
+    precacheshader( level.rgg_papicon );
+    level.rgg_papwaypoint = "waypoint_circle_arrow_yellow";   // floating on-screen marker (like CTF flags)
+    precacheshader( level.rgg_papwaypoint );
     precacheshellshock( "flashbang" );
+    precacheitem( "python_mp" );
+    precacheitem( "barrett_mp" );
+    precacheitem( "m1911_mp" );
+    precacheitem( "olympia_mp" );
+    precacheitem( "carcano_mp" );
+    precacheitem( "raygun_mp" );    // Ray Gun from Zombies (needs mod.ff in this mod folder)   // custom WW2 Carcano (needs mod.ff in this mod folder)
 
     level thread rgg_onplayerconnect();
     level thread rgg_holdloadouthook();
     level thread rgg_carepackageloop();
+    level thread rgg_paploop();
     level thread rgg_addbots();
     level thread rgg_rouletteloop();
     level thread rgg_eventloop();
@@ -183,6 +198,10 @@ rgg_onplayerconnect()
     for ( ;; )
     {
         level waittill( "connected", player );
+        player thread olympiafastmagfix();
+        player thread rgg_tabinfo();
+        player thread olympiadoublebarrel();
+        player thread pythonfanfirewatch();
 
         // Set it again in case gun.gsc set its own version after our init() ran.
         level.givecustomloadout = ::rgg_givecustomloadout;
@@ -209,6 +228,10 @@ rgg_onplayerconnect()
         player thread rgg_firewatch();
         player thread rgg_spawnwatch();
         player thread rgg_tierwatch();
+        player thread rgg_lethalwatch();
+        player thread rgg_carcanoclipfix();
+        player thread rgg_evilmodwatch();
+        player thread rgg_carcanoping();
     }
 }
 
@@ -372,6 +395,18 @@ rgg_buildcandidates( tier, defaultweapon )
 {
     parts = strtok( defaultweapon, "+" );
     base = parts[ 0 ];                  // e.g. "an94_mp"
+    if ( base == "carcano_mp" )
+        return rgg_safebuilds( tier, base, "acog extbarrel fastads fmj silencer steadyaim vzoom", "acog vzoom" );
+    if ( base == "raygun_mp" )
+        return rgg_safebuilds( tier, base, "dualclip extbarrel extclip rf silencer steadyaim tacknife", "dualclip extclip" );
+    if ( base == "m1911_mp" )
+        return rgg_safebuilds( tier, base, "dualclip extbarrel extclip fmj silencer steadyaim", "dualclip extclip" );
+    if ( base == "barrett_mp" )
+        return rgg_safebuilds( tier, base, "extbarrel fastads fmj silencer steadyaim swayreduc", "swayreduc" );
+    if ( base == "olympia_mp" )
+        return rgg_safebuilds( tier, base, "dualclip extbarrel fastads longbreath silencer steadyaim", "" );
+    if ( base == "python_mp" )
+        return rgg_safebuilds( tier, base, "dualclip extbarrel fmj mk silencer steadyaim", "" );
     gunpool = rgg_getpool( base );
 
     allpool = [];
@@ -427,6 +462,9 @@ rgg_addrolls( tier, base, pool, oneoptic, rolls, fresh, dupes )
 
         for ( o = 0; o < options.size; o++ )
         {
+            // Very long weapon names overflow the game's name buffer and crash it.
+            if ( options[ o ].size > 48 )
+                continue;
             // Skip names the game refuses to load as a gun.
             if ( !isweaponprimary( options[ o ] ) )
                 continue;
@@ -603,9 +641,13 @@ rgg_announce( weapon )
         text += rgg_prettyname( parts[ i ] );
     }
 
-    mod = self rgg_currentgunmod();
-    if ( mod != "" )
-        text += " ^6+ " + rgg_gunmodname( mod );
+    // mods of your current gun level (works even mid weapon-switch)
+    tiermods = "";
+    if ( isdefined( self.gunprogress ) && isdefined( self.pers[ "rgg_buildmods" ] ) && isdefined( self.pers[ "rgg_buildmods" ][ self.gunprogress ] ) )
+        tiermods = self.pers[ "rgg_buildmods" ][ self.gunprogress ];
+    mods = strtok( tiermods, " " );
+    for ( m = 0; m < mods.size; m++ )
+        text += " ^6+ " + rgg_gunmodname( mods[ m ] );
 
     if ( text != "" )
         self iprintln( "^3Your build: ^7" + text );
@@ -621,6 +663,8 @@ rgg_prettyname( att )
         case "extclip":     return "Extended Clip";
         case "fastads":     return "Quickdraw";
         case "fmj":         return "FMJ";
+        case "longbreath":  return "Double Trigger";
+        case "mk":          return "Fan Fire";
         case "grip":        return "Foregrip";
         case "holo":        return "EOTech";
         case "ir":          return "Dual Band";
@@ -787,9 +831,7 @@ rgg_carepackageloop()
 rgg_dropcrate()
 {
     // Land on a random player spawn point.
-    spawns = getentarray( "mp_dm_spawn", "classname" );
-    if ( spawns.size == 0 )
-        spawns = getentarray( "mp_tdm_spawn", "classname" );
+    spawns = rgg_centralspawns();
     if ( spawns.size == 0 )
         return;
 
@@ -816,6 +858,7 @@ rgg_dropcrate()
 
     crate thread rgg_crateuse();
     crate thread rgg_cratetimeout();
+    level thread rgg_cratemarker( crate, ground );
 }
 
 rgg_msgall( text )
@@ -847,9 +890,10 @@ rgg_crateuse()
         {
             p = level.players[ i ];
             key = p getentitynumber();
-            if ( !isalive( p ) || distance( p.origin, self.origin ) > 80 )
+            if ( !isalive( p ) || distancesquared( p.origin, self.origin ) > 6400 )
             {
                 self.rgg_holds[ key ] = 0;
+                p rgg_cratebar_hide();
                 continue;
             }
 
@@ -865,8 +909,10 @@ rgg_crateuse()
             if ( p usebuttonpressed() )
             {
                 self.rgg_holds[ key ] += 0.1;
-                if ( self.rgg_holds[ key ] >= 1.5 )
+                p rgg_cratebar_show( self.rgg_holds[ key ] / 1.0 );
+                if ( self.rgg_holds[ key ] >= 1.0 )
                 {
+                    p rgg_cratebar_hide();
                     self notify( "rgg_opened" );
                     p thread rgg_givecratereward();
                     self delete();
@@ -874,8 +920,36 @@ rgg_crateuse()
                 }
             }
             else
+            {
                 self.rgg_holds[ key ] = 0;
+                p rgg_cratebar_hide();
+            }
         }
+    }
+}
+
+// Progress bar + "Opening care package..." text while holding the use button.
+rgg_cratebar_show( frac )
+{
+    if ( frac > 1 )
+        frac = 1;
+    if ( !isdefined( self.rgg_cratebar ) )
+    {
+        self.rgg_cratebar = self createprimaryprogressbar();
+        self.rgg_cratebartext = self createprimaryprogressbartext();
+        self.rgg_cratebartext settext( "Opening care package..." );
+    }
+    self.rgg_cratebar updatebar( frac, 1 );   // fills on its own at 1 bar per second
+}
+
+rgg_cratebar_hide()
+{
+    if ( isdefined( self.rgg_cratebar ) )
+    {
+        self.rgg_cratebar destroyelem();
+        self.rgg_cratebartext destroyelem();
+        self.rgg_cratebar = undefined;
+        self.rgg_cratebartext = undefined;
     }
 }
 
@@ -884,9 +958,23 @@ rgg_givecratereward()
     self endon( "disconnect" );
 
     lasttiers = level.gunprogression.size - 2;   // no skipping onto / past the final weapon
-    roll = randomint( 4 );
+    roll = randomint( 11 );
     if ( roll == 0 && self.gunprogress >= lasttiers )
-        roll = 1 + randomint( 3 );
+        roll = 1 + randomint( 9 );
+
+    // Good Modifier: a positive custom mod this gun doesn't have yet.
+    if ( roll == 10 )
+    {
+        if ( self rgg_givegoodmod() )
+            return;
+        roll = 1;   // already has every good mod: new attachments instead
+    }
+
+    if ( roll >= 4 )
+    {
+        self rgg_cratebonus( roll );
+        return;
+    }
 
     tier = self.gunprogress;
 
@@ -1414,8 +1502,29 @@ rgg_playerdamage( einflictor, eattacker, idamage, idflags, smeansofdeath, sweapo
         if ( isdefined( level.rgg_event_oneshot ) && level.rgg_event_oneshot )
             idamage = self.health + 100000;
 
+        // Barrel Choke mod: less damage drop-off at range (up to +35% far away)
+        if ( eattacker rgg_hasgunmod( "choke" ) )
+        {
+            dist = distance( eattacker.origin, self.origin );
+            if ( dist > 600 )
+            {
+                boost = 1 + ( dist - 600 ) / 3000;
+                if ( boost > 1.35 )
+                    boost = 1.35;
+                idamage = int( idamage * boost );
+            }
+        }
+
+        // Full Rubber Jacket mod: the shooter's gun does 25% less damage.
+        if ( eattacker rgg_hasgunmod( "rubber" ) )
+        {
+            idamage = int( idamage * 0.75 );
+            if ( idamage < 1 )
+                idamage = 1;
+        }
+
         // Vampire mod: heal the shooter by half the damage dealt.
-        if ( eattacker rgg_currentgunmod() == "vampire" )
+        if ( eattacker rgg_hasgunmod( "vampire" ) )
         {
             heal = int( idamage * 0.5 );
             if ( heal < 5 )
@@ -1452,7 +1561,7 @@ rgg_eventloop()
     for ( ;; )
     {
         wait gap;
-        level thread rgg_runevent( randomint( 9 ) );
+        level thread rgg_runevent( randomint( 11 ) );
         gap = gap * ( 1.0 - level.rgg_eventspeedup / 100.0 );
         if ( gap < level.rgg_eventmin )
             gap = level.rgg_eventmin;
@@ -1540,6 +1649,40 @@ rgg_runevent( which )
         level.rgg_event_oneshot = 0;
         rgg_msgall( "^7One Shot is over." );
     }
+    else if ( which == 9 )
+    {
+        level thread rgg_eventbanner( "^1UNLIMITED LETHALS", "^7For 30 seconds, every lethal you throw is replaced with a new random one!" );
+        level.rgg_event_lethals = 1;
+        for ( i = 0; i < level.players.size; i++ )
+        {
+            if ( isalive( level.players[ i ] ) )
+                level.players[ i ] rgg_giverandomlethal();
+        }
+        wait 0.5;
+        for ( i = 0; i < level.players.size; i++ )     // check again: give one to anyone who lost it
+        {
+            p = level.players[ i ];
+            if ( !isalive( p ) )
+                continue;
+            has = 0; pool = rgg_lethalpool();
+            for ( j = 0; j < pool.size; j++ )
+                if ( p hasweapon( pool[ j ][ 1 ] ) && p getweaponammostock( pool[ j ][ 1 ] ) + p getweaponammoclip( pool[ j ][ 1 ] ) > 0 )
+                    has = 1;
+            if ( !has )
+                p rgg_giverandomlethal();
+        }
+        wait 29.5;
+        level.rgg_event_lethals = 0;
+        rgg_msgall( "^7Unlimited Lethals is over." );
+    }
+    else if ( which == 10 )
+    {
+        level thread rgg_eventbanner( "^3DAMN ITS GOT SOME KICK!", "^7Recoil is 10x stronger for 30 seconds!" );
+        level.rgg_event_kick = 1;
+        wait 30;
+        level.rgg_event_kick = 0;
+        rgg_msgall( "^7Damn Its Got Some Kick! is over." );
+    }
     else if ( which == 8 )
     {
         level thread rgg_eventbanner( "^5LIGHTNING ROUNDS", "^7For 30 seconds, every hit zaps players nearby!" );
@@ -1565,20 +1708,24 @@ rgg_dropgift( origin )
     self magicgrenadetype( "frag_grenade_mp", origin + ( 0, 0, 16 ), ( 0, 0, 0 ), 2.5 );
 }
 
-rgg_mortarstrike()
+rgg_mortarstrike( forced )
 {
     level endon( "game_ended" );
 
-    spawns = getentarray( "mp_dm_spawn", "classname" );
-    if ( spawns.size == 0 )
-        spawns = getentarray( "mp_tdm_spawn", "classname" );
+    spawns = rgg_centralspawns();
     if ( spawns.size == 0 )
         return;
 
-    // Prefer a spot with open sky above it.
+    // Prefer a spot with open sky above it (or use the given spot).
     target = undefined;
     sky = undefined;
-    for ( tries = 0; tries < 15; tries++ )
+    if ( isdefined( forced ) )
+    {
+        trace = bullettrace( forced + ( 0, 0, 16 ), forced + ( 0, 0, 2000 ), 0, undefined );
+        target = forced;
+        sky = trace[ "position" ] - ( 0, 0, 10 );
+    }
+    for ( tries = 0; tries < 15 && !isdefined( forced ); tries++ )
     {
         spot = spawns[ randomint( spawns.size ) ].origin;
         trace = bullettrace( spot + ( 0, 0, 16 ), spot + ( 0, 0, 2000 ), 0, undefined );
@@ -1615,13 +1762,17 @@ rgg_rollgunmod( tier )
     if ( !isdefined( mods ) )
         mods = [];
 
+    // Roll once; every success adds another different mod and rolls again,
+    // so mods can stack (good and evil mixed). Stored as "explosive heavy".
     mod = "";
-    if ( randomint( 100 ) < level.rgg_modchance )
+    pool = rgg_shuffle( strtok( "explosive vampire choke stabilizer grippy halfmag loud heavy rubber slippery", " " ) );
+    for ( i = 0; i < pool.size; i++ )
     {
-        if ( randomint( 2 ) == 0 )
-            mod = "explosive";
-        else
-            mod = "vampire";
+        if ( randomint( 100 ) >= level.rgg_modchance )
+            break;
+        if ( mod != "" )
+            mod += " ";
+        mod += pool[ i ];
     }
     mods[ tier ] = mod;
     self.pers[ "rgg_buildmods" ] = mods;
@@ -1641,12 +1792,38 @@ rgg_currentgunmod()
     return mods[ tier ];
 }
 
+// true if the gun the player is holding has this custom mod
+rgg_hasgunmod( name )
+{
+    mods = self rgg_currentgunmod();
+    if ( mods == "" )
+        return 0;
+    return issubstr( " " + mods + " ", " " + name + " " );
+}
+
 rgg_gunmodname( mod )
 {
     if ( mod == "explosive" )
         return "Explosive Rounds";
     if ( mod == "vampire" )
         return "Vampire";
+    if ( mod == "choke" )
+        return "Barrel Choke";
+    if ( mod == "stabilizer" )
+        return "Stabilizer";
+    if ( mod == "grippy" )
+        return "Grippy";
+    // evil mods are shown in red
+    if ( mod == "slippery" )
+        return "^1Slippery";
+    if ( mod == "halfmag" )
+        return "^1Un-extended Mag";
+    if ( mod == "loud" )
+        return "^1Loudener";
+    if ( mod == "heavy" )
+        return "^1Heavy";
+    if ( mod == "rubber" )
+        return "^1Full Rubber Jacket";
     return mod;
 }
 
@@ -1658,8 +1835,32 @@ rgg_firewatch()
     {
         self waittill( "weapon_fired" );
 
-        explosive = ( self rgg_currentgunmod() == "explosive" );
+        // Damn Its Got Some Kick!: shove the view up and sideways on every shot
+        if ( isdefined( level.rgg_event_kick ) && level.rgg_event_kick )
+        {
+            ang = self getplayerangles();
+            self setplayerangles( ang + ( 0 - ( 2.5 + randomfloat( 3.0 ) ), randomfloatrange( -1.8, 1.8 ), 0 ) );
+        }
+
+        mods = self rgg_currentgunmod();
         rockets = ( isdefined( level.rgg_event_rockets ) && level.rgg_event_rockets );
+        if ( mods == "" && !rockets )
+            continue;
+        mods = " " + mods + " ";
+
+        // Grippy: give back 25% of the kick a moment after each shot
+        if ( issubstr( mods, " grippy " ) )
+            self thread rgg_grippykick( self getplayerangles() );
+
+        // Loudener: an extra loud sniper crack everyone nearby hears, and extra kick
+        if ( issubstr( mods, " loud " ) )
+        {
+            self playsound( "wpn_ballista_fire_npc" );
+            ang = self getplayerangles();
+            self setplayerangles( ang + ( 0 - ( 1.2 + randomfloat( 1.5 ) ), randomfloatrange( -1.0, 1.0 ), 0 ) );
+        }
+
+        explosive = issubstr( mods, " explosive " );
         if ( !explosive && !rockets )
             continue;
 
@@ -1727,6 +1928,8 @@ rgg_spawnwatch()
         wait 0.1;
         if ( isalive( self ) )
             self rgg_ensurebuild();
+        if ( isalive( self ) && isdefined( level.rgg_event_lethals ) && level.rgg_event_lethals )
+            self rgg_giverandomlethal();
     }
 }
 
@@ -1823,3 +2026,818 @@ rgg_wwctimeout( timeout )
     wait timeout;
     self notify( "rgg_wwc_timeout" );
 }
+
+// =====================================================================
+//  UNLIMITED LETHALS
+// =====================================================================
+rgg_lethalpool()
+{
+    out = [];
+    for ( i = 0; i < level.rgg_grenadepool.size; i++ )
+    {
+        parts = strtok( level.rgg_grenadepool[ i ], "|" );
+        if ( parts[ 2 ] == "lethal" )
+            out[ out.size ] = parts;
+    }
+    return out;
+}
+
+rgg_giverandomlethal()
+{
+    pool = rgg_lethalpool();
+    if ( pool.size == 0 )
+        return;
+    pick = pool[ randomint( pool.size ) ];
+    // remove the old lethal first
+    for ( i = 0; i < pool.size; i++ )
+    {
+        if ( self hasweapon( pool[ i ][ 1 ] ) )
+            self takeweapon( pool[ i ][ 1 ] );
+    }
+    self enableoffhandweapons();           // Gun Game can leave grenades switched off mid-life
+    self giveweapon( pick[ 1 ] );
+    self setoffhandprimaryclass( pick[ 1 ] );
+    // grenades count from the reserve, not the clip: fill both so it's usable right away
+    self givestartammo( pick[ 1 ] );
+    self setweaponammoclip( pick[ 1 ], 1 );
+    if ( self getweaponammostock( pick[ 1 ] ) < 1 )
+        self setweaponammostock( pick[ 1 ], 1 );
+    self iprintln( "^1Lethal: ^7" + pick[ 0 ] );
+}
+
+rgg_lethalwatch()
+{
+    self endon( "disconnect" );
+    for ( ;; )
+    {
+        self waittill( "grenade_fire", grenade, weapname );
+        if ( !isdefined( level.rgg_event_lethals ) || !level.rgg_event_lethals )
+            continue;
+        wait 0.1;
+        if ( isalive( self ) )
+            self rgg_giverandomlethal();
+    }
+}
+
+// =====================================================================
+//  EXTRA CARE PACKAGE REWARDS
+// =====================================================================
+rgg_cratebonus( roll )
+{
+    self endon( "disconnect" );
+
+    if ( roll == 4 )
+    {
+        self iprintlnbold( "^2Care package: FAST RELOAD (30 seconds)!" );
+        self setperk( "specialty_fastreload" );
+        self rgg_waitalive( 30 );
+        if ( isalive( self ) )
+            self unsetperk( "specialty_fastreload" );
+    }
+    else if ( roll == 5 )
+    {
+        self iprintlnbold( "^2Care package: INVISIBLE (20 seconds)!" );
+        self hide();
+        self rgg_waitalive( 20 );
+        self show();
+        if ( isalive( self ) )
+            self iprintln( "^7You are visible again." );
+    }
+    else if ( roll == 6 )
+    {
+        self iprintlnbold( "^2Care package: IMMORTAL (10 seconds)!" );
+        self enableinvulnerability();
+        self rgg_waitalive( 10 );
+        self disableinvulnerability();
+        if ( isalive( self ) )
+            self iprintln( "^7You can be hurt again." );
+    }
+    else if ( roll == 7 )
+    {
+        self iprintlnbold( "^1Care package: IT WAS A TRAP! BOOM!" );
+        self thread rgg_explode();
+    }
+    else if ( roll == 8 )
+    {
+        self iprintlnbold( "^2Care package: UNLIMITED STAMINA (30 seconds)!" );
+        self setperk( "specialty_unlimitedsprint" );
+        self rgg_waitalive( 30 );
+        if ( isalive( self ) && !( isdefined( level.rgg_event_stamina ) && level.rgg_event_stamina ) )
+            self unsetperk( "specialty_unlimitedsprint" );
+    }
+    else
+    {
+        self iprintlnbold( "^1Care package: IT WAS A TRAP! MORTARS INCOMING!" );
+        level thread rgg_mortarstrike( self.origin );
+    }
+}
+
+// waits up to "time" seconds, but returns early if the player dies
+// (returns normally either way, so the effect always gets cleaned up)
+rgg_waitalive( time )
+{
+    steps = int( time * 10 );
+    for ( i = 0; i < steps; i++ )
+    {
+        wait 0.1;
+        if ( !isalive( self ) )
+            return;
+    }
+}
+
+// ---------------------------------------------------------------------
+//  Carcano M91/38 (custom gun, built into mod.ff)
+// ---------------------------------------------------------------------
+// true for the Carcano with any attachments ("carcano_mp", "carcano_mp+fmj+silencer", ...)
+rgg_iscarcano( weapon )
+{
+    return isdefined( weapon ) && weapon.size >= 10 && getsubstr( weapon, 0, 10 ) == "carcano_mp";
+}
+
+// BO2 adds only 1 round per reload when one-at-a-time reloading is on, even for
+// the full-clip reload from empty. When the clip goes from 0 to 1, fill it up.
+rgg_carcanoclipfix()
+{
+    self endon( "disconnect" );
+    last = -1;
+    lastweapon = "";
+    for ( ;; )
+    {
+        wait 0.05;
+        weapon = self getcurrentweapon();
+        if ( !isalive( self ) || !rgg_iscarcano( weapon ) )
+        {
+            last = -1;
+            self rgg_sleepuntilswap();
+            continue;
+        }
+        if ( weapon != lastweapon )
+            last = -1;
+        lastweapon = weapon;
+        clip = self getweaponammoclip( weapon );
+        if ( last == 0 && clip == 1 )
+        {
+            stock = self getweaponammostock( weapon );
+            add = 5;
+            if ( add > stock )
+                add = stock;
+            self setweaponammoclip( weapon, 1 + add );
+            self setweaponammostock( weapon, stock - add );
+        }
+        last = clip;
+    }
+}
+
+// The empty en-bloc clip flies out on the last shot: play its "ping" when it lands.
+rgg_carcanoping()
+{
+    self endon( "disconnect" );
+    for ( ;; )
+    {
+        self waittill( "weapon_fired", weapon );
+        if ( rgg_iscarcano( weapon ) && self getweaponammoclip( weapon ) == 0 )
+            self thread rgg_carcanopingsound();
+    }
+}
+
+rgg_carcanopingsound()
+{
+    self endon( "disconnect" );
+    wait 0.55;
+    self playsound( "fly_carcano_clip_ping" );
+}
+
+// The engine crashes when it is asked about some Carcano attachment combos
+// (isweaponprimary on an untested combo), so the Carcano uses a fixed list of
+// safe builds instead: exactly 3 attachments, at most one scope, in the
+// alphabetical order the game itself uses.
+rgg_carcanobuilds( tier )
+{
+    atts = strtok( "acog fastads fmj silencer steadyaim vzoom", " " );
+    fresh = [];
+    dupes = [];
+    for ( a = 0; a < atts.size; a++ )
+        for ( b = a + 1; b < atts.size; b++ )
+            for ( c = b + 1; c < atts.size; c++ )
+            {
+                if ( atts[ a ] == "acog" && ( atts[ b ] == "vzoom" || atts[ c ] == "vzoom" ) )
+                    continue;
+                name = "carcano_mp+" + atts[ a ] + "+" + atts[ b ] + "+" + atts[ c ];
+                if ( rgg_istaken( tier, rgg_signature( name ) ) && level.rgg_unique )
+                    dupes[ dupes.size ] = name;
+                else
+                    fresh[ fresh.size ] = name;
+            }
+    fresh = rgg_shuffle( fresh );
+    dupes = rgg_shuffle( dupes );
+    for ( i = 0; i < dupes.size; i++ )
+        fresh[ fresh.size ] = dupes[ i ];
+    return fresh;
+}
+
+// Evil mods that need constant checking:
+//   Un-extended Mag - the clip only holds half as much (extra rounds go back to reserve)
+//   Heavy           - you move slower while holding the gun
+rgg_evilmodwatch()
+{
+    self endon( "disconnect" );
+    slowed = 0;
+    steady = 0;
+    lastweapon = "";
+    for ( ;; )
+    {
+        wait 0.1;
+        if ( !isalive( self ) )
+        {
+            slowed = 0;
+            steady = 0;
+            lastweapon = "";
+            continue;
+        }
+        mods = self rgg_currentgunmod();
+        if ( mods == "" && !slowed && !steady )
+        {
+            lastweapon = self getcurrentweapon();
+            continue;      // nothing to do (most of the time)
+        }
+        mods = " " + mods + " ";
+        heavy = issubstr( mods, " heavy " );
+
+        // Stabilizer: steadier aim (Deadshot perk) while holding the gun
+        stab = issubstr( mods, " stabilizer " );
+        if ( stab && !steady )
+        {
+            self setperk( "specialty_deadshot" );
+            steady = 1;
+        }
+        else if ( !stab && steady )
+        {
+            self unsetperk( "specialty_deadshot" );
+            steady = 0;
+        }
+
+        // Slippery: when you switch to the gun it slips - you have to raise it again
+        weapon = self getcurrentweapon();
+        if ( weapon != lastweapon && weapon != "none" )
+        {
+            lastweapon = weapon;
+            if ( issubstr( mods, " slippery " ) )
+            {
+                self disableweapons();
+                wait 0.2;
+                self enableweapons();
+            }
+        }
+
+        if ( heavy && !slowed )
+        {
+            self setmovespeedscale( 0.75 );
+            slowed = 1;
+        }
+        else if ( !heavy && slowed )
+        {
+            self setmovespeedscale( 1 );
+            slowed = 0;
+        }
+
+        if ( issubstr( mods, " halfmag " ) )
+        {
+            cap = int( weaponclipsize( weapon ) / 2 );
+            if ( cap < 1 )
+                cap = 1;
+            clip = self getweaponammoclip( weapon );
+            if ( clip > cap )
+            {
+                self setweaponammoclip( weapon, cap );
+                self setweaponammostock( weapon, self getweaponammostock( weapon ) + clip - cap );
+            }
+        }
+    }
+}
+
+// Adds a random positive gun mod the current gun doesn't already have.
+// Returns 1 if one was given.
+rgg_givegoodmod()
+{
+    if ( !isdefined( self.gunprogress ) )
+        return 0;
+    tier = self.gunprogress;
+    mods = self.pers[ "rgg_buildmods" ];
+    if ( !isdefined( mods ) )
+        mods = [];
+    have = "";
+    if ( isdefined( mods[ tier ] ) )
+        have = mods[ tier ];
+    havelist = strtok( have, " " );
+
+    good = strtok( "explosive vampire choke stabilizer grippy", " " );
+    options = [];
+    for ( i = 0; i < good.size; i++ )
+        if ( !rgg_inarray( havelist, good[ i ] ) )
+            options[ options.size ] = good[ i ];
+    if ( options.size == 0 )
+        return 0;
+
+    pick = options[ randomint( options.size ) ];
+    if ( have != "" )
+        have += " ";
+    mods[ tier ] = have + pick;
+    self.pers[ "rgg_buildmods" ] = mods;
+    self iprintlnbold( "^2Care package: GOOD MODIFIER - " + rgg_gunmodname( pick ) + "!" );
+    return 1;
+}
+
+// Grippy: after the gun kicks, pull the view back down by 25% of the kick.
+rgg_grippykick( before )
+{
+    self endon( "disconnect" );
+    wait 0.1;
+    after = self getplayerangles();
+    dp = angleclamp180( after[ 0 ] - before[ 0 ] );
+    dy = angleclamp180( after[ 1 ] - before[ 1 ] );
+    if ( abs( dp ) > 15 || abs( dy ) > 15 )
+        return;   // big mouse movement, not recoil
+    self setplayerangles( after - ( dp * 0.25, dy * 0.25, 0 ) );
+}
+
+// Spawn points closest to the middle of the map (the nearest 40%, at least 3),
+// so care packages and mortar strikes land in the middle instead of the edges.
+rgg_centralspawns()
+{
+    if ( isdefined( level.rgg_centralcache ) )
+        return level.rgg_centralcache;
+    level.rgg_centralcache = rgg_centralspawns_build();
+    return level.rgg_centralcache;
+}
+
+rgg_centralspawns_build()
+{
+    spawns = getentarray( "mp_dm_spawn", "classname" );
+    if ( spawns.size == 0 )
+        spawns = getentarray( "mp_tdm_spawn", "classname" );
+    if ( spawns.size == 0 )
+        return spawns;
+
+    center = ( 0, 0, 0 );
+    for ( i = 0; i < spawns.size; i++ )
+        center += spawns[ i ].origin;
+    center = center / spawns.size;
+
+    // sort by distance to the middle (simple insertion sort)
+    sorted = [];
+    for ( i = 0; i < spawns.size; i++ )
+    {
+        d = distance2d( spawns[ i ].origin, center );
+        j = sorted.size;
+        sorted[ j ] = spawns[ i ];
+        while ( j > 0 && distance2d( sorted[ j - 1 ].origin, center ) > d )
+        {
+            sorted[ j ] = sorted[ j - 1 ];
+            j--;
+        }
+        sorted[ j ] = spawns[ i ];
+    }
+
+    keep = int( sorted.size * 0.4 );
+    if ( keep < 3 )
+        keep = 3;
+    if ( keep > sorted.size )
+        keep = sorted.size;
+    out = [];
+    for ( i = 0; i < keep; i++ )
+        out[ i ] = sorted[ i ];
+    return out;
+}
+
+// Custom guns crash the game when it is asked about some attachment combos, so
+// they use a fixed list of safe builds: exactly 3 attachments in alphabetical
+// order, with at most one from the "onlyone" group (scopes, or the two mags).
+rgg_safebuilds( tier, base, attlist, onlyone )
+{
+    atts = strtok( attlist, " " );
+    one = strtok( onlyone, " " );
+    fresh = [];
+    dupes = [];
+    for ( a = 0; a < atts.size; a++ )
+        for ( b = a + 1; b < atts.size; b++ )
+            for ( c = b + 1; c < atts.size; c++ )
+            {
+                n = rgg_inarray( one, atts[ a ] ) + rgg_inarray( one, atts[ b ] ) + rgg_inarray( one, atts[ c ] );
+                if ( n > 1 )
+                    continue;
+                name = base + "+" + atts[ a ] + "+" + atts[ b ] + "+" + atts[ c ];
+                if ( rgg_istaken( tier, rgg_signature( name ) ) && level.rgg_unique )
+                    dupes[ dupes.size ] = name;
+                else
+                    fresh[ fresh.size ] = name;
+            }
+    fresh = rgg_shuffle( fresh );
+    dupes = rgg_shuffle( dupes );
+    for ( i = 0; i < dupes.size; i++ )
+        fresh[ fresh.size ] = dupes[ i ];
+    return fresh;
+}
+
+// Olympia + Fast Mag: both shells go in on every reload. If the game only
+// added one shell, put the second one in from the reserve.
+olympiafastmagfix()
+{
+    self endon( "disconnect" );
+    last = -1;
+    lastweapon = "";
+    for ( ;; )
+    {
+        wait 0.05;
+        weapon = self getcurrentweapon();
+        if ( !isalive( self ) || !isdefined( weapon ) || getsubstr( weapon, 0, 10 ) != "olympia_mp" || ( !issubstr( weapon, "dualclip" ) && !issubstr( weapon, "+longbreath" ) ) )
+        {
+            last = -1;
+            self rgg_sleepuntilswap();
+            continue;
+        }
+        if ( weapon != lastweapon )
+            last = -1;
+        lastweapon = weapon;
+        clip = self getweaponammoclip( weapon );
+        if ( last >= 0 && clip == last + 1 && clip < 2 )
+        {
+            stock = self getweaponammostock( weapon );
+            if ( stock > 0 )
+            {
+                self setweaponammoclip( weapon, clip + 1 );
+                self setweaponammostock( weapon, stock - 1 );
+                clip++;
+            }
+        }
+        last = clip;
+    }
+}
+
+// ---------------------------------------------------------------- Pack-a-Punch
+// At the start of the match the Pack-a-Punch machine drops onto a spawn point
+// near the middle of the map (spawn points are always somewhere players can
+// walk to). Using it gives the gun you're holding a custom modifier it doesn't
+// have: 75% a good one, 25% an evil one. After it's used it flies away, and
+// 30 seconds later it drops somewhere else.
+rgg_paploop()
+{
+    level endon( "game_ended" );
+    wait 1;
+    while ( isdefined( level.inprematchperiod ) && level.inprematchperiod )
+        wait 0.5;
+
+    for ( ;; )
+    {
+        pap = rgg_droppap();
+        if ( !isdefined( pap ) )
+        {
+            wait 5;
+            continue;
+        }
+        pap waittill( "rgg_papused" );
+        rgg_papleave( pap );
+        wait 30;
+    }
+}
+
+rgg_droppap()
+{
+    spawns = rgg_centralspawns();
+    if ( spawns.size == 0 )
+        return undefined;
+
+    // don't land on the spot it just left, or right on top of a player
+    spot = undefined;
+    order = rgg_shuffle( spawns );
+    for ( i = 0; i < order.size && !isdefined( spot ); i++ )
+    {
+        if ( isdefined( level.rgg_paplast ) && distance( order[ i ].origin, level.rgg_paplast ) < 200 )
+            continue;
+        clear = 1;
+        for ( j = 0; j < level.players.size; j++ )
+            if ( isalive( level.players[ j ] ) && distance( level.players[ j ].origin, order[ i ].origin ) < 60 )
+                clear = 0;
+        if ( clear )
+            spot = order[ i ];
+    }
+    if ( !isdefined( spot ) )
+        spot = order[ 0 ];
+    ground = spot.origin;
+    level.rgg_paplast = ground;
+
+    trace = bullettrace( ground + ( 0, 0, 16 ), ground + ( 0, 0, 1500 ), 0, undefined );
+    top = trace[ "position" ] - ( 0, 0, 80 );
+    if ( top[ 2 ] < ground[ 2 ] + 40 )
+        top = ground + ( 0, 0, 40 );
+
+    pap = spawn( "script_model", top );
+    pap setmodel( level.rgg_papmodel );
+    pap.angles = ( 0, spot.angles[ 1 ] + 180, 0 );    // face the way players spawn looking
+
+    rgg_msgall( "^5Pack-a-Punch has landed!" );
+    falltime = 2.5;
+    if ( top[ 2 ] - ground[ 2 ] < 300 )
+        falltime = 0.75;
+    pap moveto( ground, falltime, falltime * 0.5, 0 );
+    wait falltime;
+    pap thread rgg_papuse();
+    objective_add( 29, "active", ground, level.rgg_papicon );   // on everyone's map
+    // on-screen marker everyone sees through walls, floating above the machine
+    level.rgg_papwp = newhudelem();
+    level.rgg_papwp.x = ground[ 0 ]; level.rgg_papwp.y = ground[ 1 ]; level.rgg_papwp.z = ground[ 2 ] + 80;
+    level.rgg_papwp.alpha = 0.85; level.rgg_papwp.archived = 0;
+    level.rgg_papwp setshader( level.rgg_papwaypoint, 8, 8 );
+    level.rgg_papwp setwaypoint( true );
+    return pap;
+}
+
+rgg_papleave( pap )
+{
+    objective_delete( 29 );
+    if ( isdefined( level.rgg_papwp ) )
+        level.rgg_papwp destroy();
+    level.rgg_papwp = undefined;
+    pap moveto( pap.origin + ( 0, 0, 1500 ), 2, 1, 0 );
+    wait 2;
+    pap delete();
+    rgg_msgall( "^5Pack-a-Punch has left. It will be back in 30 seconds." );
+}
+
+// Stand next to it and press Use.
+rgg_papuse()
+{
+    self endon( "rgg_papused" );
+    level endon( "game_ended" );
+    for ( ;; )
+    {
+        wait 0.1;
+        for ( i = 0; i < level.players.size; i++ )
+        {
+            p = level.players[ i ];
+            if ( !isalive( p ) || distancesquared( p.origin, self.origin ) > 8100 )
+                continue;
+            if ( !isdefined( p.rgg_papprompt ) || gettime() - p.rgg_papprompt > 3000 )
+            {
+                p.rgg_papprompt = gettime();
+                p iprintln( "Press ^3[{+activate}]^7 to Pack-a-Punch your gun" );
+            }
+            if ( !p usebuttonpressed() || ( isdefined( p.rgg_papnext ) && gettime() < p.rgg_papnext ) )
+                continue;
+            p.rgg_papnext = gettime() + 1000;
+            if ( p rgg_papgivemod() )
+            {
+                self notify( "rgg_papused" );
+                return;
+            }
+        }
+    }
+}
+
+// Adds a random modifier the gun doesn't have: 75% good, 25% evil.
+// If the gun already has every modifier, nothing happens (returns 0).
+rgg_papgivemod()
+{
+    if ( !isdefined( self.gunprogress ) )
+        return 0;
+    tier = self.gunprogress;
+    mods = self.pers[ "rgg_buildmods" ];
+    if ( !isdefined( mods ) )
+        mods = [];
+    have = "";
+    if ( isdefined( mods[ tier ] ) )
+        have = mods[ tier ];
+    havelist = strtok( have, " " );
+
+    good = [];
+    list = strtok( "explosive vampire choke stabilizer grippy", " " );
+    for ( i = 0; i < list.size; i++ )
+        if ( !rgg_inarray( havelist, list[ i ] ) )
+            good[ good.size ] = list[ i ];
+    evil = [];
+    list = strtok( "halfmag loud heavy rubber slippery", " " );
+    for ( i = 0; i < list.size; i++ )
+        if ( !rgg_inarray( havelist, list[ i ] ) )
+            evil[ evil.size ] = list[ i ];
+
+    if ( good.size == 0 && evil.size == 0 )
+    {
+        self iprintlnbold( "^5Pack-a-Punch: ^7your gun already has every modifier!" );
+        return 0;
+    }
+
+    useevil = randomint( 100 ) < 25;
+    if ( useevil && evil.size == 0 )
+        useevil = 0;
+    if ( !useevil && good.size == 0 )
+        useevil = 1;
+
+    if ( useevil )
+        pick = evil[ randomint( evil.size ) ];
+    else
+        pick = good[ randomint( good.size ) ];
+
+    if ( have != "" )
+        have += " ";
+    mods[ tier ] = have + pick;
+    self.pers[ "rgg_buildmods" ] = mods;
+
+    if ( useevil )
+        self iprintlnbold( "^5Pack-a-Punch: ^1bad luck - " + rgg_gunmodname( pick ) );
+    else
+        self iprintlnbold( "^5Pack-a-Punch: ^2" + rgg_gunmodname( pick ) + "!" );
+    return 1;
+}
+
+// Wait until the player switches weapons, dies or respawns (or 2 s at most), so
+// the ammo-fix loops cost nothing while nobody is holding a Carcano / Olympia.
+rgg_sleepuntilswap()
+{
+    self endon( "disconnect" );
+    self endon( "rgg_swapwoke" );
+    self thread rgg_swapwake( "weapon_change" );
+    self thread rgg_swapwake( "spawned_player" );
+    self thread rgg_swapwake( "death" );
+    wait 2;
+    self notify( "rgg_swapwoke" );
+}
+
+rgg_swapwake( msg )
+{
+    self endon( "disconnect" );
+    self endon( "rgg_swapwoke" );
+    self waittill( msg );
+    self notify( "rgg_swapwoke" );
+}
+
+// Olympia + Double Trigger: one trigger pull fires both barrels. The game fires
+// the top barrel as normal; this fires the bottom barrel's 8 pellets from just
+// under it (one shot above the other) and uses up the second shell.
+olympiadoublebarrel()
+{
+    self endon( "disconnect" );
+    for ( ;; )
+    {
+        self waittill( "weapon_fired", weapon );
+        if ( !isdefined( weapon ) || getsubstr( weapon, 0, 10 ) != "olympia_mp" || !issubstr( weapon, "+longbreath" ) )
+            continue;
+        if ( self getweaponammoclip( weapon ) <= 0 )
+            continue;      // only one shell was loaded
+        self setweaponammoclip( weapon, 0 );
+
+        angles = self getplayerangles();
+        fwd = anglestoforward( angles );
+        right = anglestoright( angles );
+        up = anglestoup( angles );
+        start = self geteye() - up * 2.5 + fwd * 20;      // the lower barrel
+        spread = 5.5;
+        if ( self playerads() > 0.5 )
+            spread = 4;
+        for ( i = 0; i < 8; i++ )
+        {
+            // random point in the spread cone, like the game's own pellets
+            a = randomfloat( 360 );
+            r = tan( spread ) * sqrt( randomfloat( 1 ) );
+            dir = fwd + right * ( cos( a ) * r ) + up * ( sin( a ) * r );
+            magicbullet( weapon, start, start + vectornormalize( dir ) * 4000, self );
+        }
+        self playsound( "wpn_870mcs_fire_npc" );
+
+        self setplayerangles( angles + ( 0 - ( 3 + randomfloat( 2 ) ), randomfloatrange( -1.5, 1.5 ), 0 ) );
+        earthquake( 0.25, 0.3, self.origin, 100 );
+    }
+}
+
+// Python + Fan Fire: fanning only works from the hip, so aiming is switched off
+// while the player holds a fan-fire Python.
+pythonfanfirewatch()
+{
+    self endon( "disconnect" );
+    blocked = 0;
+    for ( ;; )
+    {
+        wait 0.2;
+        w = self getcurrentweapon();
+        fan = isalive( self ) && isdefined( w ) && getsubstr( w, 0, 9 ) == "python_mp" && issubstr( w, "+mk" );
+        if ( fan )
+        {
+            // re-applied every check: spawning and other game code switch aiming back on
+            self allowads( false );
+            blocked = 1;
+        }
+        else if ( blocked )
+        {
+            self allowads( true );
+            blocked = 0;
+        }
+    }
+}
+
+// Care packages show on everyone's minimap until they're opened or time out.
+// Map marker slots used: 16-19 and 28 (Gun Game and our other markers use the rest).
+rgg_cratemarker( crate, spot )
+{
+    if ( !isdefined( level.rgg_crateobjfree ) )
+    {
+        level.rgg_crateobjfree = [];
+        slots = strtok( "16 17 18 19 28", " " );
+        for ( i = 0; i < slots.size; i++ )
+            level.rgg_crateobjfree[ i ] = int( slots[ i ] );
+    }
+    if ( level.rgg_crateobjfree.size == 0 )
+        return;     // five crates already marked
+    id = level.rgg_crateobjfree[ level.rgg_crateobjfree.size - 1 ];
+    level.rgg_crateobjfree[ level.rgg_crateobjfree.size - 1 ] = undefined;
+    objective_add( id, "active", spot, level.rgg_crateicon );
+    crate waittill_any( "rgg_opened", "rgg_gone", "death" );
+    objective_delete( id );
+    level.rgg_crateobjfree[ level.rgg_crateobjfree.size ] = id;
+}
+
+// Hold TAB (the scoreboard button) to see your perks and the mods on your gun.
+rgg_tabinfo()
+{
+    self endon( "disconnect" );
+    if ( self istestclient() )
+        return;
+    self notifyonplayercommand( "rgg_tab_down", "+scores" );
+    self notifyonplayercommand( "rgg_tab_up", "-scores" );
+    for ( ;; )
+    {
+        self waittill( "rgg_tab_down" );
+        self rgg_tabshow();
+        self waittill_any( "rgg_tab_up", "death" );
+        self rgg_tabhide();
+    }
+}
+
+rgg_tabshow()
+{
+    self rgg_tabhide();
+    perks = "";
+    if ( isdefined( self.rgg_perks ) )
+        for ( i = 0; i < self.rgg_perks.size; i++ )
+        {
+            if ( i > 0 )
+                perks += ", ";
+            perks += rgg_perkname( self.rgg_perks[ i ] );
+        }
+    if ( isdefined( self.rgg_bonusperk ) )
+        perks += " ^3+ " + rgg_perkname( self.rgg_bonusperk );
+    if ( perks == "" )
+        perks = "none";
+
+    mods = strtok( self rgg_currentgunmod(), " " );
+    modtext = "";
+    for ( i = 0; i < mods.size; i++ )
+    {
+        if ( i > 0 )
+            modtext += "^7, ";
+        modtext += "^2" + rgg_gunmodname( mods[ i ] );
+    }
+    if ( modtext == "" )
+        modtext = "^7none";
+
+    // the gun's attachments (from its name: base+att+att...)
+    parts = strtok( self getcurrentweapon(), "+" );
+    atttext = "";
+    for ( i = 1; i < parts.size; i++ )
+    {
+        if ( i > 1 )
+            atttext += ", ";
+        atttext += rgg_prettyname( parts[ i ] );
+    }
+    if ( atttext == "" )
+        atttext = "none";
+
+    self.rgg_tab1 = self createfontstring( "objective", 1.4 );
+    self.rgg_tab1 setpoint( "TOP", "TOP", 0, 12 );
+    self.rgg_tab1 settext( "^5Perks: ^7" + perks );
+    self.rgg_tab1.sort = 1001; self.rgg_tab1.foreground = 1;
+    self.rgg_tab2 = self createfontstring( "objective", 1.4 );
+    self.rgg_tab2 setpoint( "TOP", "TOP", 0, 30 );
+    // everything on the gun: attachments (white) + custom mods (green good / red evil)
+    alltext = "^7" + atttext;
+    if ( atttext == "none" )
+        alltext = "";
+    if ( modtext != "^7none" )
+    {
+        if ( alltext != "" )
+            alltext += "^7, ";
+        alltext += modtext;
+    }
+    if ( alltext == "" )
+        alltext = "^7none";
+    self.rgg_tab2 settext( "^5Gun mods: " + alltext );
+    self.rgg_tab2.sort = 1001; self.rgg_tab2.foreground = 1;
+}
+
+rgg_tabhide()
+{
+    if ( isdefined( self.rgg_tab1 ) ) self.rgg_tab1 destroyelem();
+    if ( isdefined( self.rgg_tab2 ) ) self.rgg_tab2 destroyelem();
+    if ( isdefined( self.rgg_tab3 ) ) self.rgg_tab3 destroyelem();
+    self.rgg_tab3 = undefined;
+    self.rgg_tab1 = undefined;
+    self.rgg_tab2 = undefined;
+}
+
