@@ -63,6 +63,7 @@ Shows your perks, attachments and every custom mod on your gun (good in green, e
 | **Trap: Mortars** (a mortar lands on you) | 6.2% | `cgg_crate_mortar 10` |
 
 ### Roulette wheel (every 3 minutes)
+
 | Result | Effect |
 |---|---|
 | **Juggernaut** | The player in last place gets **30x health** until they die |
@@ -165,7 +166,6 @@ Change any setting in-game: open the console with the **`~`** key, type the comm
 
 ## Known limitations
 
-- Explosive Rounds and Lightning Rounds shake the screen but don't show an explosion/lightning effect yet.
 - Bots don't open care packages.
 - Right after a kill, the plain gun shows for a split second before your build replaces it.
 
