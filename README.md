@@ -8,7 +8,7 @@ A **Black Ops II** multiplayer mod for **[Plutonium](https://plutonium.pw/)** th
 
 ---
 
-> **New in 1.2:** four new events (Humiliated, Zombie Horde, Hellhounds, Elasticity), an on-screen event timer, the Uranium Tipped gun mod, the Lung Extensions perk, scorestreaks and grenade bundles in care packages, adjustable care package chances, and a fix for the TAB server crash. See the **[full change list](CHANGELOG.md)**.
+> **New in 1.3:** Leroy, legendary gun mods, six more gun mods, the Turtle perk, host switches, and Zombie Horde and Hellhound upgrades. See the **[full change list](CHANGELOG.md)**.
 
 ---
 
@@ -39,12 +39,15 @@ Prints your perks, attachments and every custom mod on your gun as on-screen mes
 - Your build stays the same if you die, and changes only when you move to the next gun.
 - **Gun mods:** a 75% chance of a custom mod, and a second 75% roll for another (at most 2 per gun; Pack-a-Punch and care packages can add more). Mods you had on your last gun are less likely to come up again.
   - Good: **Explosive Rounds** (a small explosion where bullets land), **Vampire** (hits heal you), **Barrel Choke** (more range), **Stabilizer** (less sway), **Grippy** (less recoil), **Uranium Tipped** (every hit poisons for 1 damage a second for 10 seconds, stacking)
-  - Evil (red): **Un-extended Mag**, **Loudener**, **Heavy**, **Full Rubber Jacket**, **Slippery**
-  - Gun-only: **Burstfire** (Ballistic Knife, 3 knives in a row), **Spreadshot** (Ballistic Knife, 3 knives fanned out), **Double Trouble** (SMAW and RPG, a second rocket)
+  - Neutral: **Knockback II** (bodies fly on a kill), **Cleanse** (removes itself and 2 other mods), **Mystery** (hides mod names), **Blood Bullets** (35% more damage, each shot costs 1 health)
+  - Evil (red): **Un-extended Mag**, **Loudener**, **Heavy**, **Full Rubber Jacket**, **Slippery**, **Un-Select Fire** (one shot per trigger pull, automatic guns only), **Uncomfortable** (snipers shake while aiming), **Marked** (final gun only)
+  - Legendary (Pack-a-Punch only, 1% chance): **Homing Rounds**, **Rocket Shots**, **Tri Barrel**
+  - Gun-only: **Burstfire** (Ballistic Knife, 3 knives in a row), **Spreadshot** (Ballistic Knife, 3 knives fanned out). The Ray Gun can roll both too, **Double Trouble** (SMAW and RPG, a second rocket)
   - Explosive Rounds, Uranium Tipped, Full Rubber Jacket and Loudener are rarer than the rest
 
 ### Perks
 - Every player gets **3 random perks** for the whole match.
+- Custom perk **Turtle**: you also get a riot shield.
 - Custom perk **Lung Extensions**: unlimited stamina. If you'd get unlimited stamina again (Staminup event or a care package), you run 20% faster instead.
 
 ### Care packages
@@ -75,11 +78,11 @@ Prints your perks, attachments and every custom mod on your gun as on-screen mes
 | **Juggernaut** | The player in last place gets **30x health** until they die |
 | **Marked** | The player in first place shows on everyone's minimap for 30 seconds |
 | **Mulligan** | Everyone gets new attachments and new perks |
-| **BOOM** | A random number of players explode (doesn't knock anyone down a gun) |
-| **Sticks And Stones** | All reserve ammo set to 0, everyone gets 2 tomahawks. **Tomahawk kills humiliate** |
+| **BOOM** | A quarter of the lobby explodes, rounded down, at least 1 (doesn't knock anyone down a gun) |
+| **Sticks And Stones** | No reserve ammo for 20 seconds, everyone gets 2 tomahawks that kill in one hit. **Tomahawk kills humiliate** |
 
 ### Random events
-The first event fires at **1:00**. After that, each event comes **10% sooner** than the last, down to one every **30 seconds**.
+The first event fires at **1:30**, and the last 3 events can't repeat. After that, each event comes **10% sooner** than the last, down to one every **30 seconds**.
 
 | Event | Lasts | Effect |
 |---|---|---|
@@ -97,6 +100,7 @@ The first event fires at **1:00**. After that, each event comes **10% sooner** t
 | **Humiliated** | 30 s | Humiliations knock you back 2 guns |
 | **Zombie Horde** | rest of match | Up to 20 knife-only zombie bots join, the fewer that fit the tougher they are. 3 hits kill you, and each zombie has one life. Once per match |
 | **Hellhounds** | until killed | 2 attack dogs per player (8 at most) hunt everyone. Every 2nd hound death knocks you back a gun |
+| **Leroy** | about 1 min | He charges anyone he sees and kills on touch. Kill him for a bonus perk and 3 buffs |
 | **Elasticity** | 30 s | Bodies go flying |
 
 A timer under the event shows how long it has left.

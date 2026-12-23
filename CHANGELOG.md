@@ -2,18 +2,81 @@
 
 ## 1.3 - Leroy, legendary mods and host switches
 
-- **New event: Leroy.** He wanders, charges anyone he sees and kills on touch. Kill him for a bonus perk and 3 care package buffs.
-- **Zombie Horde:** zombies have claws, no longer attack each other, and head for players.
-- **Hellhounds:** bodies disappear after they die.
-- **New gun mods:** Knockback, Cleanse, Mystery, Blood Bullets, Un-Select Fire, Uncomfortable.
-- **Legendary mods** (Pack-a-Punch only, rare): Homing Rounds, Rocket Shots, Tri Barrel.
-- **Ray Gun** can roll Burstfire and Spreadshot, and one-shots zombies and hellhounds.
-- **Vampire** heals more. **New perk:** Turtle (riot shield).
-- **Final gun:** adds Marked (you show on the map).
-- **Roulette wheel:** BOOM takes a quarter of the lobby; Juggernaut is rarer; no quick repeats.
-- **Events:** the first now comes at 90 seconds; recent events are not repeated.
-- **Host switches:** turn off modifiers, bots, dogs, Leroy or the evil final gun (see Settings in the README).
-- Extra duplicate guns are removed automatically.
+Compared with 1.2. Two downloads: **ChaosGunGame-v1.3.zip** (full, with the custom guns) and **ChaosGunGame-v1.3-Classic.zip** (stock guns only). Host and friends should all download again: in the full version, everyone's `mod.ff` has to match.
+
+### Highlights
+- New event: **Leroy**
+- **Legendary gun mods** from Pack-a-Punch
+- **9 new gun mods** (6 regular, 3 legendary)
+- **Host switches** to turn features off
+- Zombie Horde and Hellhound upgrades
+
+### New event: Leroy (16 events in total)
+| | |
+|---|---|
+| **How he acts** | Wanders until he sees someone, turns to face them, charges in a straight line, then rests for 2 seconds |
+| **Danger** | Touching him kills you |
+| **Health** | 1500 (`cgg_leroyhealth`) |
+| **Reward for killing him** | A bonus perk until you die, plus 3 random care package buffs |
+| **How long** | Goes home after about a minute |
+
+### New gun mods
+| Mod | Type | What it does |
+|---|---|---|
+| **Knockback II** | Neutral | Bodies go flying on a kill |
+| **Cleanse** | Neutral | Removes itself and 2 other random mods |
+| **Mystery** | Neutral | Hides the names of your gun's mods |
+| **Blood Bullets** | Neutral | 35% more damage, but each shot costs you 1 health |
+| **Un-Select Fire** | Evil | One shot per trigger pull, with a short delay. Full-auto and Select Fire guns only |
+| **Uncomfortable** | Evil | The view shakes while aiming. Snipers only |
+
+### Legendary mods (Pack-a-Punch only, 1% chance)
+| Mod | What it does |
+|---|---|
+| **Homing Rounds** | Shots seek a visible enemy near your crosshair |
+| **Rocket Shots** | Your gun fires rockets instead of bullets |
+| **Tri Barrel** | Fires extra shots to the left and right |
+
+### Guns and perks
+- **Vampire** now heals for the damage you deal (at least 15) and can overheal to 150%.
+- **New perk: Turtle.** You also get a riot shield.
+- **Ray Gun** (full version) can roll Burstfire and Spreadshot, and one-shots zombies and hellhounds.
+- Extra duplicate guns are now removed automatically.
+
+### Final gun
+- Adds **Marked**: anyone on the final gun shows on the map.
+
+### Events
+- The first event comes after **90 seconds** (was 60).
+- The last 3 events can't be picked again right away.
+- **Sticks And Stones** now lasts **20 seconds** with a timer and an end message. Reserve ammo shows 0, tomahawks kill in one hit (not Leroy), and you get new ones when you respawn or change guns.
+
+### Zombie Horde
+- Zombies have **claws** (full version).
+- They no longer attack each other, and they head for players.
+- Maximum health is now **300** (was 600).
+
+### Hellhounds
+- Bodies disappear shortly after they die.
+
+### Roulette wheel
+- **BOOM** now takes a quarter of the lobby, rounded down (always at least 1 player).
+- **Juggernaut** comes up less often (`cgg_juggernautweight`).
+- The last 3 results can't be landed on again.
+
+### Host switches
+Type these in the console (`~`) before a match. `1` = on, `0` = off. All start on.
+
+| Command | Turns off |
+|---|---|
+| `seta cgg_allow_mods 0` | All gun mods |
+| `seta cgg_allow_goodmods 0` | Good mods |
+| `seta cgg_allow_evilmods 0` | Evil mods |
+| `seta cgg_allow_legendary 0` | Legendary mods |
+| `seta cgg_allow_bots 0` | All bots, including Clankers and Zombie Horde |
+| `seta cgg_allow_dogs 0` | Hellhounds |
+| `seta cgg_allow_leroy 0` | Leroy |
+| `seta cgg_allow_finalgun 0` | The evil final gun (the Ballistic Knife becomes last) |
 
 ## 1.2 updated download (fixes)
 
