@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.3 - Leroy, legendary mods and host switches
+
+- **New event: Leroy.** He wanders, charges anyone he sees and kills on touch. Kill him for a bonus perk and 3 care package buffs.
+- **Zombie Horde:** zombies have claws, no longer attack each other, and head for players.
+- **Hellhounds:** bodies disappear after they die.
+- **New gun mods:** Knockback, Cleanse, Mystery, Blood Bullets, Un-Select Fire, Uncomfortable.
+- **Legendary mods** (Pack-a-Punch only, rare): Homing Rounds, Rocket Shots, Tri Barrel.
+- **Ray Gun** can roll Burstfire and Spreadshot, and one-shots zombies and hellhounds.
+- **Vampire** heals more. **New perk:** Turtle (riot shield).
+- **Final gun:** adds Marked (you show on the map).
+- **Roulette wheel:** BOOM takes a quarter of the lobby; Juggernaut is rarer; no quick repeats.
+- **Events:** the first now comes at 90 seconds; recent events are not repeated.
+- **Host switches:** turn off modifiers, bots, dogs, Leroy or the evil final gun (see Settings in the README).
+- Extra duplicate guns are removed automatically.
+
 ## 1.2 updated download (fixes)
 
 - **Full version:** replaced `mod.ff`, which differed by one byte from the host's working copy and is the suspected cause of black screens and mod mismatch errors.

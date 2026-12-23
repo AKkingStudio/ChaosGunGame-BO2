@@ -156,8 +156,16 @@ Change any setting in-game: open the console with the **`~`** key, type the comm
 | `seta cgg_roulette 1` | 1 | 1 = roulette wheel on |
 | `seta cgg_rouletteinterval 180` | 180 | Seconds between roulette spins |
 | `seta cgg_events 1` | 1 | 1 = random events on |
-| `seta cgg_eventinterval 60` | 60 | Seconds before the first event |
+| `seta cgg_eventinterval 90` | 90 | Seconds before the first event |
 | `seta cgg_eventspeedup 10` | 10 | Each next event comes this % sooner (0 = no speed-up) |
+| `seta cgg_allow_finalgun 1` | 1 | 1 = the extra penalty gun comes last, 0 = the Ballistic Knife is last |
+| `seta cgg_allow_mods 1` | 1 | All gun modifiers: 1 = on, 0 = off |
+| `seta cgg_allow_goodmods 1` | 1 | Good modifiers: 1 = on, 0 = off |
+| `seta cgg_allow_evilmods 1` | 1 | Evil modifiers: 1 = on, 0 = off |
+| `seta cgg_allow_legendary 1` | 1 | Legendary modifiers: 1 = on, 0 = off |
+| `seta cgg_allow_bots 1` | 1 | Bots (Clankers, Zombie Horde, lobby bots): 1 = on, 0 = off |
+| `seta cgg_allow_dogs 1` | 1 | Hellhounds: 1 = on, 0 = off |
+| `seta cgg_allow_leroy 1` | 1 | Leroy: 1 = on, 0 = off |
 | `seta cgg_eventmin 30` | 30 | Shortest gap between events (seconds) |
 | `seta cgg_calloutstreak 5` | 5 | Kill streak that triggers a callout (0 = off) |
 | `seta cgg_announce 1` | 1 | 1 = show "Your build" / perk messages |

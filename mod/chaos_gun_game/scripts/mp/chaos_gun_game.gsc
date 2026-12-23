@@ -25,9 +25,14 @@
 
 init()
 {
+    precacheitem( "burstknife_mp" );   // Burstfire Ballistic Knife: usable in your classes in every mode
     // Only touch Gun Game.
     if ( getdvar( "g_gametype" ) != "gun" )
         return;
+
+    // Gun Game refills your ammo 10 times a second; use our copy so Sticks and
+    // Stones can switch that off.
+    replacefunc( maps\mp\gametypes\gun::infiniteammo, ::rgg_infiniteammo );
 
     // ============================ SETTINGS ============================
     // Every number below can be changed IN GAME from the console (~ key), e.g.
@@ -57,7 +62,7 @@ init()
     level.rgg_gunpool = strtok(
         "fiveseven_mp fnp45_mp beretta93r_mp judge_mp kard_mp m1911_mp python_mp "                        // pistols
       + "mp7_mp pdw57_mp vector_mp insas_mp qcw05_mp evoskorpion_mp peacekeeper_mp "   // SMGs
-      + "tar21_mp type95_mp sig556_mp sa58_mp hk416_mp scar_mp saritch_mp xm8_mp an94_mp " // assault rifles
+      + "tar21_mp sig556_mp sa58_mp hk416_mp scar_mp saritch_mp an94_mp " // assault rifles
       + "870mcs_mp saiga12_mp ksg_mp srm1216_mp olympia_mp "                                      // shotguns
       + "mk48_mp qbb95_mp lsat_mp hamr_mp "                                            // LMGs
       + "svu_mp dsr50_mp ballista_mp as50_mp carcano_mp barrett_mp "                                         // snipers
@@ -77,6 +82,7 @@ init()
     level.rgg_perkpool[ level.rgg_perkpool.size ] = "Tactical Mask|specialty_stunprotection,specialty_flashprotection";
     level.rgg_perkpool[ level.rgg_perkpool.size ] = "Dead Silence|specialty_quieter";
     level.rgg_perkpool[ level.rgg_perkpool.size ] = "Awareness|specialty_loudenemies";
+    level.rgg_perkpool[ level.rgg_perkpool.size ] = "Turtle|turtle";   // riot shield secondary
     level.rgg_perkpool[ level.rgg_perkpool.size ] = "Scavenger|specialty_scavenger";
     level.rgg_perkpool[ level.rgg_perkpool.size ] = "Ghost|specialty_gpsjammer";
     level.rgg_perkpool[ level.rgg_perkpool.size ] = "Engineer|specialty_detectexplosive,specialty_showenemyequipment";
@@ -86,6 +92,16 @@ init()
     // Bots (BO2 normally doesn't allow bots in Gun Game)
     level.rgg_botcount      = rgg_setting( "cgg_bots", 0 );     // how many bots to add (0 = none)
     level.rgg_botdifficulty = rgg_setting( "cgg_botdiff", 1 );     // 0 = easy, 1 = normal, 2 = hard, 3 = veteran
+
+    // Host on/off switches (1 = on, 0 = off)
+    rgg_setting( "cgg_allow_mods", 1 );
+    rgg_setting( "cgg_allow_finalgun", 1 );   // 0 = the match ends on the Ballistic Knife
+    rgg_setting( "cgg_allow_goodmods", 1 );
+    rgg_setting( "cgg_allow_evilmods", 1 );
+    rgg_setting( "cgg_allow_legendary", 1 );
+    rgg_setting( "cgg_allow_bots", 1 );
+    rgg_setting( "cgg_allow_dogs", 1 );
+    rgg_setting( "cgg_allow_leroy", 1 );
 
     // Custom gun mods (rolled with each new build)
     level.rgg_modchance = rgg_setting( "cgg_modchance", 75 );   // % chance a build gets a custom mod, then the same chance for each extra one (0 = never)
@@ -97,7 +113,7 @@ init()
 
     // Random events
     level.rgg_events        = rgg_setting( "cgg_events", 1 );             // 1 = on, 0 = off
-    level.rgg_eventinterval = rgg_setting( "cgg_eventinterval", 60 );
+    level.rgg_eventinterval = rgg_setting( "cgg_eventinterval", 90 );
     // care package reward chances (weights: higher = more likely, 0 = never)
     level.rgg_cratekeys = strtok( "skip reroll perk grenade fastreload invisible immortal boom stamina mortar goodmod streak grenades4", " " );
     level.rgg_cratedefaults = strtok( "6 14 14 15 18 10 10 10 17 10 17 10 10", " " );
@@ -177,8 +193,16 @@ init()
     precachemodel( level.rgg_papmodel );
     // Zombie and hellhound looks (in mod.ff)
     precachemodel( "zombie_wolf" );
-    precachemodel( "c_zom_zombie1_body01" );
-    precachemodel( "c_zom_zombie1_body02" );
+    precachemodel( "zombie_body01_rig" );
+    // 1 = mod.ff holds the Buried model. The public build has none, so it is 0 there
+    // and Leroy wears an ordinary soldier.
+    level.rgg_leroymodel = 0;
+    if ( level.rgg_leroymodel )
+        precachemodel( "leroy_rig" );
+    precachemodel( "zombie_claws_le" );
+    precachemodel( "zombie_claws_ri" );
+    precacheitem( "zombie_claws_mp" );
+    precachemodel( "zombie_body02_rig" );
     precachemodel( "c_zom_zombie_head_a" );
     precachemodel( "c_zom_zombie_head_k" );
     precacheshader( level.rgg_markshader );
@@ -198,6 +222,8 @@ init()
     level.rgg_papwaypoint = "waypoint_circle_arrow_yellow";   // floating on-screen marker (like CTF flags)
     precacheshader( level.rgg_papwaypoint );
     precacheshellshock( "flashbang" );
+    precacheitem( "usrpg_mp" );     // rockets fired by the script
+    precacheitem( "riotshield_mp" );   // Turtle perk
     precacheitem( "python_mp" );
     precacheitem( "knife_held_mp" );
     precacheitem( "barrett_mp" );
@@ -224,6 +250,14 @@ rgg_onplayerconnect()
         if ( isdefined( level.rgg_hordepending ) && level.rgg_hordepending > 0 && player istestclient() )
         {
             level.rgg_hordepending--;
+            player.rgg_zombie = 1;
+            player.pers[ "rgg_zombie" ] = 1;
+        }
+        // the bot that joins for the Leroy event (a kind of zombie: no guns, one life)
+        else if ( isdefined( level.rgg_leroypending ) && level.rgg_leroypending && player istestclient() )
+        {
+            level.rgg_leroypending = 0;
+            player.rgg_leroy = 1;
             player.rgg_zombie = 1;
             player.pers[ "rgg_zombie" ] = 1;
         }
@@ -262,11 +296,18 @@ rgg_onplayerconnect()
             player.rgg_builds = [];
         player thread rgg_firewatch();
         player thread rgg_spawnwatch();
+        if ( player istestclient() )
+            player thread rgg_botgunwatch();
         player thread rgg_streakuse();
         player thread rgg_tierwatch();
         player thread rgg_lethalwatch();
         player thread rgg_carcanoclipfix();
         player thread rgg_evilmodwatch();
+        player thread rgg_semiautowatch();
+        player thread rgg_uncomfortablewatch();
+        player thread rgg_bloodwatch();
+        player thread rgg_turtlewatch();
+        player thread rgg_dupewatch();
         player thread rgg_speedwatch();
         player thread rgg_carcanoping();
     }
@@ -302,13 +343,17 @@ rgg_randomizeprogression()
     // The very last gun: any gun that isn't a launcher (or the knife), with no
     // attachments and every evil mod.
     notfinal = strtok( "smaw_mp usrpg_mp m32_wager_mp", " " );
-    for ( i = 0; i < shuffled.size; i++ )
+    if ( rgg_setting( "cgg_allow_finalgun", 1 ) )
     {
-        if ( rgg_inarray( picks, shuffled[ i ] ) || rgg_inarray( notfinal, shuffled[ i ] ) || !isweaponprimary( shuffled[ i ] ) )
-            continue;
-        level.rgg_eviltier = picks.size;
-        picks[ picks.size ] = shuffled[ i ];
-        break;
+        for ( i = 0; i < shuffled.size; i++ )
+        {
+            if ( rgg_inarray( picks, shuffled[ i ] ) || rgg_inarray( notfinal, shuffled[ i ] ) || !isweaponprimary( shuffled[ i ] ) )
+                continue;
+            level.rgg_eviltier = picks.size;
+            level thread rgg_finalmarks();
+            picks[ picks.size ] = shuffled[ i ];
+            break;
+        }
     }
 
     // Build the new ladder.
@@ -383,7 +428,8 @@ rgg_takeoldweapons( currentweapon )
     weapons = self getweaponslist();
     for ( i = 0; i < weapons.size; i++ )
     {
-        if ( weapons[ i ] != currentweapon && weapons[ i ] != "knife_mp" )
+        if ( weapons[ i ] != currentweapon && weapons[ i ] != "knife_mp" && weapons[ i ] != "riotshield_mp"
+            && !( weapons[ i ] == "hatchet_mp" && isdefined( level.rgg_sticks ) && level.rgg_sticks ) )
             self takeweapon( weapons[ i ] );
     }
 
@@ -418,7 +464,17 @@ rgg_giveprogressionweapon( tier, defaultweapon )
         self rgg_registerbuild( tier, defaultweapon );
         self.rgg_builds[ tier ] = defaultweapon;
         self.pers[ "rgg_builds" ] = self.rgg_builds;
-        self.pers[ "rgg_buildmods" ][ tier ] = "halfmag loud heavy rubber slippery";
+        evilmods = "";
+        list = strtok( "halfmag loud heavy rubber slippery semiauto uncomfortable marked", " " );
+        for ( i = 0; i < list.size; i++ )
+        {
+            if ( !self rgg_modfits( list[ i ], tier ) )
+                continue;
+            if ( evilmods != "" )
+                evilmods += " ";
+            evilmods += list[ i ];     // "marked" shows you on the map (rgg_finalmarks)
+        }
+        self.pers[ "rgg_buildmods" ][ tier ] = evilmods;
         if ( level.rgg_announce )
             self thread rgg_announce( defaultweapon );
         return defaultweapon;
@@ -718,7 +774,7 @@ rgg_announce( weapon )
         tiermods = self.pers[ "rgg_buildmods" ][ self.gunprogress ];
     mods = strtok( tiermods, " " );
     for ( m = 0; m < mods.size; m++ )
-        text += " ^6+ " + rgg_gunmodname( mods[ m ] );
+        text += " ^6+ " + rgg_modlabel( mods[ m ], rgg_inarray( mods, "mystery" ) );
 
     if ( text != "" )
         self iprintln( "^3Your build: ^7" + text );
@@ -852,7 +908,8 @@ rgg_setperkbundle( entry )
     parts = strtok( entry, "|" );
     specs = strtok( parts[ 1 ], "," );
     for ( i = 0; i < specs.size; i++ )
-        self setperk( specs[ i ] );
+        if ( specs[ i ] != "turtle" )      // not a real perk: rgg_turtlewatch gives the shield
+            self setperk( specs[ i ] );
 }
 
 rgg_perkname( entry )
@@ -1124,7 +1181,7 @@ rgg_addbots()
 {
     level endon( "game_ended" );
 
-    if ( level.rgg_botcount <= 0 )
+    if ( level.rgg_botcount <= 0 || !rgg_setting( "cgg_allow_bots", 1 ) )
         return;
 
     // Wait for the host (a real player) to join first.
@@ -1161,6 +1218,32 @@ rgg_addbots()
 }
 
 // Reads a console setting; if it was never set, creates it with the default.
+// Has the host left this modifier's kind switched on?
+rgg_modallowed( mod )
+{
+    if ( !rgg_setting( "cgg_allow_mods", 1 ) )
+        return 0;
+    if ( rgg_inarray( strtok( "halfmag loud heavy rubber slippery semiauto uncomfortable marked", " " ), mod ) )
+        return rgg_setting( "cgg_allow_evilmods", 1 );
+    if ( rgg_inarray( strtok( "explosive vampire choke stabilizer grippy uranium burst spread double", " " ), mod ) )
+        return rgg_setting( "cgg_allow_goodmods", 1 );
+    if ( rgg_inarray( strtok( "homing rockets tribarrel", " " ), mod ) )
+        return rgg_setting( "cgg_allow_legendary", 1 );
+    return 1;   // neutral mods only follow the master switch
+}
+
+// Has the host left this random event switched on?
+rgg_eventallowed( which )
+{
+    if ( which == 4 || which == 12 )
+        return rgg_setting( "cgg_allow_bots", 1 );
+    if ( which == 13 )
+        return rgg_setting( "cgg_allow_dogs", 1 );
+    if ( which == 15 )
+        return rgg_setting( "cgg_allow_leroy", 1 );
+    return 1;
+}
+
 rgg_setting( name, def )
 {
     if ( getdvar( name ) == "" )
@@ -1228,6 +1311,17 @@ rgg_onplayerkilled( einflictor, attacker, idamage, smeansofdeath, sweapon, vdir,
     if ( isdefined( sweapon ) && sweapon == "hatchet_mp" && isdefined( attacker ) && isplayer( attacker ) && attacker != self )
         smeansofdeath = "MOD_MELEE";
 
+    // Leroy: whoever kills him gets a new perk until death. His own kills
+    // never knock anyone back a gun.
+    if ( isdefined( attacker ) && isdefined( attacker.rgg_leroy ) && attacker != self )
+        return;
+    if ( isdefined( self.rgg_leroy ) )
+    {
+        if ( isdefined( attacker ) && isplayer( attacker ) && attacker != self )
+            attacker rgg_leroyreward();
+        return;
+    }
+
     // Kill streak callouts.
     if ( isdefined( attacker ) && isplayer( attacker ) && attacker != self )
     {
@@ -1260,6 +1354,13 @@ rgg_onplayerkilled( einflictor, attacker, idamage, smeansofdeath, sweapon, vdir,
             self iprintlnbold( "^3HALF HUMILIATED! ^7One more hound death knocks you back a gun." );
         return;
     }
+
+    // Rocket Rifle kills count for your gun: Gun Game only moves you up for the
+    // gun you're on, so report the kill as that gun.
+    if ( isdefined( sweapon ) && sweapon == "usrpg_mp" && isdefined( attacker ) && isplayer( attacker ) && attacker != self
+        && isdefined( attacker.rgg_rockettime ) && gettime() - attacker.rgg_rockettime < 5000
+        && isdefined( attacker.gunprogress ) && isdefined( attacker.rgg_builds ) && isdefined( attacker.rgg_builds[ attacker.gunprogress ] ) )
+        sweapon = attacker.rgg_builds[ attacker.gunprogress ];
 
     before = self.gunprogress;
     self [[ level.rgg_origonplayerkilled ]]( einflictor, attacker, idamage, smeansofdeath, sweapon, vdir, shitloc, psoffsettime, deathanimduration );
@@ -1331,6 +1432,8 @@ rgg_spinwheel()
 {
     level endon( "game_ended" );
 
+    rgg_toplock();
+
     header = createserverfontstring( "objective", 1.6 );
     header setpoint( "CENTER", "TOP", 0, 70 );
     header settext( "^7ROULETTE WHEEL" );
@@ -1341,7 +1444,20 @@ rgg_spinwheel()
     slot.hidewheninmenu = 1;
 
     // Spin: fast at first, then slowing down.
-    result = randomint( level.rgg_wheel.size );
+    // the wheel never lands on one of its last 3 results
+    options = [];
+    for ( i = 0; i < level.rgg_wheel.size; i++ )
+    {
+        if ( isdefined( level.rgg_pastspins ) && rgg_inarray( level.rgg_pastspins, i ) )
+            continue;
+        tickets = 10;
+        if ( i == 0 )       // Juggernaut is rarer
+            tickets = rgg_setting( "cgg_juggernautweight", 3 );
+        for ( t = 0; t < tickets; t++ )
+            options[ options.size ] = i;
+    }
+    result = options[ randomint( options.size ) ];
+    level.rgg_pastspins = rgg_remember( level.rgg_pastspins, result );
     steps = 18 + randomint( 5 );
     start = result - steps;
     while ( start < 0 )
@@ -1369,6 +1485,23 @@ rgg_spinwheel()
     wait 2;
     header destroyelem();
     slot destroyelem();
+    level.rgg_topbusy = undefined;
+}
+
+// Adds value to a "last 3" list and returns the new list.
+rgg_remember( past, value )
+{
+    out = [];
+    if ( isdefined( past ) )
+    {
+        first = 0;
+        if ( past.size >= 3 )
+            first = past.size - 2;
+        for ( i = first; i < past.size; i++ )
+            out[ out.size ] = past[ i ];
+    }
+    out[ out.size ] = value;
+    return out;
 }
 
 rgg_applywheel( result )
@@ -1508,7 +1641,17 @@ rgg_wheel_boom()
     if ( alive.size == 0 )
         return;
 
-    count = 1 + randomint( alive.size );
+    // a quarter of the lobby, rounded down, but always at least one
+    count = int( level.players.size / 4 );
+    if ( count < 1 )
+        count = 1;
+    if ( count > alive.size )
+        count = alive.size;
+    if ( count < 1 )
+    {
+        rgg_msgall( "^1BOOM: ^7nobody alive to explode!" );
+        return;
+    }
     victims = rgg_shuffle( alive );
 
     names = "";
@@ -1547,7 +1690,8 @@ rgg_explode()
 // ---- STICKS AND STONES ----
 rgg_wheel_sticksandstones()
 {
-    rgg_msgall( "^2STICKS AND STONES: ^7no reserve ammo, everyone gets a tomahawk! Tomahawk kills humiliate!" );
+    rgg_msgall( "^2STICKS AND STONES: ^7no reserve ammo for 20 seconds, everyone gets a tomahawk! Tomahawk kills humiliate!" );
+    level thread rgg_sticksammo();
     for ( i = 0; i < level.players.size; i++ )
     {
         p = level.players[ i ];
@@ -1566,6 +1710,85 @@ rgg_wheel_sticksandstones()
         p rgg_emptyreserves();
         if ( !p hasweapon( "hatchet_mp" ) || p getweaponammoclip( "hatchet_mp" ) + p getweaponammostock( "hatchet_mp" ) < 1 )
             p rgg_givetomahawks();
+    }
+}
+
+// Gun Game keeps topping up reserve ammo, so keep emptying it for 20 seconds
+// (this also covers new guns and respawns), then give it back.
+rgg_sticksammo()
+{
+    level notify( "rgg_sticksammo" );
+    level endon( "rgg_sticksammo" );
+    level endon( "game_ended" );
+    level thread rgg_eventtimer( "Sticks and Stones", 20 );
+    level thread rgg_eventbanner( "^2STICKS AND STONES", "^7No reserve ammo for 20 seconds!" );
+    level.rgg_sticks = 1;
+    for ( i = 0; i < level.players.size; i++ )
+    {
+        level.players[ i ].rgg_needaxe = 0;     // the living already got one
+        level.players[ i ].rgg_axetier = level.players[ i ].gunprogress;
+    }
+    for ( t = 0; t < 400; t++ )     // 400 x 0.05 s = 20 s
+    {
+        for ( i = 0; i < level.players.size; i++ )
+        {
+            p = level.players[ i ];
+            if ( !isalive( p ) )
+            {
+                p.rgg_needaxe = 10;     // give one 0.5 s after they respawn
+                continue;
+            }
+            p rgg_emptyreserves();
+            if ( !isdefined( p.rgg_needaxe ) )
+                p.rgg_needaxe = 10;
+            // new gun (promoted or knocked back): another tomahawk
+            if ( isdefined( p.gunprogress ) )
+            {
+                if ( isdefined( p.rgg_axetier ) && p.rgg_axetier != p.gunprogress )
+                    p.rgg_needaxe = 10;
+                p.rgg_axetier = p.gunprogress;
+            }
+            if ( p.rgg_needaxe > 0 )
+            {
+                p.rgg_needaxe--;
+                if ( p.rgg_needaxe == 0 && !( isdefined( p.rgg_zombie ) && p.rgg_zombie ) )
+                    p rgg_givetomahawks();
+            }
+        }
+        wait 0.05;
+    }
+    level.rgg_sticks = 0;
+    for ( i = 0; i < level.players.size; i++ )
+        if ( isalive( level.players[ i ] ) )
+            level.players[ i ] rgg_restorereserves();
+    level thread rgg_eventbanner( "^2STICKS AND STONES OVER", "^2Sticks and Stones ^7is over: ammo is back!" );
+}
+
+rgg_infiniteammo()
+{
+    self endon( "death" );
+    self endon( "disconnect" );
+    for ( ;; )
+    {
+        wait 0.1;
+        if ( isdefined( level.rgg_sticks ) && level.rgg_sticks )
+            continue;
+        self givemaxammo( self getcurrentweapon() );
+    }
+}
+
+rgg_restorereserves()
+{
+    weapons = self getweaponslist();
+    lethals = rgg_lethalpool();
+    for ( w = 0; w < weapons.size; w++ )
+    {
+        skip = ( weapons[ w ] == "knife_mp" );
+        for ( j = 0; j < lethals.size && !skip; j++ )
+            if ( weapons[ w ] == lethals[ j ][ 1 ] )
+                skip = 1;
+        if ( !skip )
+            self givemaxammo( weapons[ w ] );
     }
 }
 
@@ -1619,6 +1842,26 @@ rgg_botsetup()
 // =====================================================================
 rgg_playerdamage( einflictor, eattacker, idamage, idflags, smeansofdeath, sweapon, vpoint, vdir, shitloc, psoffsettime, boneindex )
 {
+    // zombies never hurt each other
+    if ( isdefined( eattacker ) && isplayer( eattacker ) && eattacker != self && self rgg_iszombie() && eattacker rgg_iszombie() )
+        return;
+
+    // Ray Gun: one shot on zombies (not Leroy).
+    if ( isdefined( eattacker ) && isplayer( eattacker ) && eattacker != self && self rgg_iszombie()
+        && !isdefined( self.rgg_leroy ) && rgg_israygun( sweapon ) )
+    {
+        self [[ level.rgg_origplayerdamage ]]( einflictor, eattacker, self.maxhealth + 1000, idflags, smeansofdeath, sweapon, vpoint, vdir, shitloc, psoffsettime, boneindex );
+        return;
+    }
+
+    // Sticks and Stones: a thrown tomahawk always kills in one hit (not Leroy).
+    if ( isdefined( level.rgg_sticks ) && level.rgg_sticks && isdefined( sweapon ) && sweapon == "hatchet_mp"
+        && isdefined( eattacker ) && isplayer( eattacker ) && eattacker != self && !isdefined( self.rgg_leroy ) )
+    {
+        self [[ level.rgg_origplayerdamage ]]( einflictor, eattacker, self.maxhealth + 1000, idflags, smeansofdeath, sweapon, vpoint, vdir, shitloc, psoffsettime, boneindex );
+        return;
+    }
+
     if ( isdefined( level.rgg_event_headshots ) && level.rgg_event_headshots
         && isdefined( eattacker ) && isplayer( eattacker ) && eattacker != self )
     {
@@ -1653,6 +1896,17 @@ rgg_playerdamage( einflictor, eattacker, idamage, idflags, smeansofdeath, sweapo
 
     if ( byplayer && isbullet )
     {
+        // Rocket Shots: the gun's bullets are replaced, only the rockets hurt.
+        if ( eattacker rgg_hasgunmod( "rockets" ) )
+            return;
+
+        // Knockback II: the body goes flying if this hit kills.
+        if ( eattacker rgg_hasgunmod( "knockback" ) )
+        {
+            self.rgg_knocktime = gettime();
+            rgg_ragdollhook();
+        }
+
         // One Shot event: any bullet kills.
         if ( isdefined( level.rgg_event_oneshot ) && level.rgg_event_oneshot )
             idamage = self.health + 100000;
@@ -1670,6 +1924,10 @@ rgg_playerdamage( einflictor, eattacker, idamage, idflags, smeansofdeath, sweapo
             }
         }
 
+        // Blood Bullets: 35% more damage (the shooter pays in rgg_bloodwatch)
+        if ( eattacker rgg_hasgunmod( "blood" ) )
+            idamage = int( idamage * 1.35 );
+
         // Full Rubber Jacket mod: the shooter's gun does 25% less damage.
         if ( eattacker rgg_hasgunmod( "rubber" ) )
         {
@@ -1678,15 +1936,19 @@ rgg_playerdamage( einflictor, eattacker, idamage, idflags, smeansofdeath, sweapo
                 idamage = 1;
         }
 
-        // Vampire mod: heal the shooter by half the damage dealt.
+        // Vampire mod: heal the shooter by all the damage dealt (at least 15),
+        // and allow overheal up to 150% of max health.
         if ( eattacker rgg_hasgunmod( "vampire" ) )
         {
-            heal = int( idamage * 0.5 );
-            if ( heal < 5 )
-                heal = 5;
+            heal = idamage;
+            if ( heal > self.health )
+                heal = self.health;     // only what they actually had
+            if ( heal < 15 )
+                heal = 15;
+            cap = int( eattacker.maxhealth * 1.5 );
             eattacker.health += heal;
-            if ( eattacker.health > eattacker.maxhealth )
-                eattacker.health = eattacker.maxhealth;
+            if ( eattacker.health > cap )
+                eattacker.health = cap;
         }
 
         // Lightning Rounds event: zap players near whoever got hit.
@@ -1720,15 +1982,44 @@ rgg_eventloop()
     for ( ;; )
     {
         wait gap;
-        level thread rgg_runevent( randomint( 15 ) );
+        // never one of the last 3 events (or one that can't run right now)
+        options = [];
+        for ( i = 0; i < 16; i++ )
+        {
+            if ( isdefined( level.rgg_pastevents ) && rgg_inarray( level.rgg_pastevents, i ) )
+                continue;
+            if ( ( i == 4 || i == 12 || i == 15 ) && rgg_zombieroom() <= 0 )
+                continue;
+            if ( i == 12 && isdefined( level.rgg_hordedone ) )
+                continue;
+            if ( i == 15 && isdefined( level.rgg_leroyactive ) )
+                continue;
+            if ( !rgg_eventallowed( i ) )
+                continue;
+            options[ options.size ] = i;
+        }
+        which = options[ randomint( options.size ) ];
+        if ( getdvar( "cgg_testevent" ) != "" && getdvarint( "cgg_testevent" ) >= 0 )
+            which = getdvarint( "cgg_testevent" );    // testing: always this event
+        level.rgg_pastevents = rgg_remember( level.rgg_pastevents, which );
+        level thread rgg_runevent( which );
         gap = gap * ( 1.0 - level.rgg_eventspeedup / 100.0 );
         if ( gap < level.rgg_eventmin )
             gap = level.rgg_eventmin;
     }
 }
 
+// Only one big message at the top of the screen at a time, so they never overlap.
+rgg_toplock()
+{
+    while ( isdefined( level.rgg_topbusy ) )
+        wait 0.1;
+    level.rgg_topbusy = 1;
+}
+
 rgg_eventbanner( name, desc )
 {
+    rgg_toplock();
     header = createserverfontstring( "objective", 1.6 );
     header setpoint( "CENTER", "TOP", 0, 55 );
     header settext( "^7RANDOM EVENT" );
@@ -1743,19 +2034,26 @@ rgg_eventbanner( name, desc )
     wait 4;
     header destroyelem();
     title destroyelem();
+    level.rgg_topbusy = undefined;
 }
 
 rgg_runevent( which )
 {
     // on-screen timer for the event (above your score)
-    names = strtok( "Leave A Gift|Staminup|Headshot223|Supply Drops|Clankers!!!|Watch The Skies|Rocket Rifle|One Shot|Lightning Rounds|Unlimited Lethals|Damn Its Got Some Kick!|Humiliated|Zombie Horde|Hellhounds|Elasticity", "|" );
-    times = strtok( "90 120 20 30 60 120 10 10 30 30 30 30 0 0 30", " " );
+    names = strtok( "Leave A Gift|Staminup|Headshot223|Supply Drops|Clankers!!!|Watch The Skies|Rocket Rifle|One Shot|Lightning Rounds|Unlimited Lethals|Damn Its Got Some Kick!|Humiliated|Zombie Horde|Hellhounds|Elasticity|Leroy", "|" );
+    times = strtok( "90 120 20 30 60 120 10 10 30 30 30 30 0 0 30 60", " " );
     // Zombie Horde only happens once a match
     // ...and needs room on the server for at least one zombie, otherwise roll something else
     if ( which == 12 && ( isdefined( level.rgg_hordedone ) || rgg_zombieroom() <= 0 ) )
         which = randomint( 12 );
     // Clankers needs room for at least one bot
     if ( which == 4 && rgg_zombieroom() <= 0 )
+        which = 0;
+    // Leroy: one at a time, and he needs a free player slot
+    if ( which == 15 && ( isdefined( level.rgg_leroyactive ) || rgg_zombieroom() <= 0 ) )
+        which = 0;
+    // switched off by the host (cgg_testevent, or a fallback above): run a harmless one
+    if ( !rgg_eventallowed( which ) )
         which = 0;
     if ( which >= 0 && which < names.size && int( times[ which ] ) > 0 )
         level thread rgg_eventtimer( names[ which ], int( times[ which ] ) );
@@ -1863,21 +2161,17 @@ rgg_runevent( which )
         level.rgg_event_humiliated = 0;
         rgg_msgall( "^7Humiliated is over." );
     }
+    else if ( which == 15 )
+        level thread rgg_leroyevent();
     else if ( which == 14 )
     {
         level thread rgg_eventbanner( "^5ELASTICITY", "^7For 30 seconds, bodies go flying 10x harder!" );
-        // (if two Elasticity events overlap, only the first one swaps the hook)
-        if ( !isdefined( level.rgg_elastic ) || level.rgg_elastic == 0 )
-        {
-            level.rgg_prevragdoll = level.ragdoll_override;
-            level.ragdoll_override = ::rgg_elasticragdoll;
+        rgg_ragdollhook();
+        if ( !isdefined( level.rgg_elastic ) )
             level.rgg_elastic = 0;
-        }
         level.rgg_elastic++;
         wait 30;
         level.rgg_elastic--;
-        if ( level.rgg_elastic == 0 )
-            level.ragdoll_override = level.rgg_prevragdoll;
         rgg_msgall( "^7Elasticity is over." );
     }
     else if ( which == 13 )
@@ -1973,14 +2267,14 @@ rgg_rollgunmod( tier )
     // Roll once; every success adds another different mod and rolls again,
     // so mods can stack (good and evil mixed). Stored as "explosive heavy".
     mod = "";
-    all = rgg_shuffle( strtok( "explosive vampire choke stabilizer grippy uranium halfmag loud heavy rubber slippery", " " ) );
+    all = rgg_shuffle( strtok( "explosive vampire choke stabilizer grippy uranium halfmag loud heavy rubber slippery knockback cleanse mystery semiauto uncomfortable blood", " " ) );
     // fewer repeats: mods you had on the previous gun are dropped 75% of the time
     prev = [];
     if ( tier > 0 && isdefined( mods[ tier - 1 ] ) )
         prev = strtok( mods[ tier - 1 ], " " );
     pool = [];
     for ( i = 0; i < all.size; i++ )
-        if ( !rgg_inarray( prev, all[ i ] ) || randomint( 100 ) < 25 )
+        if ( self rgg_modfits( all[ i ], tier ) && ( !rgg_inarray( prev, all[ i ] ) || randomint( 100 ) < 25 ) )
             pool[ pool.size ] = all[ i ];
     // each pick is weighted by cgg_mod_<name> (default 10, 0 = never)
     for ( count = 0; count < 2; count++ )      // at most 2 custom mods per gun
@@ -2017,8 +2311,55 @@ rgg_rollgunmod( tier )
             mod += " ";
         mod += special[ i ];
     }
+    if ( issubstr( " " + mod + " ", " cleanse " ) )
+        mod = self rgg_cleanse( mod );
     mods[ tier ] = mod;
     self.pers[ "rgg_buildmods" ] = mods;
+}
+
+// Cleanse: removes itself and 2 other random custom mods.
+rgg_cleanse( modstring )
+{
+    list = strtok( modstring, " " );
+    rest = [];
+    for ( i = 0; i < list.size; i++ )
+        if ( list[ i ] != "cleanse" )
+            rest[ rest.size ] = list[ i ];
+    rest = rgg_shuffle( rest );
+
+    out = "";
+    for ( i = 2; i < rest.size; i++ )
+    {
+        if ( out != "" )
+            out += " ";
+        out += rest[ i ];
+    }
+
+    gone = "nothing else to remove";
+    if ( rest.size > 0 )
+    {
+        hidden = rgg_inarray( rest, "mystery" );
+        gone = "removed " + rgg_modlabel( rest[ 0 ], hidden );
+        if ( rest.size > 1 )
+            gone += " ^7and " + rgg_modlabel( rest[ 1 ], hidden );
+    }
+    self iprintln( "^2Cleanse: ^7" + gone );
+    return out;
+}
+
+// Mystery: every other mod on the gun is shown as gibberish.
+rgg_modlabel( mod, hidden )
+{
+    if ( !hidden || mod == "mystery" )
+        return rgg_gunmodname( mod );
+    letters = "#@$?!=+XZQVKJ";
+    out = "";
+    for ( i = 0; i < 9; i++ )
+    {
+        n = randomint( letters.size );
+        out += getsubstr( letters, n, n + 1 );
+    }
+    return out;
 }
 
 // How often a mod is picked: cgg_mod_<name>. Some are rarer by default.
@@ -2027,14 +2368,201 @@ rgg_modweight( mod )
     def = 10;
     if ( mod == "explosive" || mod == "uranium" || mod == "rubber" || mod == "loud" )
         def = 4;
+    if ( mod == "knockback" )
+        def = 6;
+    if ( mod == "cleanse" || mod == "mystery" )
+        def = 4;
     return rgg_setting( "cgg_mod_" + mod, def );
+}
+
+// While you hold this level's gun, any other Gun Game gun is a leftover: remove it.
+// Knife, grenades, riot shield and scorestreaks are not Gun Game guns.
+rgg_dupewatch()
+{
+    self endon( "disconnect" );
+    for ( ;; )
+    {
+        wait 0.5;
+        if ( !isalive( self ) || ( isdefined( self.rgg_zombie ) && self.rgg_zombie ) )
+            continue;
+        if ( !isdefined( self.gunprogress ) || !isdefined( level.gunprogression[ self.gunprogress ] ) )
+            continue;
+        held = self getcurrentweapon();
+        if ( !rgg_inarray( level.gunprogression[ self.gunprogress ].names, held ) )
+            continue;
+        list = self getweaponslist();
+        for ( i = 0; i < list.size; i++ )
+        {
+            if ( list[ i ] == held || !rgg_isguntiergun( list[ i ] ) )
+                continue;
+            logprint( "CGG: " + self.name + ": removed extra gun " + list[ i ] + " (holding " + held + ")\n" );
+            self takeweapon( list[ i ] );
+        }
+    }
+}
+
+rgg_isguntiergun( weapon )
+{
+    parts = strtok( weapon, "+" );
+    if ( parts.size == 0 || parts[ 0 ] == "knife_mp" || parts[ 0 ] == "riotshield_mp" )
+        return 0;
+    for ( i = 0; i < level.gunprogression.size; i++ )
+    {
+        other = strtok( level.gunprogression[ i ].names[ 0 ], "+" );
+        if ( other[ 0 ] == parts[ 0 ] )
+            return 1;
+    }
+    return 0;
+}
+
+// Marked (final gun only): everyone on the last gun shows on the map. Each one
+// gets their own marker (slots 8-15), removed on death, demotion or leaving.
+rgg_finalmarks()
+{
+    level notify( "rgg_finalmarks" );
+    level endon( "rgg_finalmarks" );
+    level endon( "game_ended" );
+    owners = [];
+    for ( ;; )
+    {
+        wait 0.5;
+        for ( k = 0; k < 8; k++ )
+        {
+            if ( !isdefined( owners[ k ] ) )
+            {
+                objective_delete( 8 + k );     // free slot (or its owner left)
+                continue;
+            }
+            if ( !rgg_onfinalgun( owners[ k ] ) )
+            {
+                objective_delete( 8 + k );
+                owners[ k ] = undefined;
+            }
+        }
+        if ( !isdefined( level.players ) )
+            continue;
+        for ( i = 0; i < level.players.size; i++ )
+        {
+            p = level.players[ i ];
+            if ( !rgg_onfinalgun( p ) )
+                continue;
+            has = 0;
+            free = -1;
+            for ( k = 0; k < 8; k++ )
+            {
+                if ( isdefined( owners[ k ] ) && owners[ k ] == p )
+                    has = 1;
+                else if ( !isdefined( owners[ k ] ) && free < 0 )
+                    free = k;
+            }
+            if ( has || free < 0 )
+                continue;
+            owners[ free ] = p;
+            rgg_objadd( 8 + free, p.origin, "compass_waypoint_kill" );
+            objective_onentity( 8 + free, p );
+            p iprintlnbold( "^1MARKED: ^7you're on the final gun, everyone can see you!" );
+        }
+    }
+}
+
+rgg_onfinalgun( p )
+{
+    if ( !rgg_modallowed( "marked" ) )
+        return 0;
+    if ( !isalive( p ) || ( isdefined( p.rgg_zombie ) && p.rgg_zombie ) )
+        return 0;
+    return isdefined( p.gunprogress ) && isdefined( level.rgg_eviltier ) && p.gunprogress == level.rgg_eviltier;
+}
+
+// Some mods only make sense on some guns.
+rgg_modfits( mod, tier )
+{
+    if ( !rgg_modallowed( mod ) )
+        return 0;
+    if ( mod != "semiauto" && mod != "uncomfortable" )
+        return 1;
+    weapon = level.gunprogression[ tier ].names[ 0 ];
+    if ( isdefined( self.rgg_builds ) && isdefined( self.rgg_builds[ tier ] ) )
+        weapon = self.rgg_builds[ tier ];
+    parts = strtok( weapon, "+" );
+    base = parts[ 0 ];
+    if ( mod == "uncomfortable" )   // snipers only
+        return rgg_inarray( strtok( "dsr50_mp ballista_mp as50_mp svu_mp barrett_mp carcano_mp", " " ), base );
+    // Un-Select Fire: full auto guns only (burst guns count with Select Fire)
+    if ( rgg_inarray( parts, "sf" ) )
+        return 1;
+    autos = "mp7_mp pdw57_mp vector_mp insas_mp qcw05_mp evoskorpion_mp peacekeeper_mp tar21_mp sig556_mp hk416_mp scar_mp an94_mp mk48_mp qbb95_mp lsat_mp hamr_mp kard_mp";
+    return rgg_inarray( strtok( autos, " " ), base );
+}
+
+// Un-Select Fire: after a shot the trigger is blocked for a moment, and until
+// you let go. Ammo is never touched (emptying it forced a reload every shot).
+rgg_semiautowatch()
+{
+    self endon( "disconnect" );
+    if ( self istestclient() )
+        return;
+    for ( ;; )
+    {
+        self waittill( "weapon_fired" );
+        if ( !self rgg_hasgunmod( "semiauto" ) )
+            continue;
+        self allowattack( 0 );
+        wait 0.35;
+        while ( isalive( self ) && self attackbuttonpressed() )
+            wait 0.05;
+        self allowattack( 1 );
+    }
+}
+
+// Uncomfortable: the view shakes while you aim a sniper.
+rgg_uncomfortablewatch()
+{
+    self endon( "disconnect" );
+    for ( ;; )
+    {
+        wait 0.15;
+        if ( isalive( self ) && self rgg_hasgunmod( "uncomfortable" ) && self playerads() > 0.8 )
+            earthquake( 0.16, 0.25, self geteye(), 12 );   // tiny radius: only this player
+    }
+}
+
+// Blood Bullets: each shot costs you 1 health (it never kills you).
+rgg_bloodwatch()
+{
+    self endon( "disconnect" );
+    for ( ;; )
+    {
+        self waittill( "weapon_fired" );
+        if ( isalive( self ) && self.health > 1 && self rgg_hasgunmod( "blood" ) )
+            self.health -= 1;
+    }
+}
+
+// Turtle perk: keeps a riot shield in your second slot.
+rgg_turtlewatch()
+{
+    self endon( "disconnect" );
+    for ( ;; )
+    {
+        wait 0.5;
+        if ( !isalive( self ) || ( isdefined( self.rgg_zombie ) && self.rgg_zombie ) )
+            continue;
+        has = isdefined( self.rgg_perks ) && rgg_inarray( self.rgg_perks, "Turtle|turtle" );
+        if ( isdefined( self.rgg_bonusperk ) && self.rgg_bonusperk == "Turtle|turtle" )
+            has = 1;
+        if ( has && !self hasweapon( "riotshield_mp" ) )
+            self giveweapon( "riotshield_mp" );
+    }
 }
 
 // Mods that only some guns can have.
 rgg_specialmods( tier )
 {
+    if ( !rgg_modallowed( "burst" ) )
+        return [];
     base = strtok( level.gunprogression[ tier ].names[ 0 ], "+" )[ 0 ];
-    if ( base == "knife_ballistic_mp" )
+    if ( base == "knife_ballistic_mp" || base == "raygun_mp" )
         return strtok( "burst spread", " " );
     if ( base == "smaw_mp" || base == "usrpg_mp" )
         return strtok( "double", " " );
@@ -2047,6 +2575,8 @@ rgg_extrashots( mods )
     self endon( "disconnect" );
     self endon( "death" );
     weapon = self getcurrentweapon();
+    if ( weapon == "none" )
+        return;
     angles = self getplayerangles();
     if ( issubstr( mods, " spread " ) )
     {
@@ -2073,6 +2603,94 @@ rgg_shoot( weapon, angles )
     eye = self geteye();
     fwd = anglestoforward( angles );
     magicbullet( weapon, eye + fwd * 40, eye + fwd * 8000, self );
+}
+
+// Too many rockets at once can crash weaker PCs: 12 a second for the whole match.
+rgg_rocketok()
+{
+    now = gettime();
+    if ( !isdefined( level.rgg_rocketwindow ) || now - level.rgg_rocketwindow >= 1000 )
+    {
+        level.rgg_rocketwindow = now;
+        level.rgg_rocketcount = 0;
+    }
+    if ( level.rgg_rocketcount >= 12 )
+        return 0;
+    level.rgg_rocketcount++;
+    return 1;
+}
+
+// Legendary mods: Homing Rounds, Rocket Shots and Tri Barrel.
+rgg_legendshot( mods )
+{
+    weapon = self getcurrentweapon();
+    if ( weapon == "none" )
+        return;
+    eye = self geteye();
+    angles = self getplayerangles();
+    aim = eye + anglestoforward( angles ) * 8000;
+
+    homing = 0;
+    if ( issubstr( mods, " homing " ) )
+    {
+        target = self rgg_homingtarget();
+        if ( isdefined( target ) )
+        {
+            aim = target;
+            homing = 1;
+        }
+    }
+
+    if ( issubstr( mods, " rockets " ) )
+    {
+        // at most 4 volleys a second, or automatic guns would flood the game
+        if ( isdefined( self.rgg_nextrocket ) && gettime() < self.rgg_nextrocket )
+            return;
+        self.rgg_nextrocket = gettime() + 250;
+        self.rgg_rockettime = gettime();    // so rocket kills move you up a gun
+        fwd = vectornormalize( aim - eye );
+        if ( rgg_rocketok() )
+            magicbullet( "usrpg_mp", eye + fwd * 60, aim, self );
+        if ( issubstr( mods, " tribarrel " ) )
+        {
+            if ( rgg_rocketok() )
+                self rgg_shoot( "usrpg_mp", angles + ( 0, 7, 0 ) );
+            if ( rgg_rocketok() )
+                self rgg_shoot( "usrpg_mp", angles - ( 0, 7, 0 ) );
+        }
+        return;
+    }
+
+    if ( homing )
+        magicbullet( weapon, eye + vectornormalize( aim - eye ) * 40, aim, self );
+    if ( issubstr( mods, " tribarrel " ) )
+    {
+        self rgg_shoot( weapon, angles + ( randomfloatrange( -1, 1 ), 7, 0 ) );
+        self rgg_shoot( weapon, angles + ( randomfloatrange( -1, 1 ), -7, 0 ) );
+    }
+}
+
+// Chest of the visible enemy closest to the crosshair (within about 20 degrees).
+rgg_homingtarget()
+{
+    eye = self geteye();
+    fwd = anglestoforward( self getplayerangles() );
+    best = 0.94;
+    found = undefined;
+    for ( i = 0; i < level.players.size; i++ )
+    {
+        p = level.players[ i ];
+        if ( p == self || !isalive( p ) )
+            continue;
+        spot = p.origin + ( 0, 0, 40 );
+        dot = vectordot( fwd, vectornormalize( spot - eye ) );
+        if ( dot > best && bullettracepassed( eye, spot, 0, self ) )
+        {
+            best = dot;
+            found = spot;
+        }
+    }
+    return found;
 }
 
 // The custom mod on the gun the player is holding right now ("" = none).
@@ -2106,6 +2724,19 @@ rgg_hasgunmod( name )
 
 rgg_gunmodname( mod )
 {
+    if ( mod == "knockback" )
+        return "Knockback II";
+    if ( mod == "cleanse" )
+        return "Cleanse";
+    if ( mod == "mystery" )
+        return "Mystery";
+    // legendary: Pack-a-Punch only
+    if ( mod == "homing" )
+        return "^3Homing Rounds";
+    if ( mod == "rockets" )
+        return "^3Rocket Shots";
+    if ( mod == "tribarrel" )
+        return "^3Tri Barrel";
     if ( mod == "burst" )
         return "Burstfire";
     if ( mod == "spread" )
@@ -2127,6 +2758,14 @@ rgg_gunmodname( mod )
     // evil mods are shown in red
     if ( mod == "slippery" )
         return "^1Slippery";
+    if ( mod == "marked" )
+        return "^1Marked";
+    if ( mod == "semiauto" )
+        return "^1Un-Select Fire";
+    if ( mod == "uncomfortable" )
+        return "^1Uncomfortable";
+    if ( mod == "blood" )
+        return "Blood Bullets";
     if ( mod == "halfmag" )
         return "^1Un-extended Mag";
     if ( mod == "loud" )
@@ -2174,6 +2813,9 @@ rgg_firewatch()
             self setplayerangles( ang + ( 0 - ( 1.2 + randomfloat( 1.5 ) ), randomfloatrange( -1.0, 1.0 ), 0 ) );
         }
 
+        if ( issubstr( mods, " homing " ) || issubstr( mods, " rockets " ) || issubstr( mods, " tribarrel " ) )
+            self thread rgg_legendshot( mods );
+
         explosive = issubstr( mods, " explosive " );
         if ( !explosive && !rockets )
             continue;
@@ -2191,8 +2833,11 @@ rgg_firewatch()
             earthquake( 0.3, 0.4, hit, 300 );
         }
 
-        if ( rockets )
+        if ( rockets && rgg_rocketok() )
+        {
+            self.rgg_rockettime = gettime();
             magicbullet( "usrpg_mp", eye + fwd * 60, hit, self );
+        }
     }
 }
 
@@ -2362,6 +3007,45 @@ rgg_keepweaponout()
     }
 }
 
+// Bots can lose their gun at any time, not only on level up. Check all match:
+// if a bot has been empty-handed for 1.5 seconds, give its gun back.
+rgg_botgunwatch()
+{
+    self endon( "disconnect" );
+    bad = 0;
+    for ( ;; )
+    {
+        wait 0.5;
+        if ( !isalive( self ) || self rgg_iszombie() || !isdefined( self.gunprogress ) )
+        {
+            bad = 0;
+            continue;
+        }
+        want = undefined;
+        builds = self.pers[ "rgg_builds" ];
+        if ( isdefined( builds ) && isdefined( builds[ self.gunprogress ] ) )
+            want = builds[ self.gunprogress ];
+
+        cur = self getcurrentweapon();
+        if ( isdefined( want ) && self hasweapon( want ) && cur != "none" && self hasweapon( cur ) && ( cur != "knife_mp" || want == "knife_mp" ) )
+        {
+            bad = 0;
+            continue;
+        }
+        bad++;
+        if ( bad < 3 )
+            continue;      // probably just swapping guns
+
+        bad = 0;
+        self enableweapons();
+        self enableweaponcycling();
+        self rgg_ensurebuild();
+        builds = self.pers[ "rgg_builds" ];
+        if ( isdefined( builds ) && isdefined( builds[ self.gunprogress ] ) )
+            self switchtoweapon( builds[ self.gunprogress ] );
+    }
+}
+
 rgg_waitweaponchange( timeout )
 {
     self endon( "disconnect" );
@@ -2397,6 +3081,175 @@ rgg_lethalpool()
             out[ out.size ] = parts;
     }
     return out;
+}
+
+// ---------------------------------------------------------------- Leroy
+// A boss bot for 60 seconds: touching him kills you; kill him for a bonus perk.
+rgg_leroyevent()
+{
+    level endon( "game_ended" );
+    level.rgg_leroyactive = 1;
+    level thread rgg_eventbanner( "^1LEROY IS LOOSE", "^7Don't let him touch you! Kill him for a bonus perk!" );
+    rgg_botsetup();
+    level.rgg_leroypending = 1;
+    maps\mp\bots\_bot::spawn_bot( "autoassign" );
+    for ( t = 0; t < 200 && level.rgg_leroypending; t++ )
+        wait 0.1;
+    level.rgg_leroypending = 0;
+    wait 60;
+    for ( i = level.players.size - 1; i >= 0; i-- )
+    {
+        p = level.players[ i ];
+        if ( isdefined( p ) && isdefined( p.rgg_leroy ) )
+            kick( p getentitynumber() );
+    }
+    level.rgg_leroyactive = undefined;
+    rgg_msgall( "^7Leroy has gone home." );
+}
+
+// Anyone he touches dies.
+rgg_leroytouch()
+{
+    self endon( "disconnect" );
+    self endon( "death" );
+    self notify( "rgg_leroytouch" );
+    self endon( "rgg_leroytouch" );
+    wait 2;     // a moment to get away from where he appears
+    for ( ;; )
+    {
+        wait 0.05;
+        for ( i = 0; i < level.players.size; i++ )
+        {
+            p = level.players[ i ];
+            if ( p == self || !isalive( p ) || distancesquared( p.origin, self.origin ) > 2500 )
+                continue;
+            p dodamage( p.health + 1000, self.origin, self, self, "none", "MOD_MELEE", 0, "knife_mp" );
+        }
+    }
+}
+
+// Sees a player: short pause, very fast straight charge, rest, then again.
+// Sees nobody: wanders slowly (the normal bot movement).
+rgg_leroycharge()
+{
+    self endon( "disconnect" );
+    self endon( "death" );
+    self notify( "rgg_leroycharge" );
+    self endon( "rgg_leroycharge" );
+    wait 2;
+    for ( ;; )
+    {
+        target = self rgg_leroytarget();
+        if ( !isdefined( target ) )
+        {
+            self setmovespeedscale( 0.45 );
+            wait 0.25;
+            continue;
+        }
+
+        // wind up: stands still and turns to face them (time to get out of the way)
+        self setmovespeedscale( 0.01 );
+        for ( i = 0; i < 12 && isalive( target ); i++ )
+        {
+            self rgg_leroyface( target.origin - self.origin );
+            wait 0.05;
+        }
+        if ( !isalive( target ) )
+            continue;
+
+        // charge in a straight line, a little past where they were
+        dir = vectornormalize( ( target.origin[ 0 ] - self.origin[ 0 ], target.origin[ 1 ] - self.origin[ 1 ], 0 ) );
+        stuck = 0;
+        last = self.origin;
+        for ( i = 0; i < 26 && stuck < 4; i++ )
+        {
+            self rgg_leroyface( dir );
+            vel = self getvelocity();
+            self setvelocity( ( dir[ 0 ] * 750, dir[ 1 ] * 750, vel[ 2 ] ) );
+            wait 0.05;
+            if ( distancesquared( self.origin, last ) < 36 )
+                stuck++;      // ran into a wall
+            else
+                stuck = 0;
+            last = self.origin;
+        }
+        self setvelocity( ( 0, 0, 0 ) );
+
+        // catch his breath
+        self setmovespeedscale( 0.01 );
+        wait 2;
+    }
+}
+
+rgg_leroyface( dir )
+{
+    angles = vectortoangles( dir );
+    self setplayerangles( ( 0, angles[ 1 ], 0 ) );
+}
+
+// Closest player he can actually see.
+rgg_leroytarget()
+{
+    eye = self geteye();
+    best = 1500 * 1500;
+    found = undefined;
+    for ( i = 0; i < level.players.size; i++ )
+    {
+        p = level.players[ i ];
+        if ( p == self || !isalive( p ) || p rgg_iszombie() )
+            continue;
+        d = distancesquared( p.origin, self.origin );
+        if ( d < best && bullettracepassed( eye, p geteye(), 0, self ) )
+        {
+            best = d;
+            found = p;
+        }
+    }
+    return found;
+}
+
+rgg_leroyreward()
+{
+    options = [];
+    for ( i = 0; i < level.rgg_perkpool.size; i++ )
+    {
+        perk = level.rgg_perkpool[ i ];
+        if ( isdefined( self.rgg_perks ) && rgg_inarray( self.rgg_perks, perk ) )
+            continue;
+        if ( isdefined( self.rgg_bonusperk ) && self.rgg_bonusperk == perk )
+            continue;
+        options[ options.size ] = perk;
+    }
+    rgg_msgall( "^2" + self.name + " took down Leroy!" );
+    if ( options.size > 0 )
+    {
+        self.rgg_bonusperk = options[ randomint( options.size ) ];
+        self rgg_setperkbundle( self.rgg_bonusperk );
+        self thread rgg_clearbonusondeath();
+        self iprintlnbold( "^2Leroy reward: " + rgg_perkname( self.rgg_bonusperk ) + " (until you die)" );
+    }
+    self thread rgg_leroybuffs();
+}
+
+// Plus 3 different care package buffs (never the traps or Skip a Gun).
+rgg_leroybuffs()
+{
+    self endon( "disconnect" );
+    self endon( "death" );
+    // fast reload, invisible, immortal, stamina, good modifier, scorestreak, grenades
+    buffs = rgg_shuffle( strtok( "4 5 6 8 10 11 12", " " ) );
+    for ( i = 0; i < 3; i++ )
+    {
+        wait 1.5;      // so the messages don't cover each other
+        roll = int( buffs[ i ] );
+        if ( roll == 10 )
+        {
+            if ( self rgg_givegoodmod() )
+                continue;
+            roll = 12;    // gun already has every good modifier
+        }
+        self thread rgg_cratebonus( roll );
+    }
 }
 
 rgg_iszombie()
@@ -2731,7 +3584,7 @@ rgg_givegoodmod()
     good = strtok( "explosive vampire choke stabilizer grippy uranium", " " );
     options = [];
     for ( i = 0; i < good.size; i++ )
-        if ( !rgg_inarray( havelist, good[ i ] ) )
+        if ( !rgg_inarray( havelist, good[ i ] ) && rgg_modallowed( good[ i ] ) )
             options[ options.size ] = good[ i ];
     special = rgg_specialmods( tier );
     for ( i = 0; i < special.size; i++ )
@@ -2745,7 +3598,7 @@ rgg_givegoodmod()
         have += " ";
     mods[ tier ] = have + pick;
     self.pers[ "rgg_buildmods" ] = mods;
-    self iprintlnbold( "^2Care package: GOOD MODIFIER - " + rgg_gunmodname( pick ) + "!" );
+    self iprintlnbold( "^2Care package: GOOD MODIFIER - " + rgg_modlabel( pick, rgg_inarray( havelist, "mystery" ) ) + "!" );
     return 1;
 }
 
@@ -3024,18 +3877,20 @@ rgg_papgivemod()
     }
     if ( got.size == 0 )
     {
-        self iprintlnbold( "^5Pack-a-Punch: ^7your gun already has every modifier!" );
+        self iprintlnbold( "^5Pack-a-Punch: ^7no modifiers left to add!" );
         return 0;
     }
+    now = strtok( self.pers[ "rgg_buildmods" ][ self.gunprogress ], " " );
+    hidden = rgg_inarray( now, "mystery" );
     text = "";
     for ( i = 0; i < got.size; i++ )
     {
         if ( i > 0 )
             text += " ^7+ ";
         if ( rgg_inarray( strtok( "halfmag loud heavy rubber slippery", " " ), got[ i ] ) )
-            text += "^1" + rgg_gunmodname( got[ i ] );
+            text += "^1" + rgg_modlabel( got[ i ], hidden );
         else
-            text += "^2" + rgg_gunmodname( got[ i ] );
+            text += "^2" + rgg_modlabel( got[ i ], hidden );
     }
     self iprintlnbold( "^5Pack-a-Punch: " + text );
     return 1;
@@ -3054,14 +3909,14 @@ rgg_paprollone()
     havelist = strtok( have, " " );
 
     good = [];
-    list = strtok( "explosive vampire choke stabilizer grippy uranium", " " );
+    list = strtok( "explosive vampire choke stabilizer grippy uranium knockback cleanse mystery blood", " " );
     for ( i = 0; i < list.size; i++ )
-        if ( !rgg_inarray( havelist, list[ i ] ) )
+        if ( !rgg_inarray( havelist, list[ i ] ) && rgg_modallowed( list[ i ] ) )
             good[ good.size ] = list[ i ];
     evil = [];
-    list = strtok( "halfmag loud heavy rubber slippery", " " );
+    list = strtok( "halfmag loud heavy rubber slippery semiauto uncomfortable", " " );
     for ( i = 0; i < list.size; i++ )
-        if ( !rgg_inarray( havelist, list[ i ] ) )
+        if ( !rgg_inarray( havelist, list[ i ] ) && self rgg_modfits( list[ i ], tier ) )
             evil[ evil.size ] = list[ i ];
     special = rgg_specialmods( tier );
     for ( i = 0; i < special.size; i++ )
@@ -3080,9 +3935,20 @@ rgg_paprollone()
     else
         pick = good[ randomint( good.size ) ];
 
+    // Legendary mods: rarest of all and only from here (cgg_legendchance, default 1%).
+    legend = [];
+    list = strtok( "homing rockets tribarrel", " " );
+    for ( i = 0; i < list.size; i++ )
+        if ( !rgg_inarray( havelist, list[ i ] ) && rgg_modallowed( list[ i ] ) )
+            legend[ legend.size ] = list[ i ];
+    if ( legend.size > 0 && randomint( 100 ) < rgg_setting( "cgg_legendchance", 1 ) )
+        pick = legend[ randomint( legend.size ) ];
+
     if ( have != "" )
         have += " ";
     mods[ tier ] = have + pick;
+    if ( pick == "cleanse" )
+        mods[ tier ] = self rgg_cleanse( mods[ tier ] );
     self.pers[ "rgg_buildmods" ] = mods;
     return pick;
 }
@@ -3238,7 +4104,7 @@ rgg_tabshow()
 
     names = [];
     for ( i = 0; i < mods.size; i++ )
-        names[ names.size ] = rgg_gunmodname( mods[ i ] );
+        names[ names.size ] = rgg_modlabel( mods[ i ], rgg_inarray( mods, "mystery" ) );
     self iprintln( "^5Perks: ^7" + rgg_tablist( perks ) );
     self iprintln( "^5Attachments: ^7" + rgg_tablist( atts ) );
     self iprintln( "^5Gun mods: ^7" + rgg_tablist( names ) );
@@ -3283,10 +4149,10 @@ rgg_zombiehorde()
     free = rgg_zombieroom();
     if ( free <= 0 )
         return;
-    // fewer zombies = tougher zombies: 20 zombies have 60 health, 10 have 120, 4 have 300 (max 600)
-    level.rgg_zombiehp = int( 60 * 20 / free );
-    if ( level.rgg_zombiehp > 600 )
-        level.rgg_zombiehp = 600;
+    // fewer zombies = tougher zombies: 20 zombies have 45 health, 10 have 90, 4 have 225 (max 300)
+    level.rgg_zombiehp = int( 45 * 20 / free );
+    if ( level.rgg_zombiehp > 300 )
+        level.rgg_zombiehp = 300;
     level.rgg_hordedone = 1;
     level thread rgg_eventbanner( "^1ZOMBIE HORDE", "^7The zombies are here to stay! Their hits humiliate!" );
     rgg_botsetup();
@@ -3307,29 +4173,60 @@ rgg_zombiesetup()
     self endon( "disconnect" );
     wait 0.1;
     self takeallweapons();
-    self giveweapon( "knife_held_mp" );
-    self giveweapon( "knife_mp" );
-    self switchtoweapon( "knife_held_mp" );
+    self giveweapon( self rgg_zombiehand() );
+    if ( !isdefined( self.rgg_leroy ) )
+        self giveweapon( "knife_mp" );    // Leroy kills by touch: no knife at all
+    self switchtoweapon( self rgg_zombiehand() );
     self setmovespeedscale( 1.25 );
     self setperk( "specialty_unlimitedsprint" );
-    hp = 60;
+    hp = 45;
     if ( isdefined( level.rgg_zombiehp ) )
         hp = level.rgg_zombiehp;
+    if ( isdefined( self.rgg_leroy ) )
+    {
+        hp = rgg_setting( "cgg_leroyhealth", 1500 );
+        self setmovespeedscale( 0.45 );   // slow wander until he sees someone
+        self thread rgg_leroytouch();
+        self thread rgg_leroycharge();
+    }
     self.maxhealth = hp; self.health = hp;     // stronger when fewer of them fit
     self rgg_zombielook();
     self thread rgg_zombieknifeonly();
     self thread rgg_zombieonelife();
+    if ( self istestclient() )
+        self thread rgg_zombiehunt();
 }
 
 // Zombie head on the normal soldier body: the Zombies bodies bend badly with
 // multiplayer animations.
+// Zombies and Leroy "hold" an invisible weapon: claws for zombies, bare fists for Leroy.
+rgg_zombiehand()
+{
+    return "zombie_claws_mp";
+}
+
 rgg_zombielook()
 {
+    if ( isdefined( self.rgg_leroy ) )
+    {
+        if ( level.rgg_leroymodel )
+        {
+            self detachall();
+            self setmodel( "leroy_rig" );   // Buried's Leroy, full size (mod.ff)
+        }
+        return;
+    }
     head = "c_zom_zombie_head_a";
     if ( randomint( 2 ) )
         head = "c_zom_zombie_head_k";
     self detachall();       // takes the soldier's head off
+    body = "zombie_body01_rig";
+    if ( randomint( 2 ) )
+        body = "zombie_body02_rig";
+    self setmodel( body );   // Zombies body, re-rigged to the soldier skeleton (mod.ff)
     self attach( head );
+    self attach( "zombie_claws_le", "j_wrist_le" );
+    self attach( "zombie_claws_ri", "j_wrist_ri" );
 }
 
 // One life: a dead zombie leaves the match instead of respawning.
@@ -3344,6 +4241,47 @@ rgg_zombieonelife()
 }
 
 // Zombies may only ever have their knife: take away anything else (guns and grenades).
+// Bot AI treats everyone as an enemy. Make a zombie bot ignore other zombies and
+// go after the nearest human-side player.
+rgg_zombiehunt()
+{
+    self endon( "disconnect" );
+    self endon( "death" );
+    self notify( "rgg_zombiehunt" );
+    self endon( "rgg_zombiehunt" );
+    for ( ;; )
+    {
+        best = undefined;
+        bestd = 999999999;
+        for ( i = 0; i < level.players.size; i++ )
+        {
+            p = level.players[ i ];
+            if ( p == self )
+                continue;
+            if ( p rgg_iszombie() )
+            {
+                if ( isdefined( self.bot ) && isdefined( self.bot.ignore_entity ) )
+                    self.bot.ignore_entity[ p getentitynumber() ] = gettime() + 3000;
+                if ( isdefined( self.bot ) && isdefined( self.bot.threat ) && isdefined( self.bot.threat.entity ) && self.bot.threat.entity == p )
+                    self.bot.threat.entity = undefined;
+                continue;
+            }
+            if ( !isalive( p ) || p.sessionstate != "playing" )
+                continue;
+            d = distancesquared( self.origin, p.origin );
+            if ( d < bestd )
+            {
+                best = p;
+                bestd = d;
+            }
+        }
+        // Leroy has his own charging code
+        if ( isdefined( best ) && !isdefined( self.rgg_leroy ) )
+            self addgoal( best.origin, 24, 3, "rgg_hunt" );
+        wait 1;
+    }
+}
+
 rgg_zombieknifeonly()
 {
     self endon( "disconnect" );
@@ -3354,15 +4292,16 @@ rgg_zombieknifeonly()
     {
         list = self getweaponslist();
         for ( i = 0; i < list.size; i++ )
-            if ( list[ i ] != "knife_mp" && list[ i ] != "knife_held_mp" )
+            if ( list[ i ] != self rgg_zombiehand() && ( list[ i ] != "knife_mp" || isdefined( self.rgg_leroy ) ) )
                 self takeweapon( list[ i ] );
-        if ( !self hasweapon( "knife_held_mp" ) )
+        if ( !self hasweapon( self rgg_zombiehand() ) )
         {
-            self giveweapon( "knife_held_mp" );
-            self giveweapon( "knife_mp" );
+            self giveweapon( self rgg_zombiehand() );
+            if ( !isdefined( self.rgg_leroy ) )
+                self giveweapon( "knife_mp" );
         }
-        if ( self getcurrentweapon() != "knife_held_mp" )
-            self switchtoweapon( "knife_held_mp" );
+        if ( self getcurrentweapon() != self rgg_zombiehand() )
+            self switchtoweapon( self rgg_zombiehand() );
         wait 0.2;
     }
 }
@@ -3437,9 +4376,49 @@ rgg_hellhounds()
         dog.rgg_hound = 1;
         dog setmodel( "zombie_wolf" );
         dog thread rgg_houndhunt();
+        dog thread rgg_houndcleanup();
+        dog thread rgg_houndraygun();
         playfx( level.rgg_fx_zapblast, spot.origin );
         wait 0.4;
     }
+}
+
+rgg_israygun( weapon )
+{
+    if ( !isdefined( weapon ) )
+        return 0;
+    parts = strtok( weapon, "+" );
+    return parts.size > 0 && parts[ 0 ] == "raygun_mp";
+}
+
+// Ray Gun: one shot on hellhounds.
+rgg_houndraygun()
+{
+    self endon( "death" );
+    for ( ;; )
+    {
+        self waittill( "damage", amount, attacker, direction, point, mod );
+        if ( !isdefined( attacker ) || !isplayer( attacker ) || !rgg_israygun( attacker getcurrentweapon() ) )
+            continue;
+        if ( isdefined( mod ) && ( mod == "MOD_MELEE" || mod == "MOD_GRENADE" || mod == "MOD_GRENADE_SPLASH" ) )
+            continue;
+        self dodamage( self.health + 1000, self.origin, attacker );
+    }
+}
+
+// Lets the death animation play, then removes the hound's body.
+rgg_houndcleanup()
+{
+    level endon( "game_ended" );
+    self waittill( "death" );
+    spot = self.origin;
+    wait 1.5;
+    if ( isdefined( self ) )
+        spot = self.origin;
+    corpses = getcorpsearray();
+    for ( i = 0; i < corpses.size; i++ )
+        if ( distancesquared( corpses[ i ].origin, spot ) < 14400 )
+            corpses[ i ] delete();
 }
 
 // Keeps each hound running at the nearest living player.
@@ -3519,12 +4498,25 @@ rgg_speedwatch()
 
 // Elasticity: launches the body hard in the direction it was shot (plus a hop).
 // Called by the game for every death while the event is on.
+rgg_ragdollhook()
+{
+    if ( isdefined( level.rgg_raghooked ) )
+        return;
+    level.rgg_raghooked = 1;
+    level.rgg_prevragdoll = level.ragdoll_override;
+    level.ragdoll_override = ::rgg_elasticragdoll;
+}
+
 rgg_elasticragdoll( idamage, smeansofdeath, sweapon, shitloc, vdir, vattackerorigin, deathanimduration, einflictor, ragdoll_jib, body )
 {
     // let the map's own ragdoll handling run first (Vertigo / Detour)
     if ( isdefined( level.rgg_prevragdoll ) && self [[ level.rgg_prevragdoll ]]( idamage, smeansofdeath, sweapon, shitloc, vdir, vattackerorigin, deathanimduration, einflictor, ragdoll_jib, body ) )
         return 1;
     if ( !isdefined( body ) )
+        return 0;
+    elastic = isdefined( level.rgg_elastic ) && level.rgg_elastic > 0;
+    knock = isdefined( self.rgg_knocktime ) && gettime() - self.rgg_knocktime < 300;
+    if ( !elastic && !knock )
         return 0;
     dir = ( randomfloatrange( -1, 1 ), randomfloatrange( -1, 1 ), 0 );
     if ( isdefined( vdir ) && lengthsquared( vdir ) > 0 )
