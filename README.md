@@ -12,6 +12,10 @@ A **Black Ops II** multiplayer mod for **[Plutonium](https://plutonium.pw/)** th
 
 ---
 
+## Auto updater
+
+Windows: download [Play-Chaos-Gun-Game.bat](Play-Chaos-Gun-Game.bat), close the game and double-click it. It installs the newest Full version from the latest release, keeps your previous copy as `chaos_gun_game_old`, then opens Plutonium.
+
 ## Features
 
 ### Custom guns (full version)
