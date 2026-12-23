@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2 updated download (fixes)
+
+- **Full version:** replaced `mod.ff`, which differed by one byte from the host's working copy and is the suspected cause of black screens and mod mismatch errors.
+- **Unlimited Lethals** now gives a new lethal after you respawn.
+- **"overflow" crash:** TAB now prints your perks, attachments and gun mods as messages instead of on-screen columns.
+
+Host and friends should all download again.
+
 ## 1.2 — Zombies, Hellhounds and a calmer server
 
 Compared with 1.1. Same two downloads: **Chaos Gun Game** (with the custom guns and `mod.ff`) and **Chaos Gun Game (Classic)** (stock weapons only). Everyone in a lobby needs the same version: scripts run on the host, but the full version's `mod.ff` has to match.

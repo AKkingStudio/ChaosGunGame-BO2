@@ -21,7 +21,7 @@ Carcano M91/38, Ray Gun, Olympia, M1911, Barrett M82A1 and Python join the rando
 Drops onto the map at the start of the match (shown on the minimap and on screen). Press **Use** to give your gun up to 2 random custom mods it doesn't have (each 75% good, 25% evil). It then flies away and lands somewhere new 30 seconds later.
 
 ### Hold TAB
-Shows your perks, attachments and every custom mod on your gun (good in green, evil in red).
+Prints your perks, attachments and every custom mod on your gun as on-screen messages.
 
 ### Random guns
 - Every match picks **19 random guns** from the whole game: pistols, SMGs, assault rifles, shotguns, LMGs, snipers, launchers and the crossbow.

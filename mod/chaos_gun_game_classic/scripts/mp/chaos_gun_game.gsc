@@ -1780,6 +1780,7 @@ rgg_runevent( which )
     {
         level thread rgg_eventbanner( "^1UNLIMITED LETHALS", "^7For 30 seconds, every lethal you throw is replaced with a new random one!" );
         level.rgg_event_lethals = 1;
+        level thread rgg_lethalkeeper();
         for ( i = 0; i < level.players.size; i++ )
         {
             if ( isalive( level.players[ i ] ) )
@@ -2262,6 +2263,33 @@ rgg_lethalpool()
             out[ out.size ] = parts;
     }
     return out;
+}
+
+// While Unlimited Lethals runs, anyone alive without a lethal gets one (covers respawns).
+rgg_lethalkeeper()
+{
+    level endon( "game_ended" );
+    while ( isdefined( level.rgg_event_lethals ) && level.rgg_event_lethals )
+    {
+        wait 0.5;
+        if ( !level.rgg_event_lethals )
+            break;
+        pool = rgg_lethalpool();
+        for ( i = 0; i < level.players.size; i++ )
+        {
+            p = level.players[ i ];
+            if ( !isalive( p ) || p rgg_iszombie() )
+                continue;
+            has = 0;
+            for ( j = 0; j < pool.size; j++ )
+                if ( p hasweapon( pool[ j ][ 1 ] ) && p getweaponammostock( pool[ j ][ 1 ] ) + p getweaponammoclip( pool[ j ][ 1 ] ) > 0 )
+                    has = 1;
+            if ( !has )
+                p rgg_giverandomlethal();
+            else
+                p enableoffhandweapons();
+        }
+    }
 }
 
 rgg_giverandomlethal()
@@ -3043,12 +3071,7 @@ rgg_tabinfo()
 
 rgg_tabshow()
 {
-    self rgg_tabhide();
-    self.rgg_tabelems = [];
-    // Every text on screen uses one of the game's limited text slots, and a slot is
-    // never freed. Whole sentences ("Attachments: Fast Mag, ...") used a new slot every
-    // time and overflowed the server. So each name gets its own line: there are only
-    // so many perk / attachment / mod names, and the same name reuses its slot.
+    // Printed as messages: on-screen HUD text uses limited slots and overflowed the server.
     perks = [];
     if ( isdefined( self.rgg_perks ) )
         for ( i = 0; i < self.rgg_perks.size; i++ )
@@ -3066,40 +3089,22 @@ rgg_tabshow()
         tiermods = self.pers[ "rgg_buildmods" ][ self.gunprogress ];
     mods = strtok( tiermods, " " );
 
-    self rgg_tabcolumn( -230, "Perks", perks, undefined );
-    self rgg_tabcolumn( 0, "Attachments", atts, undefined );
-    self rgg_tabcolumn( 230, "Gun mods", mods, 1 );
+    names = [];
+    for ( i = 0; i < mods.size; i++ )
+        names[ names.size ] = rgg_gunmodname( mods[ i ] );
+    self iprintln( "^5Perks: ^7" + rgg_tablist( perks ) );
+    self iprintln( "^5Attachments: ^7" + rgg_tablist( atts ) );
+    self iprintln( "^5Gun mods: ^7" + rgg_tablist( names ) );
 }
 
-// one column: header + one line per entry (mods are coloured good/evil)
-rgg_tabcolumn( x, header, items, ismods )
+rgg_tablist( items )
 {
-    self rgg_tabline( x, 10, header, ( 0.3, 0.8, 1 ) );
     if ( items.size == 0 )
-        self rgg_tabline( x, 28, "none", ( 0.7, 0.7, 0.7 ) );
-    for ( i = 0; i < items.size; i++ )
-    {
-        text = items[ i ]; col = ( 1, 1, 1 );
-        if ( isdefined( ismods ) )
-        {
-            text = rgg_gunmodname( items[ i ] );
-            if ( getsubstr( text, 0, 1 ) == "^" )
-                text = getsubstr( text, 2, text.size );
-            col = ( 0.3, 1, 0.3 );
-            if ( rgg_inarray( strtok( "halfmag loud heavy rubber slippery", " " ), items[ i ] ) )
-                col = ( 1, 0.3, 0.3 );
-        }
-        self rgg_tabline( x, 28 + i * 16, text, col );
-    }
-}
-
-rgg_tabline( x, y, text, col )
-{
-    e = self createfontstring( "objective", 1.3 );
-    e setpoint( "TOP", "TOP", x, y );
-    e.color = col; e.sort = 1001; e.foreground = 1;
-    e settext( text );
-    self.rgg_tabelems[ self.rgg_tabelems.size ] = e;
+        return "none";
+    text = items[ 0 ];
+    for ( i = 1; i < items.size; i++ )
+        text += "^7, " + items[ i ];
+    return text;
 }
 
 rgg_tabhide()
