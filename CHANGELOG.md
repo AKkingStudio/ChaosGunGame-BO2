@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.3.2 - War Machine Fast Mag and fixes
+
+- **War Machine:** new gun mod, **Fast Mag**. The first grenade you load fills the whole drum.
+- **Care packages** no longer land on top of each other.
+- **Overhead icons:** fixed a possible error when a player leaves and another takes their slot.
+
+Host and friends should all update.
+
 ## 1.3.1 - Overhead icons and fixes
 
 - **Overhead icons:** the Juggernaut and Leroy now have an icon over their heads, visible only while you can see them.

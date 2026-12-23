@@ -288,6 +288,7 @@ rgg_onplayerconnect()
         player thread rgg_tierwatch();
         player thread rgg_lethalwatch();
         player thread rgg_carcanoclipfix();
+        player thread rgg_fastmagwatch();
         player thread rgg_evilmodwatch();
         player thread rgg_uncomfortablewatch();
         player thread rgg_bloodwatch();
@@ -949,7 +950,25 @@ rgg_dropcrate()
     if ( spawns.size == 0 )
         return;
 
-    spot = spawns[ randomint( spawns.size ) ];
+    // never on top of another crate (falling ones count too)
+    used = [];
+    if ( isdefined( level.rgg_crates ) )
+        for ( i = 0; i < level.rgg_crates.size; i++ )
+            if ( isdefined( level.rgg_crates[ i ] ) )
+                used[ used.size ] = level.rgg_crates[ i ];
+    free = [];
+    for ( i = 0; i < spawns.size; i++ )
+    {
+        clear = 1;
+        for ( j = 0; j < used.size; j++ )
+            if ( distancesquared( spawns[ i ].origin, used[ j ].rgg_spot ) < 22500 )   // 150 units
+                clear = 0;
+        if ( clear )
+            free[ free.size ] = spawns[ i ];
+    }
+    if ( free.size == 0 )
+        return;     // every spot has a crate already
+    spot = free[ randomint( free.size ) ];
     ground = spot.origin;
 
     // Start up high, or just under the ceiling if the spot is indoors.
@@ -960,6 +979,9 @@ rgg_dropcrate()
 
     crate = spawn( "script_model", top );
     crate setmodel( level.rgg_cratemodel );
+    crate.rgg_spot = ground;
+    used[ used.size ] = crate;
+    level.rgg_crates = used;
     crate.angles = ( 0, randomint( 360 ), 0 );
 
     rgg_msgall( "^3Care package incoming!" );
@@ -1211,7 +1233,7 @@ rgg_modallowed( mod )
         return 0;
     if ( rgg_inarray( strtok( "halfmag loud heavy rubber slippery semiauto uncomfortable marked", " " ), mod ) )
         return rgg_setting( "cgg_allow_evilmods", 1 );
-    if ( rgg_inarray( strtok( "explosive vampire choke stabilizer grippy uranium burst spread double", " " ), mod ) )
+    if ( rgg_inarray( strtok( "explosive vampire choke stabilizer grippy uranium burst spread double fastmag", " " ), mod ) )
         return rgg_setting( "cgg_allow_goodmods", 1 );
     if ( rgg_inarray( strtok( "homing rockets tribarrel", " " ), mod ) )
         return rgg_setting( "cgg_allow_legendary", 1 );
@@ -1575,6 +1597,7 @@ rgg_nameplate( jug, label )
 {
     level endon( "game_ended" );
     plates = [];
+    owners = [];
     while ( isdefined( jug ) && isalive( jug ) )
     {
         for ( i = 0; i < level.players.size; i++ )
@@ -1583,7 +1606,8 @@ rgg_nameplate( jug, label )
             if ( p == jug || p istestclient() )
                 continue;
             n = p getentitynumber();
-            if ( !isdefined( plates[ n ] ) )
+            // new player in a slot someone left: their icon needs making again
+            if ( !isdefined( plates[ n ] ) || !isdefined( owners[ n ] ) || owners[ n ] != p )
             {
                 plate = newclienthudelem( p );
                 plate.x = 0;
@@ -1595,6 +1619,7 @@ rgg_nameplate( jug, label )
                 plate setwaypoint( 1 );
                 plate settargetent( jug );
                 plates[ n ] = plate;
+                owners[ n ] = p;
             }
             if ( isalive( p ) && bullettracepassed( p geteye(), jug.origin + ( 0, 0, 55 ), 0, p ) )
                 plates[ n ].alpha = 1;
@@ -1697,6 +1722,43 @@ rgg_cyclesafety()
     self endon( "death" );
     wait 2;
     self enableweaponcycling();
+}
+
+// Fast Mag (War Machine): the first grenade you load fills the whole drum.
+rgg_fastmagwatch()
+{
+    self endon( "disconnect" );
+    lastclip = -1;
+    laststock = -1;
+    for ( ;; )
+    {
+        wait 0.05;
+        weapon = self getcurrentweapon();
+        if ( !isalive( self ) || !self rgg_hasgunmod( "fastmag" ) )
+        {
+            lastclip = -1;
+            wait 0.2;
+            continue;
+        }
+        clip = self getweaponammoclip( weapon );
+        stock = self getweaponammostock( weapon );
+        // one more in the gun and one fewer in reserve = a grenade just went in
+        if ( lastclip >= 0 && clip == lastclip + 1 && stock < laststock )
+        {
+            add = weaponclipsize( weapon ) - clip;
+            if ( add > stock )
+                add = stock;
+            if ( add > 0 )
+            {
+                clip += add;
+                stock -= add;
+                self setweaponammoclip( weapon, clip );
+                self setweaponammostock( weapon, stock );
+            }
+        }
+        lastclip = clip;
+        laststock = stock;
+    }
 }
 
 // ---- MARKED ----
@@ -2679,6 +2741,8 @@ rgg_specialmods( tier )
         return strtok( "burst spread", " " );
     if ( base == "smaw_mp" || base == "usrpg_mp" )
         return strtok( "double", " " );
+    if ( base == "m32_wager_mp" )
+        return strtok( "fastmag", " " );
     return [];
 }
 
@@ -2854,6 +2918,8 @@ rgg_gunmodname( mod )
         return "Burstfire";
     if ( mod == "spread" )
         return "Spreadshot";
+    if ( mod == "fastmag" )
+        return "Fast Mag";
     if ( mod == "double" )
         return "Double Trouble";
     if ( mod == "explosive" )

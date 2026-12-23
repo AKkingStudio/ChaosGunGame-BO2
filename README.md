@@ -42,7 +42,7 @@ Prints your perks, attachments and every custom mod on your gun as on-screen mes
   - Neutral: **Knockback II** (bodies fly on a kill), **Cleanse** (removes itself and 2 other mods), **Mystery** (hides mod names), **Blood Bullets** (35% more damage, each shot costs 1 health)
   - Evil (red): **Un-extended Mag**, **Loudener**, **Heavy**, **Full Rubber Jacket**, **Slippery**, **Uncomfortable** (snipers shake while aiming), **Marked** (final gun only)
   - Legendary (Pack-a-Punch only, 1% chance): **Homing Rounds**, **Rocket Shots**, **Tri Barrel**
-  - Gun-only: **Burstfire** (Ballistic Knife, 3 knives in a row), **Spreadshot** (Ballistic Knife, 3 knives fanned out). The Ray Gun can roll both too, **Double Trouble** (SMAW and RPG, a second rocket)
+  - Gun-only: **Burstfire** (Ballistic Knife, 3 knives in a row), **Spreadshot** (Ballistic Knife, 3 knives fanned out). The Ray Gun can roll both too, **Double Trouble** (SMAW and RPG, a second rocket), **Fast Mag** (War Machine, one grenade loads the whole drum)
   - Explosive Rounds, Uranium Tipped, Full Rubber Jacket and Loudener are rarer than the rest
 
 ### Perks
