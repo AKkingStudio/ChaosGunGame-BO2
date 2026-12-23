@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.3.1 - Name labels and fixes
+## 1.3.1 - Overhead icons and fixes
 
 - **Overhead icons:** the Juggernaut and Leroy now have an icon over their heads, visible only while you can see them.
 - **Un-Select Fire** has been removed because it did not work properly.
