@@ -105,6 +105,19 @@
   input:focus,select:focus,textarea:focus{outline:none;border-color:var(--hot)}
   textarea{min-height:140px;resize:vertical}
   form .btn{border:0;cursor:pointer;justify-self:start;font-family:"Teko","Barlow Condensed",sans-serif;text-transform:uppercase}
+  .how{list-style:none;counter-reset:h;padding:0;margin:0 0 18px;display:grid;gap:14px;max-width:760px}
+  .how li{counter-increment:h;position:relative;background:var(--panel);border:1px solid var(--line);padding:18px 22px 18px 82px;min-width:0}
+  .how li:before{content:counter(h);position:absolute;left:20px;top:18px;width:44px;height:44px;display:grid;place-items:center;background:var(--hot);color:#140a00;font:600 30px/1 "Teko",sans-serif}
+  .how h3{margin:0 0 6px;font:500 30px/1.1 "Teko",sans-serif;text-transform:uppercase}
+  .how p{margin:0 0 10px}
+  .how button{border:0;cursor:pointer;text-transform:uppercase}
+  .pic{display:flex;flex-wrap:wrap;align-items:center;gap:10px;background:#040506;border:1px dashed var(--line);padding:12px}
+  .pic span{background:#1b2127;border:1px solid var(--line);padding:4px 12px;overflow-wrap:anywhere}
+  .pic .hit{border:2px solid var(--hot);background:rgba(242,140,40,.18)}
+  .pic i{color:var(--hot2)}
+  #install .card{max-width:760px}
+  #install .card p{margin:0 0 8px}
+  @media (max-width:560px){.how li{padding:74px 16px 16px}.how li:before{left:16px;top:16px}}
 </style>
 </head>
 <body>
@@ -269,19 +282,38 @@
 </section>
 
 <section id="install">
-  <div class="wrap two">
-    <div>
-      <h2><small>Two minutes</small>Install</h2>
-      <p class="sub">You need Black Ops II running through <a href="https://plutonium.pw/">Plutonium</a>.</p>
-    </div>
-    <ol class="steps">
-      <li><a href="https://github.com/AKkingStudio/ChaosGunGame-BO2/releases/latest">Download a ZIP from the latest release</a>: <code>ChaosGunGame-v1.2.zip</code> (with custom guns) or <code>ChaosGunGame-v1.2-Classic.zip</code> (stock weapons only).</li>
-      <li>Copy the folder inside the ZIP (<code>chaos_gun_game</code> or <code>chaos_gun_game_classic</code>) into:
-        <pre><code>%localappdata%\Plutonium\storage\t6\mods\</code></pre>
-        (Press <b>Win + R</b>, paste that path and press Enter.)</li>
-      <li>Start Black Ops II multiplayer, open <b>Mods</b> and pick <b>Chaos Gun Game</b>.</li>
-      <li>Start a private match with the mode set to <b>Gun Game</b>. Friends joining need the same version in the same folder name.</li>
+  <div class="wrap">
+    <h2><small>Easy mode: follow the pictures</small>Install</h2>
+    <p class="sub">Do one box at a time, in order. You need a <b>Windows PC</b> with <b>Black Ops II</b> running through <a href="https://plutonium.pw/">Plutonium</a>. Get that working first.</p>
+    <ol class="how">
+      <li><h3>Download the mod</h3>
+        <p>Click <b>one</b> button. Not sure? Pick the orange one.</p>
+        <div class="btns"><a class="btn primary" href="https://github.com/AKkingStudio/ChaosGunGame-BO2/releases/latest/download/ChaosGunGame-v1.2.zip">Full (new guns)</a><a class="btn ghost" href="https://github.com/AKkingStudio/ChaosGunGame-BO2/releases/latest/download/ChaosGunGame-v1.2-Classic.zip">Classic (normal guns)</a></div></li>
+      <li><h3>Unzip it</h3>
+        <p>Open your <b>Downloads</b> folder. <b>Right-click</b> the file you got, click <b>Extract All...</b>, then click <b>Extract</b>. A new window opens.</p>
+        <div class="pic"><span>&#128230; ChaosGunGame-v1.2.zip</span><i>right-click</i><span class="hit">Extract All...</span></div></li>
+      <li><h3>Open the game's secret folder</h3>
+        <p>Hold the <kbd>&#8862; Windows</kbd> key and press <kbd>R</kbd>. A little box pops up. Press the button below, click in the box, hold <kbd>Ctrl</kbd> and press <kbd>V</kbd>, then press <kbd>Enter</kbd>.</p>
+        <pre><code id="path">%localappdata%\Plutonium\storage\t6</code></pre>
+        <button type="button" class="btn ghost" id="copypath">Copy this</button>
+        <p>A folder window opens. Double-click the folder called <b>mods</b>. No <b>mods</b> folder? Right-click an empty spot, pick <b>New</b>, then <b>Folder</b>, name it <code>mods</code> and open it. <b>Leave this window open.</b></p></li>
+      <li><h3>Put the mod in</h3>
+        <p>Go back to the window from box 2. Click the mod folder <b>once</b>, then hold <kbd>Ctrl</kbd> and press <kbd>C</kbd> (copy).</p>
+        <p>Now click on your <b>mods</b> window, hold <kbd>Ctrl</kbd> and press <kbd>V</kbd> (paste).</p>
+        <div class="pic"><span>&#128193; chaos_gun_game</span><i>copy, then paste into &#8594;</i><span class="hit">&#128193; mods</span></div>
+        <p class="note">Classic's folder is called <code>chaos_gun_game_classic</code>.</p></li>
+      <li><h3>Turn it on</h3>
+        <p>Start Black Ops II <b>multiplayer</b> in Plutonium. On the main menu click <b>Mods</b>, then pick <b>Chaos Gun Game</b>.</p>
+        <div class="pic"><span>Mods</span><i>&#8594;</i><span class="hit">Chaos Gun Game</span></div></li>
+      <li><h3>Play!</h3>
+        <p>Start a <b>private match</b> (Custom Games). Change the game mode to <b>Gun Game</b>. Press start. Done!</p>
+        <div class="pic"><span>Game mode</span><i>&#8594;</i><span class="hit">Gun Game</span></div></li>
     </ol>
+    <div class="card"><span class="k">Stuck?</span>
+      <p><b>The mod is not in the Mods list:</b> open <code>mods</code>, then <code>chaos_gun_game</code>. You should see <code>mod.json</code> straight away. If you see another folder instead, move that inner folder up into <code>mods</code>.</p>
+      <p><b>Nothing is different in the match:</b> check the game mode says Gun Game.</p>
+      <p><b>Playing with friends:</b> everyone needs the same version, in a folder with the same name.</p>
+      <p><b>Still stuck:</b> <a href="https://discord.gg/pUXFAeawgP">ask on Discord</a>.</p></div>
   </div>
 </section>
 
@@ -332,6 +364,12 @@
   </div>
 </footer>
 <script>
+  document.getElementById("copypath").addEventListener("click", function () {
+    var b = this, t = document.getElementById("path");
+    function fail() { getSelection().selectAllChildren(t); b.textContent = "Now press Ctrl + C"; }
+    if (!navigator.clipboard) return fail();
+    navigator.clipboard.writeText(t.textContent).then(function () { b.textContent = "Copied!"; }, fail);
+  });
   document.getElementById("fb").addEventListener("submit", function (e) {
     e.preventDefault();
     var f = e.target.elements;
