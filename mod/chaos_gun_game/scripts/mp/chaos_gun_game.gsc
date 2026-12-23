@@ -3288,12 +3288,14 @@ rgg_hellhounds()
         rgg_msgall( "^1HELLHOUNDS: ^7this map has no dog spawns!" );
         return;
     }
-    // 2 hounds for every player (zombie bots don't count)
+    // 2 hounds for every player, 8 at most (zombie bots don't count)
     count = 0;
     for ( i = 0; i < level.players.size; i++ )
         if ( !level.players[ i ] rgg_iszombie() )
             count += 2;
-    level thread rgg_eventbanner( "^1HELLHOUNDS", "^72 hellhounds per player are hunting everyone! Their kills are half a humiliation!" );
+    if ( count > 8 )
+        count = 8;      // easier on weaker PCs
+    level thread rgg_eventbanner( "^1HELLHOUNDS", "^7Hellhounds are hunting everyone! Their kills are half a humiliation!" );
     spots = level.dog_spawns;
     if ( !isdefined( spots ) || spots.size == 0 )
         spots = rgg_centralspawns();

@@ -94,7 +94,7 @@ The first event fires at **1:00**. After that, each event comes **10% sooner** t
 | **Damn Its Got Some Kick!** | 30 s | Recoil is 10x stronger |
 | **Humiliated** | 30 s | Humiliations knock you back 2 guns |
 | **Zombie Horde** | rest of match | Up to 20 knife-only zombie bots join, the fewer that fit the tougher they are. 3 hits kill you, and each zombie has one life. Once per match |
-| **Hellhounds** | until killed | 2 attack dogs per player hunt everyone. Every 2nd hound death knocks you back a gun |
+| **Hellhounds** | until killed | 2 attack dogs per player (8 at most) hunt everyone. Every 2nd hound death knocks you back a gun |
 | **Elasticity** | 30 s | Bodies go flying |
 
 A timer under the event shows how long it has left.
