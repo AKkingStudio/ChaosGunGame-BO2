@@ -176,6 +176,7 @@ init()
     //   // Pack-a-Punch from Tranzit (packed in mod.ff)
     precachemodel( level.rgg_papmodel );
     precacheshader( level.rgg_markshader );
+    precacheitem( "knife_held_mp" );
     precacheshader( "compass_waypoint_kill" );
     precacheshader( "compass_waypoint_bomb" );
     // Zombies (Tranzit) electric effects for Lightning Rounds (packed in mod.ff)
@@ -1604,6 +1605,14 @@ rgg_playerdamage( einflictor, eattacker, idamage, idflags, smeansofdeath, sweapo
             return;   // no damage
     }
 
+    // Zombie swipes: three hits kill, whatever your health is.
+    if ( isdefined( eattacker ) && isplayer( eattacker ) && eattacker != self && eattacker rgg_iszombie()
+        && isdefined( smeansofdeath ) && smeansofdeath == "MOD_MELEE" )
+    {
+        self [[ level.rgg_origplayerdamage ]]( einflictor, eattacker, int( self.maxhealth / 3 ) + 1, idflags, smeansofdeath, sweapon, vpoint, vdir, shitloc, psoffsettime, boneindex );
+        return;
+    }
+
     isbullet = isdefined( smeansofdeath ) && ( smeansofdeath == "MOD_RIFLE_BULLET" || smeansofdeath == "MOD_PISTOL_BULLET" || smeansofdeath == "MOD_HEAD_SHOT" );
     byplayer = isdefined( eattacker ) && isplayer( eattacker ) && eattacker != self;
 
@@ -2114,9 +2123,11 @@ rgg_spawnwatch()
     {
         self waittill( "spawned_player" );
         wait 0.1;
+        if ( isalive( self ) && self rgg_iszombie() )
+            self thread rgg_zombiesetup();
         if ( isalive( self ) )
             self rgg_ensurebuild();
-        if ( isalive( self ) && isdefined( level.rgg_event_lethals ) && level.rgg_event_lethals )
+        if ( isalive( self ) && !self rgg_iszombie() && isdefined( level.rgg_event_lethals ) && level.rgg_event_lethals )
             self rgg_giverandomlethal();
     }
 }
@@ -3155,7 +3166,8 @@ rgg_zombiehorde()
             break;
         wait 0.3;
     }
-    wait 1;
+    for ( t = 0; t < 200 && level.rgg_hordepending > 0; t++ )   // bots can join late (up to 20 s)
+        wait 0.1;
     level.rgg_hordepending = 0;
 }
 
@@ -3164,14 +3176,52 @@ rgg_zombiesetup()
     self endon( "disconnect" );
     wait 0.1;
     self takeallweapons();
+    self giveweapon( "knife_held_mp" );
     self giveweapon( "knife_mp" );
-    self switchtoweapon( "knife_mp" );
+    self switchtoweapon( "knife_held_mp" );
     self setmovespeedscale( 1.25 );
     self setperk( "specialty_unlimitedsprint" );
     hp = 60;
     if ( isdefined( level.rgg_zombiehp ) )
         hp = level.rgg_zombiehp;
     self.maxhealth = hp; self.health = hp;     // stronger when fewer of them fit
+    self thread rgg_zombieknifeonly();
+    self thread rgg_zombieonelife();
+}
+
+// One life: a dead zombie leaves the match instead of respawning.
+rgg_zombieonelife()
+{
+    self endon( "disconnect" );
+    self notify( "rgg_onelife" );
+    self endon( "rgg_onelife" );
+    self waittill( "death" );
+    wait 0.1;   // let the kill be counted first
+    kick( self getentitynumber() );
+}
+
+// Zombies may only ever have their knife: take away anything else (guns and grenades).
+rgg_zombieknifeonly()
+{
+    self endon( "disconnect" );
+    self endon( "death" );
+    self notify( "rgg_knifeonly" );
+    self endon( "rgg_knifeonly" );
+    for ( ;; )
+    {
+        list = self getweaponslist();
+        for ( i = 0; i < list.size; i++ )
+            if ( list[ i ] != "knife_mp" && list[ i ] != "knife_held_mp" )
+                self takeweapon( list[ i ] );
+        if ( !self hasweapon( "knife_held_mp" ) )
+        {
+            self giveweapon( "knife_held_mp" );
+            self giveweapon( "knife_mp" );
+        }
+        if ( self getcurrentweapon() != "knife_held_mp" )
+            self switchtoweapon( "knife_held_mp" );
+        wait 0.2;
+    }
 }
 
 // ---------------------------------------------------------------- event timer HUD
@@ -3221,11 +3271,16 @@ rgg_hellhounds()
         rgg_msgall( "^1HELLHOUNDS: ^7this map has no dog spawns!" );
         return;
     }
-    level thread rgg_eventbanner( "^1HELLHOUNDS", "^710 hellhounds are hunting everyone! Their kills are half a humiliation!" );
+    // 2 hounds for every player (zombie bots don't count)
+    count = 0;
+    for ( i = 0; i < level.players.size; i++ )
+        if ( !level.players[ i ] rgg_iszombie() )
+            count += 2;
+    level thread rgg_eventbanner( "^1HELLHOUNDS", "^72 hellhounds per player are hunting everyone! Their kills are half a humiliation!" );
     spots = level.dog_spawns;
     if ( !isdefined( spots ) || spots.size == 0 )
         spots = rgg_centralspawns();
-    for ( i = 0; i < 10; i++ )
+    for ( i = 0; i < count; i++ )
     {
         spot = spots[ randomint( spots.size ) ];
         dog = spawner spawnactor();
@@ -3373,9 +3428,10 @@ rgg_clankers()
             break;
         wait 0.3;
     }
-    wait 1;
+    for ( t = 0; t < 200 && level.rgg_clankpending > 0; t++ )   // bots can join late (up to 20 s)
+        wait 0.1;
     level.rgg_clankpending = 0;
-    wait 59;
+    wait 60;
     for ( i = level.players.size - 1; i >= 0; i-- )
     {
         p = level.players[ i ];

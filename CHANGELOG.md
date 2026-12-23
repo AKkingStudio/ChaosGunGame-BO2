@@ -6,6 +6,9 @@
 - **Unlimited Lethals** now gives a new lethal after you respawn.
 - **"overflow" crash:** TAB now prints your perks, attachments and gun mods as messages instead of on-screen columns.
 
+- **Zombie Horde:** zombies keep only their knife, kill in 3 hits, have one life, and bots that join late are counted. Full version: zombie heads.
+- **Hellhounds:** 2 per player.
+
 Host and friends should all download again.
 
 ## 1.2 — Zombies, Hellhounds and a calmer server
