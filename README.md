@@ -29,7 +29,7 @@ Prints your perks, attachments and every custom mod on your gun as on-screen mes
 
 ### Random guns
 - Every match picks **19 random guns** from the whole game: pistols, SMGs, assault rifles, shotguns, LMGs, snipers, launchers and the crossbow.
-- The **final gun is always the Ballistic Knife**.
+- The second to last gun is the **Ballistic Knife**. The **final gun is the evil one**: any gun except a launcher, with no attachments and every evil mod.
 - A new ladder is rolled every time a match starts.
 
 ### Random attachment builds
@@ -40,6 +40,8 @@ Prints your perks, attachments and every custom mod on your gun as on-screen mes
 - **Gun mods:** a 75% chance of a custom mod, and a second 75% roll for another (at most 2 per gun; Pack-a-Punch and care packages can add more). Mods you had on your last gun are less likely to come up again.
   - Good: **Explosive Rounds** (a small explosion where bullets land), **Vampire** (hits heal you), **Barrel Choke** (more range), **Stabilizer** (less sway), **Grippy** (less recoil), **Uranium Tipped** (every hit poisons for 1 damage a second for 10 seconds, stacking)
   - Evil (red): **Un-extended Mag**, **Loudener**, **Heavy**, **Full Rubber Jacket**, **Slippery**
+  - Gun-only: **Burstfire** (Ballistic Knife, 3 knives in a row), **Spreadshot** (Ballistic Knife, 3 knives fanned out), **Double Trouble** (SMAW and RPG, a second rocket)
+  - Explosive Rounds, Uranium Tipped, Full Rubber Jacket and Loudener are rarer than the rest
 
 ### Perks
 - Every player gets **3 random perks** for the whole match.
@@ -62,7 +64,7 @@ Prints your perks, attachments and every custom mod on your gun as on-screen mes
 | **Immortal** for 10 seconds | 6.2% | `cgg_crate_immortal 10` |
 | **Unlimited Stamina** for 30 seconds | 10.6% | `cgg_crate_stamina 17` |
 | **Good Modifier** (a good gun mod you don't have) | 10.6% | `cgg_crate_goodmod 17` |
-| **Scorestreak**, used right away: UAV, Counter-UAV, Orbital VSAT, EMP Systems or Swarm | 6.2% | `cgg_crate_streak 10` |
+| **Scorestreak**, saved until you crouch and hold Use: UAV, Counter-UAV, Orbital VSAT, EMP Systems or Swarm | 6.2% | `cgg_crate_streak 10` |
 | **Trap: BOOM** (the crate blows up) | 6.2% | `cgg_crate_boom 10` |
 | **Trap: Mortars** (a mortar lands on you) | 6.2% | `cgg_crate_mortar 10` |
 
@@ -143,6 +145,8 @@ Change any setting in-game: open the console with the **`~`** key, type the comm
 | `seta cgg_minatt 1` | 1 | Fewest attachments per gun |
 | `seta cgg_maxatt 4` | 4 | Most attachments per gun (0 = no limit, may crash) |
 | `seta cgg_unique 1` | 1 | 1 = try to give every player a different build |
+| `seta cgg_mod_vampire 10` | 10 (4 for explosive, uranium, rubber, loud) | How often each mod is picked, 0 = never. Names: explosive, vampire, choke, stabilizer, grippy, uranium, halfmag, loud, heavy, rubber, slippery |
+| `seta cgg_mod_burst 75` | 75 | % chance of a gun-only mod: burst, spread, double |
 | `seta cgg_modchance 75` | 75 | % chance of a custom gun mod, rolled again for each extra (stacking) |
 | `seta cgg_perks 3` | 3 | Random perks per player |
 | `seta cgg_cratestart 1` | 1 | 1 = care package at the start of the match |

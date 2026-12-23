@@ -167,7 +167,7 @@
     <h2><small>What's different</small>Features</h2>
     <p class="sub">Every match is different, and every player has a different version of every gun.</p>
     <div class="grid">
-      <div class="card"><span class="k">The ladder</span><h3>Random guns</h3><p>19 random guns from every class in the game (custom guns included), re-rolled every match. The final weapon is always the Ballistic Knife.</p></div>
+      <div class="card"><span class="k">The ladder</span><h3>Random guns</h3><p>19 random guns from every class in the game (custom guns included), re-rolled every match. Second to last is the Ballistic Knife, and the final gun is evil: no attachments and every bad mod.</p></div>
       <div class="card"><span class="k">Builds</span><h3>Random attachments</h3><p>Every player gets their own build on every gun (1 to 4 attachments by default). It stays the same until you move to the next gun.</p></div>
       <div class="card"><span class="k">Gun mods</span><h3>They stack</h3><p>Up to 2 custom mods per gun, each a 75% roll. Pack-a-Punch and care packages can add more. Good mods in green, evil in red.</p></div>
       <div class="card"><span class="k">Machine</span><h3>Pack-a-Punch</h3><p>Drops onto the map at the start. Use it for up to 2 new mods (75% good, 25% evil), then it flies off and lands somewhere else 30 seconds later.</p></div>
@@ -209,6 +209,9 @@
       <tr><td class="good"><b>Stabilizer</b>: less sway</td><td class="evil"><b>Full Rubber Jacket</b>: 25% less damage</td></tr>
       <tr><td class="good"><b>Grippy</b>: 25% less recoil</td><td class="evil"><b>Slippery</b>: slower to raise</td></tr>
       <tr><td class="good"><b>Uranium Tipped</b>: hits poison for 10 s, stacking</td><td></td></tr>
+      <tr><td class="good"><b>Burstfire</b> (Ballistic Knife): 3 knives in a row</td><td></td></tr>
+      <tr><td class="good"><b>Spreadshot</b> (Ballistic Knife): 3 knives fanned out</td><td></td></tr>
+      <tr><td class="good"><b>Double Trouble</b> (SMAW, RPG): a second rocket</td><td></td></tr>
     </table></div>
   </div>
 </section>
@@ -229,7 +232,7 @@
       <tr><td><b>Immortal</b></td><td>Can't be hurt for 10 seconds</td><td class="d">6.2%</td><td><code>cgg_crate_immortal 10</code></td></tr>
       <tr><td><b>Unlimited Stamina</b></td><td>Endless sprint for 30 seconds</td><td class="d">10.6%</td><td><code>cgg_crate_stamina 17</code></td></tr>
       <tr><td><b>Good Modifier</b></td><td>A good gun mod you don't have yet</td><td class="d">10.6%</td><td><code>cgg_crate_goodmod 17</code></td></tr>
-      <tr><td><b>Scorestreak</b></td><td>Goes off right away: UAV, Counter-UAV, Orbital VSAT, EMP Systems or Swarm</td><td class="d">6.2%</td><td><code>cgg_crate_streak 10</code></td></tr>
+      <tr><td><b>Scorestreak</b></td><td>Saved until you crouch and hold Use: UAV, Counter-UAV, Orbital VSAT, EMP Systems or Swarm</td><td class="d">6.2%</td><td><code>cgg_crate_streak 10</code></td></tr>
       <tr><td class="evil"><b>Trap: BOOM</b></td><td>The crate blows up on you</td><td class="d">6.2%</td><td><code>cgg_crate_boom 10</code></td></tr>
       <tr><td class="evil"><b>Trap: Mortars</b></td><td>A mortar lands on you</td><td class="d">6.2%</td><td><code>cgg_crate_mortar 10</code></td></tr>
     </table></div>
@@ -334,6 +337,7 @@
       <tr><td><code>seta cgg_bots 4</code></td><td>0</td><td>Add bots (BO2 doesn't normally allow them in Gun Game)</td></tr>
       <tr><td><code>seta cgg_minatt 2</code></td><td>1</td><td>Fewest attachments per gun</td></tr>
       <tr><td><code>seta cgg_maxatt 5</code></td><td>4</td><td>Most attachments per gun</td></tr>
+      <tr><td><code>seta cgg_mod_vampire 0</code></td><td>10</td><td>How often each gun mod is picked, 0 = never (explosive, uranium, rubber and loud start at 4)</td></tr>
       <tr><td><code>seta cgg_modchance 50</code></td><td>75</td><td>Chance of a custom gun mod (and of each extra one), in %</td></tr>
       <tr><td><code>seta cgg_crateinterval 30</code></td><td>60</td><td>Seconds between care packages</td></tr>
       <tr><td><code>seta cgg_eventinterval 90</code></td><td>60</td><td>Seconds before the first event</td></tr>

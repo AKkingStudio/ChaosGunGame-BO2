@@ -176,6 +176,7 @@ init()
     level.rgg_papmodel = "p6_anim_zm_buildable_pap_on";   // Pack-a-Punch from Tranzit (packed in mod.ff)
     precachemodel( level.rgg_papmodel );
     // Zombie and hellhound looks (in mod.ff)
+    precachemodel( "zombie_wolf" );
     precachemodel( "c_zom_zombie1_body01" );
     precachemodel( "c_zom_zombie1_body02" );
     precachemodel( "c_zom_zombie_head_a" );
@@ -261,6 +262,7 @@ rgg_onplayerconnect()
             player.rgg_builds = [];
         player thread rgg_firewatch();
         player thread rgg_spawnwatch();
+        player thread rgg_streakuse();
         player thread rgg_tierwatch();
         player thread rgg_lethalwatch();
         player thread rgg_carcanoclipfix();
@@ -287,7 +289,7 @@ rgg_randomizeprogression()
     picks = [];
     for ( i = 0; i < shuffled.size; i++ )
     {
-        if ( picks.size >= level.rgg_guncount - 1 )
+        if ( picks.size >= level.rgg_guncount - 2 )
             break;
         if ( shuffled[ i ] == level.rgg_finalgun )
             continue;
@@ -296,6 +298,18 @@ rgg_randomizeprogression()
         picks[ picks.size ] = shuffled[ i ];
     }
     picks[ picks.size ] = level.rgg_finalgun;
+
+    // The very last gun: any gun that isn't a launcher (or the knife), with no
+    // attachments and every evil mod.
+    notfinal = strtok( "smaw_mp usrpg_mp m32_wager_mp", " " );
+    for ( i = 0; i < shuffled.size; i++ )
+    {
+        if ( rgg_inarray( picks, shuffled[ i ] ) || rgg_inarray( notfinal, shuffled[ i ] ) || !isweaponprimary( shuffled[ i ] ) )
+            continue;
+        level.rgg_eviltier = picks.size;
+        picks[ picks.size ] = shuffled[ i ];
+        break;
+    }
 
     // Build the new ladder.
     newlist = [];
@@ -397,6 +411,19 @@ rgg_giveprogressionweapon( tier, defaultweapon )
         return self.rgg_builds[ tier ];
     }
 
+    // Last gun: plain, with every evil mod.
+    if ( isdefined( level.rgg_eviltier ) && tier == level.rgg_eviltier )
+    {
+        self giveweapon( defaultweapon );
+        self rgg_registerbuild( tier, defaultweapon );
+        self.rgg_builds[ tier ] = defaultweapon;
+        self.pers[ "rgg_builds" ] = self.rgg_builds;
+        self.pers[ "rgg_buildmods" ][ tier ] = "halfmag loud heavy rubber slippery";
+        if ( level.rgg_announce )
+            self thread rgg_announce( defaultweapon );
+        return defaultweapon;
+    }
+
     // Try random builds until the game accepts one.
     candidates = rgg_buildcandidates( tier, defaultweapon );
     dparts = strtok( defaultweapon, "+" );
@@ -424,7 +451,10 @@ rgg_giveprogressionweapon( tier, defaultweapon )
     // Nothing worked (launchers, ballistic knife, etc.) - give the normal gun.
     self giveweapon( defaultweapon );
     self.rgg_builds[ tier ] = defaultweapon;
+    self rgg_rollgunmod( tier );
     self.pers[ "rgg_builds" ] = self.rgg_builds;
+    if ( level.rgg_announce )
+        self thread rgg_announce( defaultweapon );
     return defaultweapon;
 }
 
@@ -1952,18 +1982,97 @@ rgg_rollgunmod( tier )
     for ( i = 0; i < all.size; i++ )
         if ( !rgg_inarray( prev, all[ i ] ) || randomint( 100 ) < 25 )
             pool[ pool.size ] = all[ i ];
-    count = 0;
-    for ( i = 0; i < pool.size && count < 2; i++ )      // at most 2 custom mods per gun
+    // each pick is weighted by cgg_mod_<name> (default 10, 0 = never)
+    for ( count = 0; count < 2; count++ )      // at most 2 custom mods per gun
     {
         if ( randomint( 100 ) >= level.rgg_modchance )
             break;
-        count++;
+        total = 0;
+        for ( i = 0; i < pool.size; i++ )
+            if ( !issubstr( " " + mod + " ", " " + pool[ i ] + " " ) )
+                total += rgg_modweight( pool[ i ] );
+        if ( total <= 0 )
+            break;
+        roll = randomint( total );
+        for ( i = 0; i < pool.size; i++ )
+        {
+            if ( issubstr( " " + mod + " ", " " + pool[ i ] + " " ) )
+                continue;
+            roll -= rgg_modweight( pool[ i ] );
+            if ( roll < 0 )
+                break;
+        }
         if ( mod != "" )
             mod += " ";
         mod += pool[ i ];
     }
+    // gun-only mods get their own roll on top
+    special = rgg_specialmods( tier );
+    for ( i = 0; i < special.size; i++ )
+    {
+        // percent chance, cgg_mod_burst / cgg_mod_spread / cgg_mod_double
+        if ( randomint( 100 ) >= rgg_setting( "cgg_mod_" + special[ i ], level.rgg_modchance ) )
+            continue;
+        if ( mod != "" )
+            mod += " ";
+        mod += special[ i ];
+    }
     mods[ tier ] = mod;
     self.pers[ "rgg_buildmods" ] = mods;
+}
+
+// How often a mod is picked: cgg_mod_<name>. Some are rarer by default.
+rgg_modweight( mod )
+{
+    def = 10;
+    if ( mod == "explosive" || mod == "uranium" || mod == "rubber" || mod == "loud" )
+        def = 4;
+    return rgg_setting( "cgg_mod_" + mod, def );
+}
+
+// Mods that only some guns can have.
+rgg_specialmods( tier )
+{
+    base = strtok( level.gunprogression[ tier ].names[ 0 ], "+" )[ 0 ];
+    if ( base == "knife_ballistic_mp" )
+        return strtok( "burst spread", " " );
+    if ( base == "smaw_mp" || base == "usrpg_mp" )
+        return strtok( "double", " " );
+    return [];
+}
+
+// Burstfire, Spreadshot and Double Trouble: extra projectiles for each shot.
+rgg_extrashots( mods )
+{
+    self endon( "disconnect" );
+    self endon( "death" );
+    weapon = self getcurrentweapon();
+    angles = self getplayerangles();
+    if ( issubstr( mods, " spread " ) )
+    {
+        self rgg_shoot( weapon, angles + ( 0, 7, 0 ) );
+        self rgg_shoot( weapon, angles - ( 0, 7, 0 ) );
+    }
+    if ( issubstr( mods, " burst " ) )
+    {
+        for ( i = 0; i < 2; i++ )
+        {
+            wait 0.12;
+            self rgg_shoot( weapon, self getplayerangles() );
+        }
+    }
+    if ( issubstr( mods, " double " ) )
+    {
+        wait 0.25;
+        self rgg_shoot( weapon, self getplayerangles() );
+    }
+}
+
+rgg_shoot( weapon, angles )
+{
+    eye = self geteye();
+    fwd = anglestoforward( angles );
+    magicbullet( weapon, eye + fwd * 40, eye + fwd * 8000, self );
 }
 
 // The custom mod on the gun the player is holding right now ("" = none).
@@ -1997,6 +2106,12 @@ rgg_hasgunmod( name )
 
 rgg_gunmodname( mod )
 {
+    if ( mod == "burst" )
+        return "Burstfire";
+    if ( mod == "spread" )
+        return "Spreadshot";
+    if ( mod == "double" )
+        return "Double Trouble";
     if ( mod == "explosive" )
         return "Explosive Rounds";
     if ( mod == "uranium" )
@@ -2043,6 +2158,9 @@ rgg_firewatch()
         if ( mods == "" && !rockets )
             continue;
         mods = " " + mods + " ";
+
+        if ( issubstr( mods, " burst " ) || issubstr( mods, " spread " ) || issubstr( mods, " double " ) )
+            self thread rgg_extrashots( mods );
 
         // Grippy: give back 25% of the kick a moment after each shot
         if ( issubstr( mods, " grippy " ) )
@@ -2599,7 +2717,7 @@ rgg_evilmodwatch()
 // Returns 1 if one was given.
 rgg_givegoodmod()
 {
-    if ( !isdefined( self.gunprogress ) )
+    if ( !isdefined( self.gunprogress ) || ( isdefined( level.rgg_eviltier ) && self.gunprogress == level.rgg_eviltier ) )
         return 0;
     tier = self.gunprogress;
     mods = self.pers[ "rgg_buildmods" ];
@@ -2615,6 +2733,10 @@ rgg_givegoodmod()
     for ( i = 0; i < good.size; i++ )
         if ( !rgg_inarray( havelist, good[ i ] ) )
             options[ options.size ] = good[ i ];
+    special = rgg_specialmods( tier );
+    for ( i = 0; i < special.size; i++ )
+        if ( !rgg_inarray( havelist, special[ i ] ) )
+            options[ options.size ] = special[ i ];
     if ( options.size == 0 )
         return 0;
 
@@ -2941,7 +3063,11 @@ rgg_paprollone()
     for ( i = 0; i < list.size; i++ )
         if ( !rgg_inarray( havelist, list[ i ] ) )
             evil[ evil.size ] = list[ i ];
-    if ( good.size == 0 && evil.size == 0 )
+    special = rgg_specialmods( tier );
+    for ( i = 0; i < special.size; i++ )
+        if ( !rgg_inarray( havelist, special[ i ] ) )
+            good[ good.size ] = special[ i ];
+    if ( ( good.size == 0 && evil.size == 0 ) || ( isdefined( level.rgg_eviltier ) && tier == level.rgg_eviltier ) )
         return "";
 
     useevil = randomint( 100 ) < 25;
@@ -3309,7 +3435,7 @@ rgg_hellhounds()
         dog maps\mp\killstreaks\_dogs::init_dog();
         dog.aiteam = "team3";       // not on anyone's team: hostile to all players
         dog.rgg_hound = 1;
-        dog setmodel( "german_shepherd_vest_black" );
+        dog setmodel( "zombie_wolf" );
         dog thread rgg_houndhunt();
         playfx( level.rgg_fx_zapblast, spot.origin );
         wait 0.4;
@@ -3461,41 +3587,80 @@ rgg_clankers()
 }
 
 // ---------------------------------------------------------------- care package: scorestreak
-// Gun Game wipes held scorestreaks every time you change guns, so the
-// scorestreak is called in right away instead of going into your inventory.
+// The scorestreak is saved for the player to use when they want: crouch and hold
+// Use. Gun Game wipes real scorestreak slots on every gun change, so the mod keeps
+// its own list in pers, which survives gun changes and deaths. Bots use it at once.
 rgg_cratestreak()
 {
     self endon( "disconnect" );
     pick = randomint( 5 );
+    if ( self istestclient() )
+    {
+        if ( !self rgg_usestreak( pick ) )
+            self rgg_grenadebundle();
+        return;
+    }
+    if ( !isdefined( self.pers[ "rgg_held" ] ) )
+        self.pers[ "rgg_held" ] = "";
+    self.pers[ "rgg_held" ] = self.pers[ "rgg_held" ] + pick + " ";
+    self iprintlnbold( "^2Care package: SCORESTREAK - " + rgg_streakname( pick ) + "! ^7Crouch and hold Use to call it in." );
+}
+
+rgg_streakname( pick )
+{
+    names = strtok( "UAV|COUNTER-UAV|ORBITAL VSAT|EMP SYSTEMS|SWARM", "|" );
+    return names[ pick ];
+}
+
+// Calls in a saved scorestreak (oldest first) after crouch + Use for half a second.
+rgg_streakuse()
+{
+    self endon( "disconnect" );
+    level endon( "game_ended" );
+    held = 0;
+    for ( ;; )
+    {
+        wait 0.1;
+        if ( !isalive( self ) || !self usebuttonpressed() || self getstance() != "crouch" )
+        {
+            held = 0;
+            continue;
+        }
+        held++;
+        if ( held != 5 || !isdefined( self.pers[ "rgg_held" ] ) )
+            continue;       // once per press
+        list = strtok( self.pers[ "rgg_held" ], " " );
+        if ( list.size == 0 )
+            continue;
+        pick = int( list[ 0 ] );
+        if ( !self rgg_usestreak( pick ) )
+        {
+            self iprintlnbold( "^3" + rgg_streakname( pick ) + " can't be used right now. ^7It's still saved." );
+            continue;
+        }
+        rest = "";
+        for ( i = 1; i < list.size; i++ )
+            rest = rest + list[ i ] + " ";
+        self.pers[ "rgg_held" ] = rest;
+        self iprintlnbold( "^2" + rgg_streakname( pick ) + " called in!" );
+    }
+}
+
+// Returns true if the scorestreak went off.
+rgg_usestreak( pick )
+{
     ok = 0;
     if ( pick == 0 )
-    {
-        self iprintlnbold( "^2Care package: SCORESTREAK - UAV!" );
         ok = self maps\mp\killstreaks\_radar::usekillstreakradar( "radar_mp" );
-    }
     else if ( pick == 1 )
-    {
-        self iprintlnbold( "^2Care package: SCORESTREAK - COUNTER-UAV!" );
         ok = self maps\mp\killstreaks\_radar::usekillstreakcounteruav( "counteruav_mp" );
-    }
     else if ( pick == 2 )
-    {
-        self iprintlnbold( "^2Care package: SCORESTREAK - ORBITAL VSAT!" );
         ok = self maps\mp\killstreaks\_radar::usekillstreaksatellite( "radardirection_mp" );
-    }
     else if ( pick == 3 )
-    {
-        self iprintlnbold( "^2Care package: SCORESTREAK - EMP SYSTEMS!" );
         ok = self maps\mp\killstreaks\_emp::emp_use( 0 );
-    }
     else
-    {
-        self iprintlnbold( "^2Care package: SCORESTREAK - SWARM!" );
         ok = self maps\mp\killstreaks\_missile_swarm::swarm_killstreak( "missile_swarm_mp" );
-    }
-    // that one is already active (or not allowed right now): give 4 grenades instead
-    if ( !isdefined( ok ) || !ok )
-        self rgg_grenadebundle();
+    return isdefined( ok ) && ok;
 }
 
 // ---------------------------------------------------------------- care package: 4 grenades

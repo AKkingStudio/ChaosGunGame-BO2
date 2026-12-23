@@ -9,6 +9,12 @@
 - **Zombie Horde:** zombies keep only their knife, kill in 3 hits, have one life, and bots that join late are counted. Full version: zombie heads.
 - **Hellhounds:** 2 per player, 8 at most.
 
+- **New gun mods:** Burstfire and Spreadshot (Ballistic Knife), Double Trouble (SMAW, RPG).
+- **New ending:** the Ballistic Knife is now second to last. The final gun has no attachments and every evil mod.
+- **Care package scorestreaks** are saved: crouch and hold Use to call one in.
+- **Gun mod chances** can be set per mod. Explosive, Uranium, Full Rubber Jacket and Loudener are rarer.
+- **Hellhounds** look like Zombies hellhounds (full version).
+
 Host and friends should all download again.
 
 ## 1.2 — Zombies, Hellhounds and a calmer server
