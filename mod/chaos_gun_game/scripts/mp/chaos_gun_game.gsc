@@ -2265,6 +2265,11 @@ rgg_lethalpool()
     return out;
 }
 
+rgg_iszombie()
+{
+    return isdefined( self.rgg_zombie ) && self.rgg_zombie;
+}
+
 // While Unlimited Lethals runs, anyone alive without a lethal gets one (covers respawns).
 rgg_lethalkeeper()
 {
