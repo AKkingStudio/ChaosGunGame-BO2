@@ -40,7 +40,7 @@ Prints your perks, attachments and every custom mod on your gun as on-screen mes
 - **Gun mods:** a 75% chance of a custom mod, and a second 75% roll for another (at most 2 per gun; Pack-a-Punch and care packages can add more). Mods you had on your last gun are less likely to come up again.
   - Good: **Explosive Rounds** (a small explosion where bullets land), **Vampire** (hits heal you), **Barrel Choke** (more range), **Stabilizer** (less sway), **Grippy** (less recoil), **Uranium Tipped** (every hit poisons for 1 damage a second for 10 seconds, stacking)
   - Neutral: **Knockback II** (bodies fly on a kill), **Cleanse** (removes itself and 2 other mods), **Mystery** (hides mod names), **Blood Bullets** (35% more damage, each shot costs 1 health)
-  - Evil (red): **Un-extended Mag**, **Loudener**, **Heavy**, **Full Rubber Jacket**, **Slippery**, **Un-Select Fire** (one shot per trigger pull, automatic guns only), **Uncomfortable** (snipers shake while aiming), **Marked** (final gun only)
+  - Evil (red): **Un-extended Mag**, **Loudener**, **Heavy**, **Full Rubber Jacket**, **Slippery**, **Uncomfortable** (snipers shake while aiming), **Marked** (final gun only)
   - Legendary (Pack-a-Punch only, 1% chance): **Homing Rounds**, **Rocket Shots**, **Tri Barrel**
   - Gun-only: **Burstfire** (Ballistic Knife, 3 knives in a row), **Spreadshot** (Ballistic Knife, 3 knives fanned out). The Ray Gun can roll both too, **Double Trouble** (SMAW and RPG, a second rocket)
   - Explosive Rounds, Uranium Tipped, Full Rubber Jacket and Loudener are rarer than the rest
@@ -57,19 +57,19 @@ Prints your perks, attachments and every custom mod on your gun as on-screen mes
 
 | Reward | Chance | Setting (default) |
 |---|---|---|
-| **Skip A Gun** (never onto the final weapon) | 3.7% | `cgg_crate_skip 6` |
-| **New Attachments** for your current gun | 8.7% | `cgg_crate_reroll 14` |
-| **Bonus Perk** until you die | 8.7% | `cgg_crate_perk 14` |
-| **Grenade** (one random lethal or tactical) | 9.3% | `cgg_crate_grenade 15` |
-| **4 Grenades** (one random lethal, thrown 4 times) | 6.2% | `cgg_crate_grenades4 10` |
-| **Fast Reload** for 30 seconds | 11.2% | `cgg_crate_fastreload 18` |
-| **Invisible** for 20 seconds | 6.2% | `cgg_crate_invisible 10` |
-| **Immortal** for 10 seconds | 6.2% | `cgg_crate_immortal 10` |
-| **Unlimited Stamina** for 30 seconds | 10.6% | `cgg_crate_stamina 17` |
-| **Good Modifier** (a good gun mod you don't have) | 10.6% | `cgg_crate_goodmod 17` |
-| **Scorestreak**, saved until you crouch and hold Use: UAV, Counter-UAV, Orbital VSAT, EMP Systems or Swarm | 6.2% | `cgg_crate_streak 10` |
-| **Trap: BOOM** (the crate blows up) | 6.2% | `cgg_crate_boom 10` |
-| **Trap: Mortars** (a mortar lands on you) | 6.2% | `cgg_crate_mortar 10` |
+| **Skip A Gun** (never onto the final weapon) | 3.8% | `cgg_crate_skip 6` |
+| **New Attachments** for your current gun | 9.0% | `cgg_crate_reroll 14` |
+| **Bonus Perk** until you die | 9.0% | `cgg_crate_perk 14` |
+| **Grenade** (one random lethal or tactical) | 9.6% | `cgg_crate_grenade 15` |
+| **4 Grenades** (one random lethal, thrown 4 times) | 6.4% | `cgg_crate_grenades4 10` |
+| **Fast Reload** for 30 seconds | 11.5% | `cgg_crate_fastreload 18` |
+| **Invisible** for 20 seconds | 6.4% | `cgg_crate_invisible 10` |
+| **Immortal** for 10 seconds | 6.4% | `cgg_crate_immortal 10` |
+| **Unlimited Stamina** for 30 seconds | 10.9% | `cgg_crate_stamina 17` |
+| **Good Modifier** (a good gun mod you don't have) | 10.9% | `cgg_crate_goodmod 17` |
+| **Scorestreak**, saved until you crouch and hold Use: UAV, Counter-UAV, Orbital VSAT, EMP Systems or Swarm | 6.4% | `cgg_crate_streak 10` |
+| **Trap: BOOM** (the crate blows up) | 3.2% | `cgg_crate_boom 5` |
+| **Trap: Mortars** (a mortar lands on you) | 6.4% | `cgg_crate_mortar 10` |
 
 ### Roulette wheel (every 3 minutes)
 

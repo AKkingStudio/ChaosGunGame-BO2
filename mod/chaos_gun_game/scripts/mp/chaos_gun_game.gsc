@@ -116,7 +116,7 @@ init()
     level.rgg_eventinterval = rgg_setting( "cgg_eventinterval", 90 );
     // care package reward chances (weights: higher = more likely, 0 = never)
     level.rgg_cratekeys = strtok( "skip reroll perk grenade fastreload invisible immortal boom stamina mortar goodmod streak grenades4", " " );
-    level.rgg_cratedefaults = strtok( "6 14 14 15 18 10 10 10 17 10 17 10 10", " " );
+    level.rgg_cratedefaults = strtok( "6 14 14 15 18 10 10 5 17 10 17 10 10", " " );
     for ( i = 0; i < level.rgg_cratekeys.size; i++ )
         rgg_setting( "cgg_crate_" + level.rgg_cratekeys[ i ], int( level.rgg_cratedefaults[ i ] ) );    // seconds before the first event
     level.rgg_eventspeedup  = rgg_setting( "cgg_eventspeedup", 10 );     // each next event comes this % sooner
@@ -303,7 +303,6 @@ rgg_onplayerconnect()
         player thread rgg_lethalwatch();
         player thread rgg_carcanoclipfix();
         player thread rgg_evilmodwatch();
-        player thread rgg_semiautowatch();
         player thread rgg_uncomfortablewatch();
         player thread rgg_bloodwatch();
         player thread rgg_turtlewatch();
@@ -417,6 +416,7 @@ rgg_takeoldweapons( currentweapon )
 {
     self endon( "disconnect" );
     self endon( "death" );
+    self thread rgg_cyclesafety();
 
     for ( ;; )
     {
@@ -465,7 +465,7 @@ rgg_giveprogressionweapon( tier, defaultweapon )
         self.rgg_builds[ tier ] = defaultweapon;
         self.pers[ "rgg_builds" ] = self.rgg_builds;
         evilmods = "";
-        list = strtok( "halfmag loud heavy rubber slippery semiauto uncomfortable marked", " " );
+        list = strtok( "halfmag loud heavy rubber slippery uncomfortable marked", " " );
         for ( i = 0; i < list.size; i++ )
         {
             if ( !self rgg_modfits( list[ i ], tier ) )
@@ -1453,6 +1453,8 @@ rgg_spinwheel()
         tickets = 10;
         if ( i == 0 )       // Juggernaut is rarer
             tickets = rgg_setting( "cgg_juggernautweight", 3 );
+        if ( i == 3 )       // so is BOOM
+            tickets = rgg_setting( "cgg_boomweight", 3 );
         for ( t = 0; t < tickets; t++ )
             options[ options.size ] = i;
     }
@@ -1575,9 +1577,60 @@ rgg_makejuggernaut()
     self.maxhealth = 100 * level.rgg_jugmult;
     self.health = self.maxhealth;
     self iprintlnbold( "^1You are the JUGGERNAUT! (until you die)" );
+    level thread rgg_nameplate( self, "JUGGERNAUT" );
 
     self waittill( "death" );
     self.maxhealth = 100;
+}
+
+// Floating icon over a JUGGERNAUT or LEROY. One icon per viewer, shown only while
+// that player can see him, so it doesn't give him away through walls.
+rgg_nameplate( jug, label )
+{
+    level endon( "game_ended" );
+    plates = [];
+    while ( isdefined( jug ) && isalive( jug ) )
+    {
+        for ( i = 0; i < level.players.size; i++ )
+        {
+            p = level.players[ i ];
+            if ( p == jug || p istestclient() )
+                continue;
+            n = p getentitynumber();
+            if ( !isdefined( plates[ n ] ) )
+            {
+                plate = newclienthudelem( p );
+                plate.x = 0;
+                plate.y = 0;
+                plate.z = 82;       // height above his feet
+                plate.alpha = 0;
+                // the game won't draw text that follows a player, so it's an icon
+                plate setshader( "compass_waypoint_kill", 8, 8 );
+                plate setwaypoint( 1 );
+                plate settargetent( jug );
+                plates[ n ] = plate;
+            }
+            if ( isalive( p ) && bullettracepassed( p geteye(), jug.origin + ( 0, 0, 55 ), 0, p ) )
+                plates[ n ].alpha = 1;
+            else
+                plates[ n ].alpha = 0;
+        }
+        wait 0.1;
+    }
+    keys = getarraykeys( plates );
+    for ( i = 0; i < keys.size; i++ )
+        if ( isdefined( plates[ keys[ i ] ] ) )
+            plates[ keys[ i ] ] destroy();
+}
+
+// Weapon switching is off while the next gun comes out. If the game never says
+// the gun changed, switch it back on anyway.
+rgg_cyclesafety()
+{
+    self endon( "disconnect" );
+    self endon( "death" );
+    wait 2;
+    self enableweaponcycling();
 }
 
 // ---- MARKED ----
@@ -1996,9 +2049,18 @@ rgg_eventloop()
                 continue;
             if ( !rgg_eventallowed( i ) )
                 continue;
+            // still running: don't start it a second time
+            if ( isdefined( level.rgg_until ) && isdefined( level.rgg_until[ i ] ) && gettime() < level.rgg_until[ i ] )
+                continue;
+            if ( i == 13 && isdefined( level.rgg_houndsalive ) && level.rgg_houndsalive > 0 )
+                continue;
             options[ options.size ] = i;
         }
-        which = options[ randomint( options.size ) ];
+        if ( options.size == 0 && ( getdvar( "cgg_testevent" ) == "" || getdvarint( "cgg_testevent" ) < 0 ) )
+            continue;       // everything is running or switched off: wait for the next turn
+        which = 0;
+        if ( options.size > 0 )
+            which = options[ randomint( options.size ) ];
         if ( getdvar( "cgg_testevent" ) != "" && getdvarint( "cgg_testevent" ) >= 0 )
             which = getdvarint( "cgg_testevent" );    // testing: always this event
         level.rgg_pastevents = rgg_remember( level.rgg_pastevents, which );
@@ -2057,6 +2119,11 @@ rgg_runevent( which )
         which = 0;
     if ( which >= 0 && which < names.size && int( times[ which ] ) > 0 )
         level thread rgg_eventtimer( names[ which ], int( times[ which ] ) );
+    // remember how long it runs, so it can't be rolled again until it's over
+    if ( !isdefined( level.rgg_until ) )
+        level.rgg_until = [];
+    if ( which >= 0 && which < times.size && int( times[ which ] ) > 0 )
+        level.rgg_until[ which ] = gettime() + int( times[ which ] ) * 1000;
 
     level endon( "game_ended" );
 
@@ -2267,7 +2334,7 @@ rgg_rollgunmod( tier )
     // Roll once; every success adds another different mod and rolls again,
     // so mods can stack (good and evil mixed). Stored as "explosive heavy".
     mod = "";
-    all = rgg_shuffle( strtok( "explosive vampire choke stabilizer grippy uranium halfmag loud heavy rubber slippery knockback cleanse mystery semiauto uncomfortable blood", " " ) );
+    all = rgg_shuffle( strtok( "explosive vampire choke stabilizer grippy uranium halfmag loud heavy rubber slippery knockback cleanse mystery uncomfortable blood", " " ) );
     // fewer repeats: mods you had on the previous gun are dropped 75% of the time
     prev = [];
     if ( tier > 0 && isdefined( mods[ tier - 1 ] ) )
@@ -2493,26 +2560,6 @@ rgg_modfits( mod, tier )
         return 1;
     autos = "mp7_mp pdw57_mp vector_mp insas_mp qcw05_mp evoskorpion_mp peacekeeper_mp tar21_mp sig556_mp hk416_mp scar_mp an94_mp mk48_mp qbb95_mp lsat_mp hamr_mp kard_mp";
     return rgg_inarray( strtok( autos, " " ), base );
-}
-
-// Un-Select Fire: after a shot the trigger is blocked for a moment, and until
-// you let go. Ammo is never touched (emptying it forced a reload every shot).
-rgg_semiautowatch()
-{
-    self endon( "disconnect" );
-    if ( self istestclient() )
-        return;
-    for ( ;; )
-    {
-        self waittill( "weapon_fired" );
-        if ( !self rgg_hasgunmod( "semiauto" ) )
-            continue;
-        self allowattack( 0 );
-        wait 0.35;
-        while ( isalive( self ) && self attackbuttonpressed() )
-            wait 0.05;
-        self allowattack( 1 );
-    }
 }
 
 // Uncomfortable: the view shakes while you aim a sniper.
@@ -2891,6 +2938,12 @@ rgg_spawnwatch()
     {
         self waittill( "spawned_player" );
         wait 0.1;
+        // every life starts with all buttons working, whatever happened in the last one
+        self allowattack( 1 );
+        self allowads( true );
+        self enableweapons();
+        self enableweaponcycling();
+        self enableoffhandweapons();
         if ( isalive( self ) && self rgg_iszombie() )
             self thread rgg_zombiesetup();
         if ( isalive( self ) )
@@ -3609,10 +3662,9 @@ rgg_grippykick( before )
     wait 0.1;
     after = self getplayerangles();
     dp = angleclamp180( after[ 0 ] - before[ 0 ] );
-    dy = angleclamp180( after[ 1 ] - before[ 1 ] );
-    if ( abs( dp ) > 15 || abs( dy ) > 15 )
-        return;   // big mouse movement, not recoil
-    self setplayerangles( after - ( dp * 0.25, dy * 0.25, 0 ) );
+    if ( dp >= 0 || dp < -6 )
+        return;   // only an upward kick: never touch turning, so aiming stays free
+    self setplayerangles( after - ( dp * 0.25, 0, 0 ) );
 }
 
 // Spawn points closest to the middle of the map (the nearest 40%, at least 3),
@@ -3914,7 +3966,7 @@ rgg_paprollone()
         if ( !rgg_inarray( havelist, list[ i ] ) && rgg_modallowed( list[ i ] ) )
             good[ good.size ] = list[ i ];
     evil = [];
-    list = strtok( "halfmag loud heavy rubber slippery semiauto uncomfortable", " " );
+    list = strtok( "halfmag loud heavy rubber slippery uncomfortable", " " );
     for ( i = 0; i < list.size; i++ )
         if ( !rgg_inarray( havelist, list[ i ] ) && self rgg_modfits( list[ i ], tier ) )
             evil[ evil.size ] = list[ i ];
@@ -4188,6 +4240,7 @@ rgg_zombiesetup()
         self setmovespeedscale( 0.45 );   // slow wander until he sees someone
         self thread rgg_leroytouch();
         self thread rgg_leroycharge();
+        level thread rgg_nameplate( self, "LEROY" );
     }
     self.maxhealth = hp; self.health = hp;     // stronger when fewer of them fit
     self rgg_zombielook();
@@ -4374,6 +4427,9 @@ rgg_hellhounds()
         dog maps\mp\killstreaks\_dogs::init_dog();
         dog.aiteam = "team3";       // not on anyone's team: hostile to all players
         dog.rgg_hound = 1;
+        if ( !isdefined( level.rgg_houndsalive ) )
+            level.rgg_houndsalive = 0;
+        level.rgg_houndsalive++;
         dog setmodel( "zombie_wolf" );
         dog thread rgg_houndhunt();
         dog thread rgg_houndcleanup();
@@ -4411,6 +4467,7 @@ rgg_houndcleanup()
 {
     level endon( "game_ended" );
     self waittill( "death" );
+    level.rgg_houndsalive--;
     spot = self.origin;
     wait 1.5;
     if ( isdefined( self ) )

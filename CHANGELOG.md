@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.3.1 - Name labels and fixes
+
+- **Overhead icons:** the Juggernaut and Leroy now have an icon over their heads, visible only while you can see them.
+- **Un-Select Fire** has been removed because it did not work properly.
+- **Grippy** no longer pulls on your sideways aim, only against upward recoil.
+- **Classic:** Leroy now has his charge attack.
+- **Stuck buttons:** shooting, aiming, grenades and weapon switching are now reset every time you spawn.
+- **BOOM** is rarer, both on the roulette wheel (`cgg_boomweight`) and as a care package trap.
+- **Events** that are still running can no longer be rolled again.
+
+Host and friends should all update.
+
 ## 1.3 - Leroy, legendary mods and host switches
 
 Compared with 1.2. Two downloads: **ChaosGunGame-v1.3.zip** (full, with the custom guns) and **ChaosGunGame-v1.3-Classic.zip** (stock guns only). Host and friends should all download again: in the full version, everyone's `mod.ff` has to match.
