@@ -99,10 +99,14 @@ init()
     rgg_setting( "cgg_allow_finalgun", 1 );   // 0 = the match ends on the Ballistic Knife
     rgg_setting( "cgg_allow_goodmods", 1 );
     rgg_setting( "cgg_allow_evilmods", 1 );
+    rgg_setting( "cgg_allow_combine", 1 );   // Slippery + Heavy = Unwieldy, and the other pairs
     rgg_setting( "cgg_allow_legendary", 1 );
+    rgg_setting( "cgg_reaphealth", 50 );     // max health per Soul Reaping kill
     rgg_setting( "cgg_allow_bots", 1 );
     rgg_setting( "cgg_allow_dogs", 1 );
     rgg_setting( "cgg_allow_leroy", 1 );
+    level.rgg_ownguns = rgg_setting( "cgg_ownguns", 0 );   // 1 = every player gets their own random list of guns
+    level.rgg_sameladder = rgg_setting( "cgg_sameladder", 0 );   // 1 = everyone gets the same guns, attachments and mods (beats cgg_ownguns)
 
     // Custom gun mods (rolled with each new build)
     level.rgg_modchance = rgg_setting( "cgg_modchance", 75 );   // % chance a build gets a custom mod, then the same chance for each extra one (0 = never)
@@ -114,18 +118,17 @@ init()
 
     // Random events
     level.rgg_events        = rgg_setting( "cgg_events", 1 );             // 1 = on, 0 = off
-    level.rgg_eventinterval = rgg_setting( "cgg_eventinterval", 90 );
+    level.rgg_eventinterval = rgg_setting( "cgg_eventinterval", 180 );
     // care package reward chances (weights: higher = more likely, 0 = never)
     level.rgg_cratekeys = strtok( "skip reroll perk grenade fastreload invisible immortal boom stamina mortar goodmod streak grenades4", " " );
     level.rgg_cratedefaults = strtok( "6 14 14 15 18 10 10 5 17 10 17 10 10", " " );
     for ( i = 0; i < level.rgg_cratekeys.size; i++ )
         rgg_setting( "cgg_crate_" + level.rgg_cratekeys[ i ], int( level.rgg_cratedefaults[ i ] ) );    // seconds before the first event
-    level.rgg_eventspeedup  = rgg_setting( "cgg_eventspeedup", 10 );     // each next event comes this % sooner
+    level.rgg_eventspeedup  = rgg_setting( "cgg_eventspeedup", 5 );     // each next event comes this % sooner
     level.rgg_eventmin      = rgg_setting( "cgg_eventmin", 30 );          // fastest gap between events (seconds)
 
     // Roulette wheel
-    level.rgg_roulette         = rgg_setting( "cgg_roulette", 1 );            // 1 = on, 0 = off
-    level.rgg_rouletteinterval = rgg_setting( "cgg_rouletteinterval", 180 );  // seconds between spins
+    level.rgg_roulette         = rgg_setting( "cgg_roulette", 1 );            // 1 = the wheel spins to show the next event, 0 = events just start
     level.rgg_jugmult          = 30;    // Juggernaut health multiplier
     level.rgg_marktime         = 30;    // seconds Marked lasts
     level.rgg_markshader       = "waypoint_kill";
@@ -140,7 +143,6 @@ init()
     level.rgg_grenadepool[ level.rgg_grenadepool.size ] = "Frag|frag_grenade_mp|lethal|2";
     level.rgg_grenadepool[ level.rgg_grenadepool.size ] = "Semtex|sticky_grenade_mp|lethal|2";
     level.rgg_grenadepool[ level.rgg_grenadepool.size ] = "Combat Axe|hatchet_mp|lethal|1";
-    level.rgg_grenadepool[ level.rgg_grenadepool.size ] = "C4|satchel_charge_mp|lethal|1";
     level.rgg_grenadepool[ level.rgg_grenadepool.size ] = "Claymore|claymore_mp|lethal|1";
     level.rgg_grenadepool[ level.rgg_grenadepool.size ] = "Bouncing Betty|bouncingbetty_mp|lethal|1";
     level.rgg_grenadepool[ level.rgg_grenadepool.size ] = "Concussion|concussion_grenade_mp|tactical|2";
@@ -180,8 +182,6 @@ init()
         level.rgg_botdifficulty = 3;
     if ( level.rgg_botcount > 17 )
         level.rgg_botcount = 17;
-    if ( level.rgg_rouletteinterval < 15 )
-        level.rgg_rouletteinterval = 15;
     if ( level.rgg_eventinterval < 15 )
         level.rgg_eventinterval = 15;
 
@@ -199,6 +199,8 @@ init()
     precacheshader( "compass_waypoint_bomb" );
     // Zombies (Tranzit) electric effects for Lightning Rounds (packed in mod.ff)
     level.rgg_fx_zapblast = loadfx( "weapon/emp/fx_emp_explosion_equip" );
+    setdvar( "friction", 5.5 );    // in case the last match ended on the ice
+    level.rgg_fx_soundwave  = loadfx( "weapon/sensor_grenade/fx_sensor_exp_scan_friendly" );   // Booming mod
     level.rgg_fx_bulletboom = loadfx( "explosions/fx_grenadeexp_default" );
     level.rgg_fx_zapbody  = loadfx( "weapon/emp/fx_emp_explosion_equip" );
     level.rgg_fx_zapsmall = loadfx( "weapon/emp/fx_emp_explosion_equip" );
@@ -210,6 +212,7 @@ init()
     precacheshader( level.rgg_papicon );
     level.rgg_papwaypoint = "waypoint_circle_arrow_yellow";   // floating on-screen marker (like CTF flags)
     precacheshader( level.rgg_papwaypoint );
+    level.rgg_fontart = 0;     // no mod.ff in this version: plain text only
     precacheshellshock( "flashbang" );
     // (python needs the full version)
     // (barrett needs the full version)
@@ -223,7 +226,6 @@ init()
     level thread rgg_carepackageloop();
     level thread rgg_paploop();
     level thread rgg_addbots();
-    level thread rgg_rouletteloop();
     level thread rgg_eventloop();
 }
 
@@ -232,6 +234,8 @@ rgg_onplayerconnect()
     for ( ;; )
     {
         level waittill( "connected", player );
+        if ( !player istestclient() )
+            player thread rgg_jugsign();
         // bots joining during a Zombie Horde are zombies
         if ( isdefined( level.rgg_hordepending ) && level.rgg_hordepending > 0 && player istestclient() )
         {
@@ -283,15 +287,20 @@ rgg_onplayerconnect()
         player thread rgg_firewatch();
         player thread rgg_spawnwatch();
         if ( player istestclient() )
+        {
             player thread rgg_botgunwatch();
+            player thread rgg_botloot();
+        }
         player thread rgg_streakuse();
         player thread rgg_tierwatch();
+        player setclientdvar( "friction", getdvarfloat( "friction" ) );
         player thread rgg_lethalwatch();
         player thread rgg_carcanoclipfix();
         player thread rgg_fastmagwatch();
         player thread rgg_evilmodwatch();
         player thread rgg_uncomfortablewatch();
         player thread rgg_bloodwatch();
+        player thread rgg_optimizedwatch();
         player thread rgg_turtlewatch();
         player thread rgg_dupewatch();
         player thread rgg_speedwatch();
@@ -354,6 +363,35 @@ rgg_randomizeprogression()
     level.gunprogression = newlist;
 }
 
+// The gun this player gets on this tier. With cgg_ownguns 1 each player has
+// their own random list; the final Ballistic Knife is the same for everyone.
+rgg_tiergun( tier )
+{
+    shared = level.gunprogression[ tier ].names[ 0 ];
+    if ( level.rgg_sameladder || !level.rgg_ownguns || !level.rgg_randomguns || shared == level.rgg_finalgun )
+        return shared;
+    self rgg_checkpers();
+    if ( !isdefined( self.pers[ "rgg_guns" ] ) )
+    {
+        notfinal = strtok( "smaw_mp usrpg_mp m32_wager_mp", " " );
+        shuffled = rgg_shuffle( level.rgg_gunpool );
+        guns = [];
+        for ( i = 0; i < shuffled.size && guns.size < level.gunprogression.size; i++ )
+        {
+            if ( shuffled[ i ] == level.rgg_finalgun || !isweaponprimary( shuffled[ i ] ) )
+                continue;
+            // the last all-evil-mods gun is never a launcher
+            if ( isdefined( level.rgg_eviltier ) && guns.size == level.rgg_eviltier && rgg_inarray( notfinal, shuffled[ i ] ) )
+                continue;
+            guns[ guns.size ] = shuffled[ i ];
+        }
+        self.pers[ "rgg_guns" ] = guns;
+    }
+    if ( isdefined( self.pers[ "rgg_guns" ][ tier ] ) )
+        return self.pers[ "rgg_guns" ][ tier ];
+    return shared;
+}
+
 // ---------------------------------------------------------------------
 //  Copy of gun.gsc's givecustomloadout(), but gives the player's random build
 // ---------------------------------------------------------------------
@@ -368,7 +406,7 @@ rgg_givecustomloadout( takeallweapons, alreadyspawned )
         self.gunprogress = 0;
 
     tier = self.gunprogress;
-    defaultweapon = level.gunprogression[ tier ].names[ 0 ];
+    defaultweapon = self rgg_tiergun( tier );
 
     if ( isdefined( self.rgg_zombie ) && self.rgg_zombie )
     {
@@ -452,7 +490,7 @@ rgg_giveprogressionweapon( tier, defaultweapon )
         self.rgg_builds[ tier ] = defaultweapon;
         self.pers[ "rgg_builds" ] = self.rgg_builds;
         evilmods = "";
-        list = strtok( "halfmag loud heavy rubber slippery uncomfortable marked", " " );
+        list = strtok( "halfmag loud heavy rubber slippery uncomfortable rusted unpenetrating marked", " " );
         for ( i = 0; i < list.size; i++ )
         {
             if ( !self rgg_modfits( list[ i ], tier ) )
@@ -461,10 +499,24 @@ rgg_giveprogressionweapon( tier, defaultweapon )
                 evilmods += " ";
             evilmods += list[ i ];     // "marked" shows you on the map (rgg_finalmarks)
         }
-        self.pers[ "rgg_buildmods" ][ tier ] = evilmods;
+        self.pers[ "rgg_buildmods" ][ tier ] = self rgg_combinemods( evilmods, tier );
         if ( level.rgg_announce )
             self thread rgg_announce( defaultweapon );
         return defaultweapon;
+    }
+
+    // Same ladder: copy what the first player to reach this tier got.
+    if ( level.rgg_sameladder && isdefined( level.rgg_ladderbuild ) && isdefined( level.rgg_ladderbuild[ tier ] ) )
+    {
+        weapon = level.rgg_ladderbuild[ tier ];
+        self giveweapon( weapon );
+        self rgg_registerbuild( tier, weapon );
+        self.rgg_builds[ tier ] = weapon;
+        self.pers[ "rgg_builds" ] = self.rgg_builds;
+        self rgg_laddermods( tier );
+        if ( level.rgg_announce )
+            self thread rgg_announce( weapon );
+        return weapon;
     }
 
     // Try random builds until the game accepts one.
@@ -472,14 +524,18 @@ rgg_giveprogressionweapon( tier, defaultweapon )
     dparts = strtok( defaultweapon, "+" );
     pool = rgg_getpool( dparts[ 0 ] );
     self rgg_log( "build tier " + tier + " gun " + defaultweapon + " time " + gettime() + " tbl=" + isdefined( level.tbl_weaponids ) + " pool=" + pool.size + " candidates=" + candidates.size );
+    before = self getweaponslist();
     for ( i = 0; i < candidates.size; i++ )
     {
+        if ( i > 0 )
+            self rgg_takeleftovers( before );
         self giveweapon( candidates[ i ] );
         if ( self hasweapon( candidates[ i ] ) )
         {
             self rgg_registerbuild( tier, candidates[ i ] );
             self.rgg_builds[ tier ] = candidates[ i ];
             self rgg_rollgunmod( tier );
+            self rgg_laddersave( tier, candidates[ i ] );
             self.pers[ "rgg_builds" ] = self.rgg_builds;
 
             self rgg_log( "gave " + candidates[ i ] );
@@ -490,15 +546,53 @@ rgg_giveprogressionweapon( tier, defaultweapon )
         }
     }
 
+    self rgg_takeleftovers( before );
     self rgg_log( "NO BUILD ACCEPTED, giving plain " + defaultweapon );
     // Nothing worked (launchers, ballistic knife, etc.) - give the normal gun.
     self giveweapon( defaultweapon );
+    rgg_addname( tier, defaultweapon );   // so kills with it count
     self.rgg_builds[ tier ] = defaultweapon;
     self rgg_rollgunmod( tier );
+    self rgg_laddersave( tier, defaultweapon );
     self.pers[ "rgg_builds" ] = self.rgg_builds;
     if ( level.rgg_announce )
         self thread rgg_announce( defaultweapon );
     return defaultweapon;
+}
+
+// Same ladder: remember the first build and mods made for a tier...
+rgg_laddersave( tier, weapon )
+{
+    if ( !level.rgg_sameladder )
+        return;
+    if ( !isdefined( level.rgg_ladderbuild ) )
+    {
+        level.rgg_ladderbuild = [];
+        level.rgg_laddermodlist = [];
+    }
+    level.rgg_ladderbuild[ tier ] = weapon;
+    level.rgg_laddermodlist[ tier ] = self.pers[ "rgg_buildmods" ][ tier ];
+}
+
+// ...and give those same mods to everyone else (your own legendary mods stay).
+rgg_laddermods( tier )
+{
+    mods = level.rgg_laddermodlist[ tier ];
+    if ( !isdefined( mods ) )
+        mods = "";
+    if ( isdefined( self.pers[ "rgg_buildmods" ][ tier ] ) )
+    {
+        old = strtok( self.pers[ "rgg_buildmods" ][ tier ], " " );
+        for ( i = 0; i < old.size; i++ )
+        {
+            if ( !rgg_islegendary( old[ i ] ) || rgg_inarray( strtok( mods, " " ), old[ i ] ) )
+                continue;
+            if ( mods != "" )
+                mods += " ";
+            mods += old[ i ];
+        }
+    }
+    self.pers[ "rgg_buildmods" ][ tier ] = mods;
 }
 
 // Makes a list of random weapon names to try, wildest options first.
@@ -765,6 +859,9 @@ rgg_announce( weapon )
 
     if ( text != "" )
         self iprintln( "^3Your build: ^7" + text );
+    // the names pop up once per gun, not on every respawn
+    if ( self rgg_firstlook() )
+        self rgg_showmods( mods, rgg_inarray( mods, "mystery" ) );
 }
 
 rgg_prettyname( att )
@@ -992,6 +1089,7 @@ rgg_dropcrate()
     crate moveto( ground, falltime, falltime * 0.5, 0 );
     wait falltime;
 
+    crate.rgg_landed = 1;
     crate thread rgg_crateuse();
     crate thread rgg_cratetimeout();
     level thread rgg_cratemarker( crate, ground );
@@ -1042,7 +1140,7 @@ rgg_crateuse()
             if ( !isdefined( self.rgg_holds[ key ] ) )
                 self.rgg_holds[ key ] = 0;
 
-            if ( p usebuttonpressed() )
+            if ( p rgg_wantsuse( self ) )
             {
                 self.rgg_holds[ key ] += 0.1;
                 p rgg_cratebar_show( self.rgg_holds[ key ] / 1.0 );
@@ -1120,7 +1218,7 @@ rgg_givecratereward()
         self iprintlnbold( "^2Care package: SKIP A GUN!" );
         held = self.rgg_builds[ tier ];
         if ( !isdefined( held ) )
-            held = level.gunprogression[ tier ].names[ 0 ];
+            held = self rgg_tiergun( tier );
         self maps\mp\gametypes\gun::promoteplayer( held );
     }
     else if ( roll == 1 )
@@ -1231,11 +1329,11 @@ rgg_modallowed( mod )
 {
     if ( !rgg_setting( "cgg_allow_mods", 1 ) )
         return 0;
-    if ( rgg_inarray( strtok( "halfmag loud heavy rubber slippery semiauto uncomfortable marked", " " ), mod ) )
+    if ( rgg_inarray( strtok( "halfmag loud heavy rubber slippery semiauto uncomfortable rusted unpenetrating unwieldy marked", " " ), mod ) )
         return rgg_setting( "cgg_allow_evilmods", 1 );
-    if ( rgg_inarray( strtok( "explosive vampire choke stabilizer grippy uranium burst spread double fastmag", " " ), mod ) )
+    if ( rgg_inarray( strtok( "explosive vampire choke stabilizer grippy uranium clean burst spread double fastmag", " " ), mod ) )
         return rgg_setting( "cgg_allow_goodmods", 1 );
-    if ( rgg_inarray( strtok( "homing rockets tribarrel", " " ), mod ) )
+    if ( rgg_inarray( strtok( "homing rockets tribarrel reaping", " " ), mod ) )
         return rgg_setting( "cgg_allow_legendary", 1 );
     return 1;   // neutral mods only follow the master switch
 }
@@ -1243,6 +1341,8 @@ rgg_modallowed( mod )
 // Has the host left this random event switched on?
 rgg_eventallowed( which )
 {
+    if ( which == 17 )
+        return rgg_setting( "cgg_allow_legendary", 1 );
     if ( which == 4 || which == 12 )
         return rgg_setting( "cgg_allow_bots", 1 );
     if ( which == 13 )
@@ -1272,9 +1372,22 @@ rgg_checkpers()
     self.pers[ "rgg_token" ] = level.rgg_matchtoken;
     self.pers[ "rgg_builds" ] = undefined;
     self.pers[ "rgg_buildmods" ] = undefined;
+    self.pers[ "rgg_seenmods" ] = undefined;
+    self.pers[ "rgg_souls" ] = undefined;
     self.pers[ "rgg_perks" ] = undefined;
+    self.pers[ "rgg_guns" ] = undefined;
     self.rgg_builds = undefined;
     self.rgg_perks = undefined;
+}
+
+// The game can turn an attachment combo it doesn't like into a simpler gun instead
+// of refusing it. Take that gun back before trying the next combo.
+rgg_takeleftovers( before )
+{
+    list = self getweaponslist();
+    for ( i = 0; i < list.size; i++ )
+        if ( !rgg_inarray( before, list[ i ] ) )
+            self takeweapon( list[ i ] );
 }
 
 // Gives the player a brand-new random build for the gun they're on.
@@ -1288,13 +1401,57 @@ rgg_rerollcurrent()
         return;   // they'll get the new build when they respawn
     if ( isdefined( old ) )
         self takeweapon( old );
-    newweapon = self rgg_giveprogressionweapon( tier, level.gunprogression[ tier ].names[ 0 ] );
+    newweapon = self rgg_giveprogressionweapon( tier, self rgg_tiergun( tier ) );
     self switchtoweapon( newweapon );
 }
 
 // =====================================================================
 //  KILL HOOK  (runs before Gun Game scores a death)
 // =====================================================================
+// Did this kill come from the Soul Reaping gun itself? (not a knife, grenade or scorestreak)
+rgg_reapsoul( sweapon, smeansofdeath )
+{
+    if ( !isalive( self ) || self rgg_iszombie() || !isdefined( sweapon ) || !isdefined( smeansofdeath ) || smeansofdeath == "MOD_MELEE" )
+        return;
+    if ( !self rgg_hasgunmod( "reaping" ) )
+        return;
+    // the start of the name is the same for underbarrel and left-hand versions (gl_an94_mp, fnp45_lh_mp)
+    name = strtok( self.rgg_builds[ self.gunprogress ], "_" );
+    fromrocket = sweapon == "usrpg_mp" && isdefined( self.rgg_rockettime ) && gettime() - self.rgg_rockettime < 5000;
+    if ( !issubstr( sweapon, name[ 0 ] ) && !fromrocket && !( name[ 0 ] == "crossbow" && sweapon == "explosive_bolt_mp" ) )
+        return;
+
+    add = rgg_setting( "cgg_reaphealth", 50 );
+    if ( add <= 0 )
+        return;
+    if ( !isdefined( self.pers[ "rgg_souls" ] ) )
+        self.pers[ "rgg_souls" ] = 0;
+    self.pers[ "rgg_souls" ] += add;
+    full = self.health >= self.maxhealth;
+    self.maxhealth += add;
+    self.health += add;
+    if ( full )
+        self rgg_restartregen();
+    self iprintlnbold( "^3Soul Reaping: ^7+" + add + " max health! (now " + self.maxhealth + ")" );
+}
+
+// Soul Reaping health comes back on every spawn until the match ends.
+rgg_givesouls()
+{
+    if ( self rgg_iszombie() || !isdefined( self.pers[ "rgg_souls" ] ) || self.pers[ "rgg_souls" ] <= 0 )
+        return;
+    self.maxhealth += self.pers[ "rgg_souls" ];
+    self.health = self.maxhealth;
+    self rgg_restartregen();
+}
+
+// The game remembers your full health when healing starts up, so start it again.
+rgg_restartregen()
+{
+    self notify( "end_healthregen" );
+    self thread maps\mp\gametypes\_healthoverlay::playerhealthregen();
+}
+
 rgg_onplayerkilled( einflictor, attacker, idamage, smeansofdeath, sweapon, vdir, shitloc, psoffsettime, deathanimduration )
 {
     // Dying ends your kill streak.
@@ -1329,6 +1486,10 @@ rgg_onplayerkilled( einflictor, attacker, idamage, smeansofdeath, sweapon, vdir,
             attacker rgg_leroyreward();
         return;
     }
+
+    // Soul Reaping: every kill with the gun gives max health for the rest of the match.
+    if ( isdefined( attacker ) && isplayer( attacker ) && attacker != self )
+        attacker rgg_reapsoul( sweapon, smeansofdeath );
 
     // Kill streak callouts.
     if ( isdefined( attacker ) && isplayer( attacker ) && attacker != self )
@@ -1411,77 +1572,58 @@ rgg_waitcallout()
 // =====================================================================
 //  ROULETTE WHEEL
 // =====================================================================
-rgg_rouletteloop()
+// The wheel picks every random event: rgg_eventloop() chooses the winner, this
+// shows the wheel spinning through the event names and landing on it.
+rgg_eventnames()
 {
-    level endon( "game_ended" );
-
-    if ( !level.rgg_roulette )
-        return;
-
-    wait 1;
-    while ( isdefined( level.inprematchperiod ) && level.inprematchperiod )
-        wait 0.5;
-
-    level.rgg_wheel = [];
-    level.rgg_wheel[ 0 ] = "^1JUGGERNAUT";
-    level.rgg_wheel[ 1 ] = "^3MARKED";
-    level.rgg_wheel[ 2 ] = "^5MULLIGAN";
-    level.rgg_wheel[ 3 ] = "^1BOOM";
-    level.rgg_wheel[ 4 ] = "^2STICKS AND STONES";
-
-    for ( ;; )
-    {
-        wait level.rgg_rouletteinterval;
-        rgg_spinwheel();
-    }
+    return strtok( "^5Leave A Gift|^2Staminup|^2Headshot223|^2Supply Drops|^5Clankers!!!|^1Watch The Skies|^2Rocket Rifle|^5One Shot|^2Lightning Rounds|^2Unlimited Lethals|^1Damn Its Got Some Kick!|^1Humiliated|^1Zombie Horde|^1Hellhounds|^5Elasticity|^5Leroy|^1Face Huggers|^3Legendary Jackpot|^1Ice Rink|^5Juggernaut|^1Marked|^2Mulligan|^1BOOM|^1Sticks and Stones", "|" );
 }
 
-rgg_spinwheel()
+rgg_spinwheel( result )
 {
     level endon( "game_ended" );
 
+    names = rgg_eventnames();
+    if ( result < 0 || result >= names.size )
+        return;
     rgg_toplock();
 
-    header = createserverfontstring( "objective", 1.6 );
-    header setpoint( "CENTER", "TOP", 0, 70 );
-    header settext( "^7ROULETTE WHEEL" );
-    header.hidewheninmenu = 1;
+    // Names are pictures in the Lobster font (mod.ff), or plain text without them.
+    if ( level.rgg_fontart )
+    {
+        header = rgg_toppic( 70 );
+        header setshader( "cgg_wheel_title", 200, 25 );
+        slot = rgg_toppic( 100 );
+    }
+    else
+    {
+        header = createserverfontstring( "objective", 1.6 );
+        header setpoint( "CENTER", "TOP", 0, 70 );
+        header settext( "^7ROULETTE WHEEL" );
+        header.hidewheninmenu = 1;
+        slot = createserverfontstring( "objective", 2.4 );
+        slot setpoint( "CENTER", "TOP", 0, 100 );
+        slot.hidewheninmenu = 1;
+    }
 
-    slot = createserverfontstring( "objective", 2.4 );
-    slot setpoint( "CENTER", "TOP", 0, 100 );
-    slot.hidewheninmenu = 1;
+    // events to spin past, in a random order
+    order = [];
+    for ( i = 0; i < names.size; i++ )
+        if ( i != result && i != 16 && rgg_eventallowed( i ) )
+            order[ order.size ] = i;
+    order = rgg_shuffle( order );
 
     // Spin: fast at first, then slowing down.
-    // the wheel never lands on one of its last 3 results
-    options = [];
-    for ( i = 0; i < level.rgg_wheel.size; i++ )
-    {
-        if ( isdefined( level.rgg_pastspins ) && rgg_inarray( level.rgg_pastspins, i ) )
-            continue;
-        tickets = 10;
-        if ( i == 0 )       // Juggernaut is rarer
-            tickets = rgg_setting( "cgg_juggernautweight", 3 );
-        if ( i == 3 )       // so is BOOM
-            tickets = rgg_setting( "cgg_boomweight", 3 );
-        for ( t = 0; t < tickets; t++ )
-            options[ options.size ] = i;
-    }
-    result = options[ randomint( options.size ) ];
-    level.rgg_pastspins = rgg_remember( level.rgg_pastspins, result );
-    steps = 18 + randomint( 5 );
-    start = result - steps;
-    while ( start < 0 )
-        start += level.rgg_wheel.size;
-
     delay = 0.05;
-    for ( i = 0; i <= steps; i++ )
+    for ( i = 0; i < 18 && order.size > 0; i++ )
     {
-        slot settext( level.rgg_wheel[ ( start + i ) % level.rgg_wheel.size ] );
+        rgg_wheelshow( slot, order[ i % order.size ], names );
         wait delay;
         delay = delay * 1.15;
     }
 
     // Flash the result.
+    rgg_wheelshow( slot, result, names );
     for ( i = 0; i < 4; i++ )
     {
         slot.alpha = 0;
@@ -1490,12 +1632,37 @@ rgg_spinwheel()
         wait 0.2;
     }
 
-    rgg_applywheel( result );
-
-    wait 2;
-    header destroyelem();
-    slot destroyelem();
+    if ( level.rgg_fontart )
+    {
+        header destroy();
+        slot destroy();
+    }
+    else
+    {
+        header destroyelem();
+        slot destroyelem();
+    }
     level.rgg_topbusy = undefined;
+}
+
+// One name on the wheel, as a picture or as text.
+rgg_wheelshow( slot, index, names )
+{
+    if ( level.rgg_fontart )
+        slot setshader( "cgg_wheel_" + index, 304, 38 );
+    else
+        slot settext( names[ index ] );
+}
+
+// An empty picture spot at the top middle of everyone's screen.
+rgg_toppic( y )
+{
+    pic = newhudelem();
+    pic.horzalign = "center"; pic.vertalign = "top";
+    pic.alignx = "center"; pic.aligny = "middle";
+    pic.x = 0; pic.y = y;
+    pic.alpha = 1; pic.archived = 0; pic.hidewheninmenu = 1;
+    return pic;
 }
 
 // Adds value to a "last 3" list and returns the new list.
@@ -1586,8 +1753,10 @@ rgg_makejuggernaut()
     self.health = self.maxhealth;
     self iprintlnbold( "^1You are the JUGGERNAUT! (until you die)" );
     level thread rgg_nameplate( self, "JUGGERNAUT" );
+    self.rgg_isjug = 1;
 
     self waittill( "death" );
+    self.rgg_isjug = 0;
     self.maxhealth = 100;
 }
 
@@ -1714,6 +1883,42 @@ rgg_leroyface( dir )
     self setplayerangles( ( 0, angles[ 1 ], 0 ) );
 }
 
+// Bottom left, under the event timers: tells you if you are the JUGGERNAUT.
+rgg_jugsign()
+{
+    self endon( "disconnect" );
+    level endon( "game_ended" );
+    self waittill( "spawned_player" );
+    sign = newclienthudelem( self );
+    sign.horzalign = "left"; sign.vertalign = "bottom";
+    sign.alignx = "left"; sign.aligny = "bottom";
+    sign.x = 12; sign.y = -112;
+    sign.font = "objective"; sign.fontscale = 1.3;
+    sign.alpha = 1; sign.archived = 0; sign.hidewheninmenu = 1;
+    shown = -1;
+    for ( ;; )
+    {
+        has = 0;
+        if ( isalive( self ) && isdefined( self.rgg_isjug ) && self.rgg_isjug )
+            has = 1;
+        if ( has != shown )
+        {
+            shown = has;
+            if ( has )
+            {
+                sign.color = ( 1, 0.25, 0.2 );
+                sign settext( "JUGGERNAUT: YES" );
+            }
+            else
+            {
+                sign.color = ( 0.7, 0.7, 0.7 );
+                sign settext( "JUGGERNAUT: NO" );
+            }
+        }
+        wait 0.25;
+    }
+}
+
 // Weapon switching is off while the next gun comes out. If the game never says
 // the gun changed, switch it back on anyway.
 rgg_cyclesafety()
@@ -1734,7 +1939,7 @@ rgg_fastmagwatch()
     {
         wait 0.05;
         weapon = self getcurrentweapon();
-        if ( !isalive( self ) || !self rgg_hasgunmod( "fastmag" ) )
+        if ( !isalive( self ) || !( self rgg_hasgunmod( "fastmag" ) || ( self rgg_hasgunmod( "optimized" ) && getsubstr( weapon, 0, 12 ) == "m32_wager_mp" ) ) )
         {
             lastclip = -1;
             wait 0.2;
@@ -1759,6 +1964,11 @@ rgg_fastmagwatch()
         lastclip = clip;
         laststock = stock;
     }
+}
+
+rgg_islegendary( mod )
+{
+    return mod == "homing" || mod == "rockets" || mod == "tribarrel" || mod == "reaping";
 }
 
 // ---- MARKED ----
@@ -1901,8 +2111,8 @@ rgg_sticksammo()
     level notify( "rgg_sticksammo" );
     level endon( "rgg_sticksammo" );
     level endon( "game_ended" );
-    level thread rgg_eventtimer( "Sticks and Stones", 20 );
-    level thread rgg_eventbanner( "^2STICKS AND STONES", "^7No reserve ammo for 20 seconds!" );
+    level thread rgg_eventtimer( "^2Sticks and Stones", 20 );
+    level thread rgg_eventbanner( "^1STICKS AND STONES", "^7No reserve ammo for 20 seconds!" );
     level.rgg_sticks = 1;
     for ( i = 0; i < level.players.size; i++ )
     {
@@ -2082,10 +2292,19 @@ rgg_playerdamage( einflictor, eattacker, idamage, idflags, smeansofdeath, sweapo
             return;
 
         // Knockback II: the body goes flying if this hit kills.
-        if ( eattacker rgg_hasgunmod( "knockback" ) )
+        if ( eattacker rgg_hasgunmod( "knockback" ) || eattacker rgg_hasgunmod( "booming" ) )
         {
             self.rgg_knocktime = gettime();
             rgg_ragdollhook();
+        }
+
+        // Un Penetrating Rounds: a headshot only does as much as a chest shot.
+        if ( isdefined( shitloc ) && ( shitloc == "head" || shitloc == "helmet" ) && isdefined( sweapon ) && eattacker rgg_hasgunmod( "unpenetrating" ) )
+        {
+            parts = strtok( sweapon, "+" );
+            idamage = int( idamage * 100 / rgg_headbonus( parts[ 0 ] ) + 0.5 );
+            if ( idamage < 1 )
+                idamage = 1;
         }
 
         // One Shot event: any bullet kills.
@@ -2105,8 +2324,24 @@ rgg_playerdamage( einflictor, eattacker, idamage, idflags, smeansofdeath, sweapo
             }
         }
 
+        // Rusted Barrel: 10% less damage at range
+        if ( eattacker rgg_hasgunmod( "rusted" ) && distance( eattacker.origin, self.origin ) > 600 )
+        {
+            idamage = int( idamage * 0.9 + 0.5 );
+            if ( idamage < 1 )
+                idamage = 1;
+        }
+
+        // Clean Barrel: 10% more damage at any range
+        if ( eattacker rgg_hasgunmod( "clean" ) )
+            idamage = int( idamage * 1.1 + 0.5 );
+
         // Blood Bullets: 35% more damage (the shooter pays in rgg_bloodwatch)
-        if ( eattacker rgg_hasgunmod( "blood" ) )
+        // Dracula's Blessing: the same, for free, plus Vampire's healing below
+        dracula = eattacker rgg_hasgunmod( "dracula" );
+        if ( dracula )
+            eattacker thread rgg_draculastamina();
+        if ( dracula || eattacker rgg_hasgunmod( "blood" ) )
             idamage = int( idamage * 1.35 );
 
         // Full Rubber Jacket mod: the shooter's gun does 25% less damage.
@@ -2119,7 +2354,7 @@ rgg_playerdamage( einflictor, eattacker, idamage, idflags, smeansofdeath, sweapo
 
         // Vampire mod: heal the shooter by all the damage dealt (at least 15),
         // and allow overheal up to 150% of max health.
-        if ( eattacker rgg_hasgunmod( "vampire" ) )
+        if ( dracula || eattacker rgg_hasgunmod( "vampire" ) )
         {
             heal = idamage;
             if ( heal > self.health )
@@ -2158,15 +2393,17 @@ rgg_eventloop()
     while ( isdefined( level.inprematchperiod ) && level.inprematchperiod )
         wait 0.5;
 
-    // each event comes 10% sooner than the last, down to a minimum gap
+    // each event comes 5% sooner (cgg_eventspeedup) than the last, down to a minimum gap
     gap = level.rgg_eventinterval;
     for ( ;; )
     {
         wait gap;
         // never one of the last 3 events (or one that can't run right now)
         options = [];
-        for ( i = 0; i < 16; i++ )
+        for ( i = 0; i < 24; i++ )      // 19-23 = Juggernaut, Marked, Mulligan, BOOM, Sticks and Stones
         {
+            if ( i == 16 || i == 17 )
+                continue;       // not part of the normal roll
             if ( isdefined( level.rgg_pastevents ) && rgg_inarray( level.rgg_pastevents, i ) )
                 continue;
             if ( ( i == 4 || i == 12 || i == 15 ) && rgg_zombieroom() <= 0 )
@@ -2182,16 +2419,29 @@ rgg_eventloop()
                 continue;
             if ( i == 13 && isdefined( level.rgg_houndsalive ) && level.rgg_houndsalive > 0 )
                 continue;
-            options[ options.size ] = i;
+            if ( i == 23 && isdefined( level.rgg_sticks ) && level.rgg_sticks )
+                continue;
+            tickets = 10;
+            if ( i == 19 )       // Juggernaut is rarer
+                tickets = rgg_setting( "cgg_juggernautweight", 1 );
+            if ( i == 22 )       // so is BOOM
+                tickets = rgg_setting( "cgg_boomweight", 3 );
+            for ( t = 0; t < tickets; t++ )
+                options[ options.size ] = i;
         }
         if ( options.size == 0 && ( getdvar( "cgg_testevent" ) == "" || getdvarint( "cgg_testevent" ) < 0 ) )
             continue;       // everything is running or switched off: wait for the next turn
         which = 0;
         if ( options.size > 0 )
             which = options[ randomint( options.size ) ];
+        // Legendary Jackpot (17): very rare, once a match (cgg_jackpotchance, percent)
+        if ( !isdefined( level.rgg_jackpotdone ) && rgg_eventallowed( 17 ) && randomint( 100 ) < rgg_setting( "cgg_jackpotchance", 1 ) )
+            which = 17;
         if ( getdvar( "cgg_testevent" ) != "" && getdvarint( "cgg_testevent" ) >= 0 )
             which = getdvarint( "cgg_testevent" );    // testing: always this event
         level.rgg_pastevents = rgg_remember( level.rgg_pastevents, which );
+        if ( level.rgg_roulette )
+            rgg_spinwheel( which );
         level thread rgg_runevent( which );
         gap = gap * ( 1.0 - level.rgg_eventspeedup / 100.0 );
         if ( gap < level.rgg_eventmin )
@@ -2209,6 +2459,13 @@ rgg_toplock()
 
 rgg_eventbanner( name, desc )
 {
+    // The roulette wheel already showed the name: only say what the event does.
+    // The big title is just for when the wheel is switched off (cgg_roulette 0).
+    if ( level.rgg_roulette )
+    {
+        rgg_msgall( desc );
+        return;
+    }
     rgg_toplock();
     header = createserverfontstring( "objective", 1.6 );
     header setpoint( "CENTER", "TOP", 0, 55 );
@@ -2230,8 +2487,8 @@ rgg_eventbanner( name, desc )
 rgg_runevent( which )
 {
     // on-screen timer for the event (above your score)
-    names = strtok( "Leave A Gift|Staminup|Headshot223|Supply Drops|Clankers!!!|Watch The Skies|Rocket Rifle|One Shot|Lightning Rounds|Unlimited Lethals|Damn Its Got Some Kick!|Humiliated|Zombie Horde|Hellhounds|Elasticity|Leroy", "|" );
-    times = strtok( "90 120 20 30 60 120 10 10 30 30 30 30 0 0 30 60", " " );
+    names = rgg_eventnames();
+    times = strtok( "90 120 20 30 60 120 10 10 30 30 30 30 0 0 30 120 0 0 30 0 0 0 0 0", " " );
     // Zombie Horde only happens once a match
     // ...and needs room on the server for at least one zombie, otherwise roll something else
     if ( which == 12 && ( isdefined( level.rgg_hordedone ) || rgg_zombieroom() <= 0 ) )
@@ -2255,9 +2512,21 @@ rgg_runevent( which )
 
     level endon( "game_ended" );
 
+    if ( which >= 19 )
+    {
+        rgg_applywheel( which - 19 );
+        return;
+    }
+
+    if ( which == 17 )
+    {
+        level thread rgg_legendjackpot();
+        return;
+    }
+
     if ( which == 0 )
     {
-        level thread rgg_eventbanner( "^1LEAVE A GIFT", "^7For 90 seconds, everyone who dies drops a live grenade!" );
+        level thread rgg_eventbanner( "^5LEAVE A GIFT", "^7For 90 seconds, everyone who dies drops a live grenade!" );
         level.rgg_event_gift = 1;
         wait 90;
         level.rgg_event_gift = 0;
@@ -2278,7 +2547,7 @@ rgg_runevent( which )
     }
     else if ( which == 2 )
     {
-        level thread rgg_eventbanner( "^3HEADSHOT223", "^7Headshots only for 20 seconds! (knives and explosives still work)" );
+        level thread rgg_eventbanner( "^2HEADSHOT223", "^7Headshots only for 20 seconds! (knives and explosives still work)" );
         level.rgg_event_headshots = 1;
         wait 20;
         level.rgg_event_headshots = 0;
@@ -2286,7 +2555,7 @@ rgg_runevent( which )
     }
     else if ( which == 3 )
     {
-        level thread rgg_eventbanner( "^5SUPPLY DROPS", "^710 care packages are raining down over the next 30 seconds!" );
+        level thread rgg_eventbanner( "^2SUPPLY DROPS", "^710 care packages are raining down over the next 30 seconds!" );
         for ( i = 0; i < 10; i++ )
         {
             level thread rgg_dropcrate();
@@ -2299,7 +2568,7 @@ rgg_runevent( which )
     }
     else if ( which == 6 )
     {
-        level thread rgg_eventbanner( "^1ROCKET RIFLE", "^7For 10 seconds, every shot also fires a rocket!" );
+        level thread rgg_eventbanner( "^2ROCKET RIFLE", "^7For 10 seconds, every shot also fires a rocket!" );
         level.rgg_event_rockets = 1;
         wait 10;
         level.rgg_event_rockets = 0;
@@ -2307,7 +2576,7 @@ rgg_runevent( which )
     }
     else if ( which == 7 )
     {
-        level thread rgg_eventbanner( "^1ONE SHOT", "^7For 10 seconds, every bullet kills in one hit!" );
+        level thread rgg_eventbanner( "^5ONE SHOT", "^7For 10 seconds, every bullet kills in one hit!" );
         level.rgg_event_oneshot = 1;
         wait 10;
         level.rgg_event_oneshot = 0;
@@ -2315,7 +2584,7 @@ rgg_runevent( which )
     }
     else if ( which == 9 )
     {
-        level thread rgg_eventbanner( "^1UNLIMITED LETHALS", "^7For 30 seconds, every lethal you throw is replaced with a new random one!" );
+        level thread rgg_eventbanner( "^2UNLIMITED LETHALS", "^7For 30 seconds, every lethal you throw is replaced with a new random one!" );
         level.rgg_event_lethals = 1;
         level thread rgg_lethalkeeper();
         for ( i = 0; i < level.players.size; i++ )
@@ -2342,7 +2611,7 @@ rgg_runevent( which )
     }
     else if ( which == 10 )
     {
-        level thread rgg_eventbanner( "^3DAMN ITS GOT SOME KICK!", "^7Recoil is 10x stronger for 30 seconds!" );
+        level thread rgg_eventbanner( "^1DAMN ITS GOT SOME KICK!", "^7Recoil is 10x stronger for 30 seconds!" );
         level.rgg_event_kick = 1;
         wait 30;
         level.rgg_event_kick = 0;
@@ -2356,6 +2625,8 @@ rgg_runevent( which )
         level.rgg_event_humiliated = 0;
         rgg_msgall( "^7Humiliated is over." );
     }
+    else if ( which == 18 )
+        level thread rgg_icerink();
     else if ( which == 15 )
         level thread rgg_leroyevent();
     else if ( which == 14 )
@@ -2375,7 +2646,7 @@ rgg_runevent( which )
         rgg_zombiehorde();
     else if ( which == 8 )
     {
-        level thread rgg_eventbanner( "^5LIGHTNING ROUNDS", "^7For 30 seconds, every hit zaps players nearby!" );
+        level thread rgg_eventbanner( "^2LIGHTNING ROUNDS", "^7For 30 seconds, every hit zaps players nearby!" );
         level.rgg_event_lightning = 1;
         wait 30;
         level.rgg_event_lightning = 0;
@@ -2462,11 +2733,11 @@ rgg_rollgunmod( tier )
     // Roll once; every success adds another different mod and rolls again,
     // so mods can stack (good and evil mixed). Stored as "explosive heavy".
     mod = "";
-    all = rgg_shuffle( strtok( "explosive vampire choke stabilizer grippy uranium halfmag loud heavy rubber slippery knockback cleanse mystery uncomfortable blood", " " ) );
+    all = rgg_shuffle( strtok( "explosive vampire choke stabilizer grippy uranium clean halfmag loud heavy rubber slippery rusted unpenetrating knockback cleanse mystery uncomfortable blood", " " ) );
     // fewer repeats: mods you had on the previous gun are dropped 75% of the time
     prev = [];
     if ( tier > 0 && isdefined( mods[ tier - 1 ] ) )
-        prev = strtok( mods[ tier - 1 ], " " );
+        prev = rgg_modlist( mods[ tier - 1 ] );
     pool = [];
     for ( i = 0; i < all.size; i++ )
         if ( self rgg_modfits( all[ i ], tier ) && ( !rgg_inarray( prev, all[ i ] ) || randomint( 100 ) < 25 ) )
@@ -2508,8 +2779,245 @@ rgg_rollgunmod( tier )
     }
     if ( issubstr( " " + mod + " ", " cleanse " ) )
         mod = self rgg_cleanse( mod );
+    mod = self rgg_combinemods( mod, tier );
+    // a re-rolled gun (Mulligan, New Attachments) keeps its legendary mods
+    if ( isdefined( mods[ tier ] ) )
+    {
+        old = strtok( mods[ tier ], " " );
+        for ( i = 0; i < old.size; i++ )
+        {
+            if ( !rgg_islegendary( old[ i ] ) )
+                continue;
+            if ( mod != "" )
+                mod += " ";
+            mod += old[ i ];
+        }
+    }
     mods[ tier ] = mod;
     self.pers[ "rgg_buildmods" ] = mods;
+}
+
+// Modifier combining: when a gun has both mods of a pair, they turn into one new
+// mod. Combined mods are never rolled, sold or dropped: this is the only way.
+//   Slippery + Heavy       = Unwieldy
+//   Vampire + Blood Bullets = Dracula's Blessing
+//   Loudener + Knockback II = Booming
+//   Grippy + Fast Mag       = Optimized (the attachment or the War Machine mod)
+// Host setting: seta cgg_allow_combine 0 keeps them separate.
+rgg_comborecipes()
+{
+    return strtok( "slippery heavy unwieldy|vampire blood dracula|loud knockback booming|grippy fastmag optimized", "|" );
+}
+
+rgg_combinemods( modstring, tier )
+{
+    if ( !rgg_setting( "cgg_allow_combine", 1 ) )
+        return modstring;
+    recipes = rgg_comborecipes();
+    for ( r = 0; r < recipes.size; r++ )
+    {
+        part = strtok( recipes[ r ], " " );
+        list = strtok( modstring, " " );
+        if ( !rgg_inarray( list, part[ 0 ] ) )
+            continue;
+        hassecond = rgg_inarray( list, part[ 1 ] );
+        // Fast Mag is usually an attachment, not a mod
+        if ( !hassecond && part[ 1 ] == "fastmag" && isdefined( self.rgg_builds ) && isdefined( self.rgg_builds[ tier ] ) )
+            hassecond = rgg_inarray( strtok( self.rgg_builds[ tier ], "+" ), "dualclip" );
+        if ( !hassecond )
+            continue;
+        out = "";
+        for ( i = 0; i < list.size; i++ )
+            if ( list[ i ] != part[ 0 ] && list[ i ] != part[ 1 ] )
+                out += list[ i ] + " ";
+        modstring = out + part[ 2 ];
+        if ( !rgg_inarray( list, "mystery" ) )
+        {
+            self iprintln( rgg_gunmodname( part[ 0 ] ) + " ^7+ " + rgg_gunmodname( part[ 1 ] ) + " ^7= " + rgg_gunmodname( part[ 2 ] ) + "^7!" );
+            if ( isdefined( self.gunprogress ) && self.gunprogress == tier )
+                self rgg_showmods( strtok( part[ 2 ], " " ), 0 );
+        }
+    }
+    return modstring;
+}
+
+// The mods a gun counts as having: a combined mod also counts as both of its
+// parts, so neither can be added to it again.
+rgg_modlist( modstring )
+{
+    list = strtok( modstring, " " );
+    recipes = rgg_comborecipes();
+    for ( r = 0; r < recipes.size; r++ )
+    {
+        part = strtok( recipes[ r ], " " );
+        if ( !rgg_inarray( list, part[ 2 ] ) )
+            continue;
+        list[ list.size ] = part[ 0 ];
+        list[ list.size ] = part[ 1 ];
+    }
+    return list;
+}
+
+// Dracula's Blessing: hurting someone gives unlimited stamina for 5 seconds.
+rgg_draculastamina()
+{
+    self notify( "rgg_draculastamina" );
+    self endon( "rgg_draculastamina" );
+    self endon( "disconnect" );
+    self setperk( "specialty_unlimitedsprint" );
+    self.rgg_dracstamina = 1;
+    self rgg_waitalive( 5 );
+    self.rgg_dracstamina = 0;
+    if ( isalive( self ) && !( isdefined( level.rgg_event_stamina ) && level.rgg_event_stamina )
+        && !( isdefined( self.rgg_cratestamina ) && self.rgg_cratestamina ) && !self rgg_haslung() )
+        self unsetperk( "specialty_unlimitedsprint" );
+}
+
+// Optimized: while the gun is in your hands, reloading, aiming, swapping, shooting
+// and recovering from a sprint are all faster.
+rgg_optimizedwatch()
+{
+    self endon( "disconnect" );
+    list = strtok( "specialty_fastreload specialty_fastads specialty_fastweaponswitch specialty_sprintrecovery specialty_rof", " " );
+    given = [];     // only the ones we handed out (not the player's own perks)
+    for ( ;; )
+    {
+        wait 0.2;
+        if ( !isalive( self ) )
+        {
+            given = [];     // perks are wiped on death
+            continue;
+        }
+        if ( self rgg_hasgunmod( "optimized" ) )
+        {
+            for ( i = 0; i < list.size; i++ )
+            {
+                if ( self hasperk( list[ i ] ) )
+                    continue;
+                self setperk( list[ i ] );
+                if ( !rgg_inarray( given, list[ i ] ) )
+                    given[ given.size ] = list[ i ];
+            }
+        }
+        else if ( given.size > 0 )
+        {
+            for ( i = 0; i < given.size; i++ )
+                if ( !self rgg_ownsspecialty( given[ i ] ) )
+                    self unsetperk( given[ i ] );
+            given = [];
+        }
+    }
+}
+
+// Bots and loot: when a bot has nobody to fight, it walks to a nearby care package
+// or the Pack-a-Punch and uses it. Spotting an enemy always comes first. Only one
+// bot goes for each care package, so they don't all crowd around it.
+rgg_botloot()
+{
+    self endon( "disconnect" );
+    self.rgg_lootgoal = 0;
+    self.rgg_lootnext = 0;
+    self.rgg_botpapnext = 0;
+    for ( ;; )
+    {
+        wait 0.5;
+        if ( !isalive( self ) || !self rgg_botfree() )
+        {
+            self rgg_botdroploot();
+            continue;
+        }
+        if ( self.rgg_lootgoal )
+        {
+            // opened or gone, or it can't get there: look for something else later
+            if ( !isdefined( self.rgg_loot ) || gettime() > self.rgg_lootuntil )
+            {
+                self rgg_botdroploot();
+                self.rgg_lootnext = gettime() + randomintrange( 5000, 12000 );
+            }
+            continue;
+        }
+        if ( gettime() < self.rgg_lootnext )
+            continue;
+        loot = self rgg_botfindloot();
+        if ( !isdefined( loot ) )
+            continue;
+        self.rgg_loot = loot;
+        self.rgg_lootgoal = 1;
+        self.rgg_lootuntil = gettime() + 20000;
+        self addgoal( loot.origin, 24, 2, "rgg_loot" );     // 1 = wandering, 3-4 = more important things
+    }
+}
+
+rgg_botdroploot()
+{
+    if ( isdefined( self.rgg_lootgoal ) && self.rgg_lootgoal )
+        self cancelgoal( "rgg_loot" );
+    self.rgg_lootgoal = 0;
+    self.rgg_loot = undefined;
+}
+
+// A normal bot with no enemy in mind?
+rgg_botfree()
+{
+    if ( self rgg_iszombie() || !isdefined( self.bot ) )
+        return 0;
+    return !( isdefined( self.bot.threat ) && isdefined( self.bot.threat.entity ) );
+}
+
+rgg_botfindloot()
+{
+    best = undefined;
+    bestd = 1500 * 1500;
+    if ( isdefined( level.rgg_crates ) )
+    {
+        for ( i = 0; i < level.rgg_crates.size; i++ )
+        {
+            crate = level.rgg_crates[ i ];
+            if ( !isdefined( crate ) || !isdefined( crate.rgg_landed ) || rgg_lootclaimed( crate ) )
+                continue;
+            d = distancesquared( self.origin, crate.origin );
+            if ( d < bestd )
+            {
+                best = crate;
+                bestd = d;
+            }
+        }
+    }
+    if ( isdefined( level.rgg_papent ) && gettime() > self.rgg_botpapnext && !rgg_lootclaimed( level.rgg_papent ) )
+        if ( distancesquared( self.origin, level.rgg_papent.origin ) < bestd )
+            best = level.rgg_papent;
+    return best;
+}
+
+rgg_lootclaimed( loot )
+{
+    for ( i = 0; i < level.players.size; i++ )
+        if ( isdefined( level.players[ i ].rgg_loot ) && level.players[ i ].rgg_loot == loot )
+            return 1;
+    return 0;
+}
+
+// Is this player holding Use? Bots "hold" it when they came for this loot.
+rgg_wantsuse( loot )
+{
+    if ( !self istestclient() )
+        return self usebuttonpressed();
+    return isdefined( self.rgg_loot ) && self.rgg_loot == loot && self rgg_botfree();
+}
+
+// Does one of the player's own perks include this?
+rgg_ownsspecialty( spec )
+{
+    entries = [];
+    if ( isdefined( self.rgg_perks ) )
+        for ( i = 0; i < self.rgg_perks.size; i++ )
+            entries[ entries.size ] = self.rgg_perks[ i ];
+    if ( isdefined( self.rgg_bonusperk ) )
+        entries[ entries.size ] = self.rgg_bonusperk;
+    for ( i = 0; i < entries.size; i++ )
+        if ( issubstr( entries[ i ], spec ) )
+            return 1;
+    return 0;
 }
 
 // Cleanse: removes itself and 2 other random custom mods.
@@ -2517,12 +3025,19 @@ rgg_cleanse( modstring )
 {
     list = strtok( modstring, " " );
     rest = [];
+    out = "";       // legendary mods start here: nothing can remove them
     for ( i = 0; i < list.size; i++ )
-        if ( list[ i ] != "cleanse" )
+    {
+        if ( rgg_islegendary( list[ i ] ) )
+        {
+            if ( out != "" )
+                out += " ";
+            out += list[ i ];
+        }
+        else if ( list[ i ] != "cleanse" )
             rest[ rest.size ] = list[ i ];
+    }
     rest = rgg_shuffle( rest );
-
-    out = "";
     for ( i = 2; i < rest.size; i++ )
     {
         if ( out != "" )
@@ -2542,11 +3057,113 @@ rgg_cleanse( modstring )
     return out;
 }
 
+// Names drawn as pictures (mod.ff): legendary mods in the Chentenario font, and
+// combinations in Magic School, evil mods in Ghost Of The Wild West,
+// good mods in Meistersinger, and scrambled runes in the Thors Hammer font for names hidden by Mystery.
+rgg_showmods( mods, hidden )
+{
+    if ( !level.rgg_fontart || self istestclient() )
+        return;
+    pics = [];
+    evil = strtok( "halfmag loud heavy slippery rubber rusted uncomfortable marked unpenetrating", " " );
+    good = strtok( "explosive vampire choke clean stabilizer grippy uranium burst spread double fastmag", " " );
+    start = randomint( 5 );
+    for ( i = 0; i < mods.size && pics.size < 8; i++ )
+    {
+        if ( mods[ i ] == "mystery" )
+            continue;
+        if ( hidden )
+            pics[ pics.size ] = "cgg_scramble_" + ( ( start + pics.size ) % 5 + 1 );
+        else if ( rgg_islegendary( mods[ i ] ) )
+            pics[ pics.size ] = "cgg_legend_" + mods[ i ];
+        else if ( rgg_iscombo( mods[ i ] ) )
+            pics[ pics.size ] = "cgg_combo_" + mods[ i ];
+        else if ( rgg_inarray( evil, mods[ i ] ) )
+            pics[ pics.size ] = "cgg_evil_" + mods[ i ];
+        else if ( rgg_inarray( good, mods[ i ] ) )
+            pics[ pics.size ] = "cgg_good_" + mods[ i ];
+    }
+    if ( pics.size > 0 )
+        self thread rgg_showpics( pics );
+}
+
+// 1 the first time you hold this gun with these mods, then 0 until the mods change.
+rgg_firstlook()
+{
+    if ( !isdefined( self.gunprogress ) || !isdefined( self.pers[ "rgg_buildmods" ] ) || !isdefined( self.pers[ "rgg_buildmods" ][ self.gunprogress ] ) )
+        return 0;
+    now = self.pers[ "rgg_buildmods" ][ self.gunprogress ];
+    seen = self.pers[ "rgg_seenmods" ];
+    if ( !isdefined( seen ) )
+        seen = [];
+    if ( isdefined( seen[ self.gunprogress ] ) && seen[ self.gunprogress ] == now )
+        return 0;
+    seen[ self.gunprogress ] = now;
+    self.pers[ "rgg_seenmods" ] = seen;
+    return 1;
+}
+
+// Shows newly added mods. A new mod may have just turned into a combination,
+// so only what is really on the gun now is shown.
+rgg_shownew( got, now, hidden )
+{
+    show = got;
+    if ( !hidden )
+    {
+        show = [];
+        for ( i = 0; i < now.size; i++ )
+            if ( rgg_inarray( got, now[ i ] ) || rgg_iscombo( now[ i ] ) )
+                show[ show.size ] = now[ i ];
+    }
+    self rgg_firstlook();      // counts as seen
+    self rgg_showmods( show, hidden );
+}
+
+rgg_iscombo( mod )
+{
+    return mod == "unwieldy" || mod == "dracula" || mod == "booming" || mod == "optimized";
+}
+
+rgg_showpics( pics )
+{
+    self endon( "disconnect" );
+    self notify( "rgg_newpics" );
+    self endon( "rgg_newpics" );
+    if ( isdefined( self.rgg_pics ) )
+        for ( i = 0; i < self.rgg_pics.size; i++ )
+            if ( isdefined( self.rgg_pics[ i ] ) )
+                self.rgg_pics[ i ] destroy();
+    self.rgg_pics = [];
+    // small list on the left edge, between the minimap and the messages
+    for ( i = 0; i < pics.size; i++ )
+    {
+        pic = newclienthudelem( self );
+        pic.horzalign = "left"; pic.vertalign = "middle";
+        pic.alignx = "left"; pic.aligny = "middle";
+        pic.x = 12; pic.y = -60 + i * 16;
+        pic.alpha = 1; pic.archived = 0; pic.hidewheninmenu = 1;
+        pic setshader( pics[ i ], 120, 15 );
+        self.rgg_pics[ i ] = pic;
+    }
+    wait 3.5;
+    for ( i = 0; i < self.rgg_pics.size; i++ )
+    {
+        self.rgg_pics[ i ] fadeovertime( 0.5 );
+        self.rgg_pics[ i ].alpha = 0;
+    }
+    wait 0.5;
+    for ( i = 0; i < self.rgg_pics.size; i++ )
+        self.rgg_pics[ i ] destroy();
+    self.rgg_pics = undefined;
+}
+
 // Mystery: every other mod on the gun is shown as gibberish.
 rgg_modlabel( mod, hidden )
 {
     if ( !hidden || mod == "mystery" )
         return rgg_gunmodname( mod );
+    if ( level.rgg_fontart )
+        return "^7???";     // the scrambled name is shown as a picture
     letters = "#@$?!=+XZQVKJ";
     out = "";
     for ( i = 0; i < 9; i++ )
@@ -2604,6 +3221,9 @@ rgg_isguntiergun( weapon )
     for ( i = 0; i < level.gunprogression.size; i++ )
     {
         other = strtok( level.gunprogression[ i ].names[ 0 ], "+" );
+        if ( other[ 0 ] == parts[ 0 ] )
+            return 1;
+        other = strtok( self rgg_tiergun( i ), "+" );
         if ( other[ 0 ] == parts[ 0 ] )
             return 1;
     }
@@ -2669,18 +3289,39 @@ rgg_onfinalgun( p )
     return isdefined( p.gunprogress ) && isdefined( level.rgg_eviltier ) && p.gunprogress == level.rgg_eviltier;
 }
 
+// How hard a gun hits the head compared to the chest, in percent (from the weapon
+// files). 100 = headshots do nothing extra on that gun.
+rgg_headbonus( base )
+{
+    if ( rgg_inarray( strtok( "fiveseven_mp fnp45_mp beretta93r_mp kard_mp", " " ), base ) )
+        return 140;
+    if ( rgg_inarray( strtok( "m1911_mp python_mp gyrojet_mp ksg_mp svu_mp barrett_mp", " " ), base ) )
+        return 150;
+    if ( rgg_inarray( strtok( "mp7_mp pdw57_mp vector_mp insas_mp qcw05_mp peacekeeper_mp hk416_mp", " " ), base ) )
+        return 110;
+    if ( rgg_inarray( strtok( "tar21_mp sig556_mp sa58_mp scar_mp saritch_mp an94_mp mk48_mp hamr_mp lsat_mp", " " ), base ) )
+        return 120;
+    if ( rgg_inarray( strtok( "dsr50_mp as50_mp ballista_mp", " " ), base ) )
+        return 133;
+    if ( base == "carcano_mp" )
+        return 192;
+    return 100;
+}
+
 // Some mods only make sense on some guns.
 rgg_modfits( mod, tier )
 {
     if ( !rgg_modallowed( mod ) )
         return 0;
-    if ( mod != "semiauto" && mod != "uncomfortable" )
+    if ( mod != "semiauto" && mod != "uncomfortable" && mod != "unpenetrating" )
         return 1;
-    weapon = level.gunprogression[ tier ].names[ 0 ];
+    weapon = self rgg_tiergun( tier );
     if ( isdefined( self.rgg_builds ) && isdefined( self.rgg_builds[ tier ] ) )
         weapon = self.rgg_builds[ tier ];
     parts = strtok( weapon, "+" );
     base = parts[ 0 ];
+    if ( mod == "unpenetrating" )   // only guns that hit harder on headshots
+        return rgg_headbonus( base ) > 100;
     if ( mod == "uncomfortable" )   // snipers only
         return rgg_inarray( strtok( "dsr50_mp ballista_mp as50_mp svu_mp barrett_mp carcano_mp", " " ), base );
     // Un-Select Fire: full auto guns only (burst guns count with Select Fire)
@@ -2736,7 +3377,7 @@ rgg_specialmods( tier )
 {
     if ( !rgg_modallowed( "burst" ) )
         return [];
-    base = strtok( level.gunprogression[ tier ].names[ 0 ], "+" )[ 0 ];
+    base = strtok( self rgg_tiergun( tier ), "+" )[ 0 ];
     if ( base == "knife_ballistic_mp" || base == "raygun_mp" )
         return strtok( "burst spread", " " );
     if ( base == "smaw_mp" || base == "usrpg_mp" )
@@ -2878,14 +3519,15 @@ rgg_currentgunmod()
     tier = self.gunprogress;
     if ( !isdefined( self.rgg_builds[ tier ] ) )
         return "";
+    // no mods on this gun (the usual case): skip the slower name check below
+    mods = self.pers[ "rgg_buildmods" ];
+    if ( !isdefined( mods ) || !isdefined( mods[ tier ] ) || mods[ tier ] == "" )
+        return "";
     // same gun as this level's build? (compare the base gun, so a different
     // attachment order or name format can't hide the mods)
     held = strtok( self getcurrentweapon(), "+" );
     want = strtok( self.rgg_builds[ tier ], "+" );
     if ( held.size == 0 || want.size == 0 || held[ 0 ] != want[ 0 ] )
-        return "";
-    mods = self.pers[ "rgg_buildmods" ];
-    if ( !isdefined( mods ) || !isdefined( mods[ tier ] ) )
         return "";
     return mods[ tier ];
 }
@@ -2902,38 +3544,40 @@ rgg_hasgunmod( name )
 rgg_gunmodname( mod )
 {
     if ( mod == "knockback" )
-        return "Knockback II";
+        return "^5Knockback II";
     if ( mod == "cleanse" )
-        return "Cleanse";
+        return "^5Cleanse";
     if ( mod == "mystery" )
-        return "Mystery";
+        return "^5Mystery";
     // legendary: Pack-a-Punch only
     if ( mod == "homing" )
         return "^3Homing Rounds";
     if ( mod == "rockets" )
         return "^3Rocket Shots";
+    if ( mod == "reaping" )
+        return "^3Soul Reaping";
     if ( mod == "tribarrel" )
         return "^3Tri Barrel";
     if ( mod == "burst" )
-        return "Burstfire";
+        return "^2Burstfire";
     if ( mod == "spread" )
-        return "Spreadshot";
+        return "^2Spreadshot";
     if ( mod == "fastmag" )
-        return "Fast Mag";
+        return "^2Fast Mag";
     if ( mod == "double" )
-        return "Double Trouble";
+        return "^2Double Trouble";
     if ( mod == "explosive" )
-        return "Explosive Rounds";
+        return "^2Explosive Rounds";
     if ( mod == "uranium" )
-        return "Uranium Tipped";
+        return "^2Uranium Tipped";
     if ( mod == "vampire" )
-        return "Vampire";
+        return "^2Vampire";
     if ( mod == "choke" )
-        return "Barrel Choke";
+        return "^2Barrel Choke";
     if ( mod == "stabilizer" )
-        return "Stabilizer";
+        return "^2Stabilizer";
     if ( mod == "grippy" )
-        return "Grippy";
+        return "^2Grippy";
     // evil mods are shown in red
     if ( mod == "slippery" )
         return "^1Slippery";
@@ -2944,7 +3588,7 @@ rgg_gunmodname( mod )
     if ( mod == "uncomfortable" )
         return "^1Uncomfortable";
     if ( mod == "blood" )
-        return "Blood Bullets";
+        return "^5Blood Bullets";
     if ( mod == "halfmag" )
         return "^1Un-extended Mag";
     if ( mod == "loud" )
@@ -2953,6 +3597,21 @@ rgg_gunmodname( mod )
         return "^1Heavy";
     if ( mod == "rubber" )
         return "^1Full Rubber Jacket";
+    if ( mod == "unpenetrating" )
+        return "^1Un Penetrating Rounds";
+    if ( mod == "rusted" )
+        return "^1Rusted Barrel";
+    if ( mod == "unwieldy" )
+        return "^6Unwieldy";
+    if ( mod == "clean" )
+        return "^2Clean Barrel";
+    // combined mods
+    if ( mod == "dracula" )
+        return "^6Dracula's Blessing";
+    if ( mod == "booming" )
+        return "^6Booming";
+    if ( mod == "optimized" )
+        return "^6Optimized";
     return mod;
 }
 
@@ -2982,7 +3641,9 @@ rgg_firewatch()
 
         // Grippy: give back 25% of the kick a moment after each shot
         if ( issubstr( mods, " grippy " ) )
-            self thread rgg_grippykick( self getplayerangles() );
+            self thread rgg_grippykick( self getplayerangles(), 0.25 );
+        else if ( issubstr( mods, " optimized " ) )
+            self thread rgg_grippykick( self getplayerangles(), 0.4 );
 
         // Loudener: an extra loud sniper crack everyone nearby hears, and extra kick
         if ( issubstr( mods, " loud " ) )
@@ -2990,6 +3651,17 @@ rgg_firewatch()
             self playsound( "wpn_ballista_fire_npc" );
             ang = self getplayerangles();
             self setplayerangles( ang + ( 0 - ( 1.2 + randomfloat( 1.5 ) ), randomfloatrange( -1.0, 1.0 ), 0 ) );
+        }
+
+        // Booming: the Loudener's crack with no extra kick, and a sound wave you can see
+        if ( issubstr( mods, " booming " ) )
+        {
+            self playsound( "wpn_ballista_fire_npc" );
+            if ( !isdefined( self.rgg_nextwave ) || gettime() >= self.rgg_nextwave )
+            {
+                self.rgg_nextwave = gettime() + 400;    // fast guns: not on every bullet
+                playfx( level.rgg_fx_soundwave, self.origin + ( 0, 0, 20 ) );
+            }
         }
 
         if ( issubstr( mods, " homing " ) || issubstr( mods, " rockets " ) || issubstr( mods, " tribarrel " ) )
@@ -3027,9 +3699,9 @@ rgg_lightningzap( attacker )
 {
     level.rgg_zapping = 1;
     center = self.origin;
-    // electric blast on the target, like Tranzit's electric trap
-    playfx( level.rgg_fx_zapblast, center + ( 0, 0, 30 ) );
-    playfxontag( level.rgg_fx_zapbody, self, "j_spinelower" );
+    // one electric effect per player, and not again for a while: automatic
+    // guns were stacking up enough effects to crash the game
+    self rgg_zapfx();
     for ( i = 0; i < level.players.size; i++ )
     {
         p = level.players[ i ];
@@ -3037,13 +3709,19 @@ rgg_lightningzap( attacker )
             continue;
         if ( distance( p.origin, center ) > 250 )
             continue;
+        p rgg_zapfx();      // before the damage, while he's still there
         p dodamage( 35, center, attacker );
-        p shellshock( "flashbang", 0.5 );
-        playfxontag( level.rgg_fx_zapsmall, p, "j_spinelower" );          // the arc reaches them
-        playfx( level.rgg_fx_zapspark, ( center + p.origin ) / 2 + ( 0, 0, 40 ) );
     }
-    earthquake( 0.25, 0.5, center, 250 );
     level.rgg_zapping = undefined;
+}
+
+rgg_zapfx()
+{
+    if ( isdefined( self.rgg_zapfxnext ) && gettime() < self.rgg_zapfxnext )
+        return;
+    self.rgg_zapfxnext = gettime() + 1500;
+    playfxontag( level.rgg_fx_zapbody, self, "j_spinelower" );
+    self shellshock( "flashbang", 0.5 );
 }
 
 // =====================================================================
@@ -3080,6 +3758,8 @@ rgg_spawnwatch()
             self thread rgg_zombiesetup();
         if ( isalive( self ) )
             self rgg_ensurebuild();
+        if ( isalive( self ) )
+            self rgg_givesouls();
         if ( isalive( self ) && !self rgg_iszombie() && isdefined( level.rgg_event_lethals ) && level.rgg_event_lethals )
             self rgg_giverandomlethal();
     }
@@ -3114,7 +3794,7 @@ rgg_ensurebuild()
             self takeweapon( weapons[ i ] );
     }
 
-    newweapon = self rgg_giveprogressionweapon( tier, level.gunprogression[ tier ].names[ 0 ] );
+    newweapon = self rgg_giveprogressionweapon( tier, self rgg_tiergun( tier ) );
     self giveweapon( "knife_mp" );
     self switchtoweapon( newweapon );
     self rgg_applyperks();
@@ -3274,14 +3954,14 @@ rgg_leroyevent()
 {
     level endon( "game_ended" );
     level.rgg_leroyactive = 1;
-    level thread rgg_eventbanner( "^1LEROY IS LOOSE", "^7Don't let him touch you! Kill him for a bonus perk!" );
+    level thread rgg_eventbanner( "^5LEROY IS LOOSE", "^7Don't let him touch you! Kill him for a bonus perk!" );
     rgg_botsetup();
     level.rgg_leroypending = 1;
     maps\mp\bots\_bot::spawn_bot( "autoassign" );
     for ( t = 0; t < 200 && level.rgg_leroypending; t++ )
         wait 0.1;
     level.rgg_leroypending = 0;
-    wait 60;
+    wait 120;
     for ( i = level.players.size - 1; i >= 0; i-- )
     {
         p = level.players[ i ];
@@ -3597,12 +4277,15 @@ rgg_carcanobuilds( tier )
 // Evil mods that need constant checking:
 //   Un-extended Mag - the clip only holds half as much (extra rounds go back to reserve)
 //   Heavy           - you move slower while holding the gun
+//   Unwieldy        - Heavy + Slippery in one, and the gun slips once after a reload
 rgg_evilmodwatch()
 {
     self endon( "disconnect" );
     slowed = 0;
     steady = 0;
     lastweapon = "";
+    reloading = 0;
+    startclip = 0;
     for ( ;; )
     {
         wait 0.1;
@@ -3612,16 +4295,19 @@ rgg_evilmodwatch()
             self.rgg_heavy = 0;
             steady = 0;
             lastweapon = "";
+            reloading = 0;
             continue;
         }
         mods = self rgg_currentgunmod();
         if ( mods == "" && !slowed && !steady )
         {
             lastweapon = self getcurrentweapon();
+            reloading = 0;
             continue;      // nothing to do (most of the time)
         }
         mods = " " + mods + " ";
-        heavy = issubstr( mods, " heavy " );
+        unwieldy = issubstr( mods, " unwieldy " );
+        heavy = unwieldy || issubstr( mods, " heavy " );
 
         // Stabilizer: steadier aim (Deadshot perk) while holding the gun
         stab = issubstr( mods, " stabilizer " );
@@ -3641,11 +4327,33 @@ rgg_evilmodwatch()
         if ( weapon != lastweapon && weapon != "none" )
         {
             lastweapon = weapon;
-            if ( issubstr( mods, " slippery " ) )
+            reloading = 0;
+            if ( unwieldy || issubstr( mods, " slippery " ) )
             {
                 self disableweapons();
                 wait 0.2;
                 self enableweapons();
+            }
+        }
+
+        // Unwieldy: a finished reload takes longer - the gun slips and has to be raised again
+        if ( unwieldy )
+        {
+            if ( self isreloading() )
+            {
+                if ( !reloading )
+                    startclip = self getweaponammoclip( weapon );
+                reloading = 1;
+            }
+            else if ( reloading )
+            {
+                reloading = 0;
+                if ( self getweaponammoclip( weapon ) > startclip )
+                {
+                    self disableweapons();
+                    wait 0.2;
+                    self enableweapons();
+                }
             }
         }
 
@@ -3684,9 +4392,9 @@ rgg_givegoodmod()
     have = "";
     if ( isdefined( mods[ tier ] ) )
         have = mods[ tier ];
-    havelist = strtok( have, " " );
+    havelist = rgg_modlist( have );
 
-    good = strtok( "explosive vampire choke stabilizer grippy uranium", " " );
+    good = strtok( "explosive vampire choke stabilizer grippy uranium clean", " " );
     options = [];
     for ( i = 0; i < good.size; i++ )
         if ( !rgg_inarray( havelist, good[ i ] ) && rgg_modallowed( good[ i ] ) )
@@ -3701,14 +4409,15 @@ rgg_givegoodmod()
     pick = options[ randomint( options.size ) ];
     if ( have != "" )
         have += " ";
-    mods[ tier ] = have + pick;
+    mods[ tier ] = self rgg_combinemods( have + pick, tier );
     self.pers[ "rgg_buildmods" ] = mods;
     self iprintlnbold( "^2Care package: GOOD MODIFIER - " + rgg_modlabel( pick, rgg_inarray( havelist, "mystery" ) ) + "!" );
+    self rgg_shownew( strtok( pick, " " ), strtok( mods[ tier ], " " ), rgg_inarray( havelist, "mystery" ) );
     return 1;
 }
 
-// Grippy: after the gun kicks, pull the view back down by 25% of the kick.
-rgg_grippykick( before )
+// Grippy: after the gun kicks, pull the view back down by 25% of the kick (Optimized: 40%).
+rgg_grippykick( before, amount )
 {
     self endon( "disconnect" );
     wait 0.1;
@@ -3716,7 +4425,7 @@ rgg_grippykick( before )
     dp = angleclamp180( after[ 0 ] - before[ 0 ] );
     if ( dp >= 0 || dp < -6 )
         return;   // only an upward kick: never touch turning, so aiming stays free
-    self setplayerangles( after - ( dp * 0.25, 0, 0 ) );
+    self setplayerangles( after - ( dp * amount, 0, 0 ) );
 }
 
 // Spawn points closest to the middle of the map (the nearest 40%, at least 3),
@@ -3865,7 +4574,9 @@ rgg_paploop()
             wait 5;
             continue;
         }
+        level.rgg_papent = pap;
         pap waittill( "rgg_papused" );
+        level.rgg_papent = undefined;
         rgg_papleave( pap );
         wait 30;
     }
@@ -3952,9 +4663,10 @@ rgg_papuse()
                 p.rgg_papprompt = gettime();
                 p iprintln( "Press ^3[{+activate}]^7 to Pack-a-Punch your gun" );
             }
-            if ( !p usebuttonpressed() || ( isdefined( p.rgg_papnext ) && gettime() < p.rgg_papnext ) )
+            if ( !p rgg_wantsuse( self ) || ( isdefined( p.rgg_papnext ) && gettime() < p.rgg_papnext ) )
                 continue;
             p.rgg_papnext = gettime() + 1000;
+            p.rgg_botpapnext = gettime() + 60000;     // bots: leave it to others for a minute
             if ( p rgg_papgivemod() )
             {
                 self notify( "rgg_papused" );
@@ -3962,6 +4674,52 @@ rgg_papuse()
             }
         }
     }
+}
+
+// Legendary Jackpot: everyone's current gun gets one random legendary mod.
+rgg_legendjackpot()
+{
+    level.rgg_jackpotdone = 1;
+    level thread rgg_eventbanner( "^3LEGENDARY JACKPOT", "^7Everyone's current gun gets a legendary mod!" );
+    for ( i = 0; i < level.players.size; i++ )
+        level.players[ i ] rgg_givelegendary();
+}
+
+// Plays when you get a legendary mod. Only you hear it.
+rgg_legendsound()
+{
+    if ( level.rgg_fontart )       // the sound is in mod.all.sabl (not in the Classic version)
+        self playlocalsound( "cgg_legendary" );
+}
+
+rgg_givelegendary()
+{
+    if ( !isdefined( self.gunprogress ) || self rgg_iszombie() )
+        return;
+    tier = self.gunprogress;
+    mods = self.pers[ "rgg_buildmods" ];
+    if ( !isdefined( mods ) )
+        mods = [];
+    have = "";
+    if ( isdefined( mods[ tier ] ) )
+        have = mods[ tier ];
+    havelist = rgg_modlist( have );
+    legend = [];
+    list = strtok( "homing rockets tribarrel reaping", " " );
+    for ( i = 0; i < list.size; i++ )
+        if ( !rgg_inarray( havelist, list[ i ] ) && rgg_modallowed( list[ i ] ) )
+            legend[ legend.size ] = list[ i ];
+    if ( legend.size == 0 )
+        return;
+    pick = legend[ randomint( legend.size ) ];
+    if ( have != "" )
+        have += " ";
+    mods[ tier ] = have + pick;
+    self.pers[ "rgg_buildmods" ] = mods;
+    self iprintlnbold( "^3Legendary: " + rgg_modlabel( pick, 0 ) );
+    self rgg_legendsound();
+    self rgg_firstlook();      // counts as seen
+    self rgg_showmods( strtok( pick, " " ), 0 );
 }
 
 // Adds a random modifier the gun doesn't have: 75% good, 25% evil.
@@ -3991,12 +4749,21 @@ rgg_papgivemod()
     {
         if ( i > 0 )
             text += " ^7+ ";
-        if ( rgg_inarray( strtok( "halfmag loud heavy rubber slippery", " " ), got[ i ] ) )
+        if ( rgg_inarray( strtok( "halfmag loud heavy rubber slippery uncomfortable rusted unpenetrating", " " ), got[ i ] ) )
             text += "^1" + rgg_modlabel( got[ i ], hidden );
         else
             text += "^2" + rgg_modlabel( got[ i ], hidden );
     }
     self iprintlnbold( "^5Pack-a-Punch: " + text );
+    self rgg_shownew( got, now, hidden );
+    for ( i = 0; i < got.size; i++ )
+    {
+        if ( rgg_islegendary( got[ i ] ) )
+        {
+            self rgg_legendsound();
+            break;
+        }
+    }
     return 1;
 }
 
@@ -4010,15 +4777,15 @@ rgg_paprollone()
     have = "";
     if ( isdefined( mods[ tier ] ) )
         have = mods[ tier ];
-    havelist = strtok( have, " " );
+    havelist = rgg_modlist( have );
 
     good = [];
-    list = strtok( "explosive vampire choke stabilizer grippy uranium knockback cleanse mystery blood", " " );
+    list = strtok( "explosive vampire choke stabilizer grippy uranium clean knockback cleanse mystery blood", " " );
     for ( i = 0; i < list.size; i++ )
         if ( !rgg_inarray( havelist, list[ i ] ) && rgg_modallowed( list[ i ] ) )
             good[ good.size ] = list[ i ];
     evil = [];
-    list = strtok( "halfmag loud heavy rubber slippery uncomfortable", " " );
+    list = strtok( "halfmag loud heavy rubber slippery uncomfortable rusted unpenetrating", " " );
     for ( i = 0; i < list.size; i++ )
         if ( !rgg_inarray( havelist, list[ i ] ) && self rgg_modfits( list[ i ], tier ) )
             evil[ evil.size ] = list[ i ];
@@ -4041,7 +4808,7 @@ rgg_paprollone()
 
     // Legendary mods: rarest of all and only from here (cgg_legendchance, default 1%).
     legend = [];
-    list = strtok( "homing rockets tribarrel", " " );
+    list = strtok( "homing rockets tribarrel reaping", " " );
     for ( i = 0; i < list.size; i++ )
         if ( !rgg_inarray( havelist, list[ i ] ) && rgg_modallowed( list[ i ] ) )
             legend[ legend.size ] = list[ i ];
@@ -4053,6 +4820,7 @@ rgg_paprollone()
     mods[ tier ] = have + pick;
     if ( pick == "cleanse" )
         mods[ tier ] = self rgg_cleanse( mods[ tier ] );
+    mods[ tier ] = self rgg_combinemods( mods[ tier ], tier );
     self.pers[ "rgg_buildmods" ] = mods;
     return pick;
 }
@@ -4387,7 +5155,7 @@ rgg_eventtimer( name, secs )
     while ( isdefined( level.rgg_timerslots[ slot ] ) && level.rgg_timerslots[ slot ] )
         slot++;
     level.rgg_timerslots[ slot ] = 1;
-    y = -112 - slot * 18;
+    y = -130 - slot * 18;   // the Juggernaut sign sits underneath
 
     label = newhudelem();
     label.horzalign = "left"; label.vertalign = "bottom";
@@ -4454,6 +5222,32 @@ rgg_hellhounds()
         playfx( level.rgg_fx_zapblast, spot.origin );
         wait 0.4;
     }
+}
+
+// Ice Rink: for 30 seconds the floor is slippery. It lowers the game's own
+// friction setting, so the sliding is done by the normal movement physics.
+rgg_icerink()
+{
+    level thread rgg_eventbanner( "^1ICE RINK", "^7The floor is frozen for 30 seconds! Watch your step!" );
+    rgg_setfriction( 0.8 );     // normal is 5.5, lower = more slippery
+    level thread rgg_icethaw();
+}
+
+// Puts the floor back after 30 seconds, or straight away if the match ends.
+rgg_icethaw()
+{
+    for ( i = 0; i < 300 && !( isdefined( level.gameended ) && level.gameended ); i++ )
+        wait 0.1;
+    rgg_setfriction( 5.5 );
+    if ( !isdefined( level.gameended ) || !level.gameended )
+        rgg_msgall( "^7Ice Rink is over. The floor has thawed." );
+}
+
+rgg_setfriction( value )
+{
+    setdvar( "friction", value );
+    for ( i = 0; i < level.players.size; i++ )
+        level.players[ i ] setclientdvar( "friction", value );
 }
 
 rgg_israygun( weapon )
@@ -4558,7 +5352,7 @@ rgg_speedwatch()
         if ( isdefined( self.rgg_heavy ) && self.rgg_heavy )
             want = 0.75;
         if ( isalive( self ) && self rgg_haslung() &&
-            ( ( isdefined( level.rgg_event_stamina ) && level.rgg_event_stamina ) || ( isdefined( self.rgg_cratestamina ) && self.rgg_cratestamina ) ) )
+            ( ( isdefined( level.rgg_event_stamina ) && level.rgg_event_stamina ) || ( isdefined( self.rgg_cratestamina ) && self.rgg_cratestamina ) || ( isdefined( self.rgg_dracstamina ) && self.rgg_dracstamina ) ) )
             want = want * 1.2;
         if ( want != last )
         {
@@ -4630,7 +5424,7 @@ rgg_clankers()
         count = 4;
     if ( count <= 0 )
         return;
-    level thread rgg_eventbanner( "^1CLANKERS!!!", "^7Bots have joined the match for 1 minute!" );
+    level thread rgg_eventbanner( "^5CLANKERS!!!", "^7Bots have joined the match for 1 minute!" );
     rgg_botsetup();
     level.rgg_clankpending = count;
     for ( i = 0; i < count; i++ )
@@ -4659,7 +5453,7 @@ rgg_clankers()
 rgg_cratestreak()
 {
     self endon( "disconnect" );
-    pick = randomint( 5 );
+    pick = randomint( 4 );
     if ( self istestclient() )
     {
         if ( !self rgg_usestreak( pick ) )
@@ -4674,7 +5468,7 @@ rgg_cratestreak()
 
 rgg_streakname( pick )
 {
-    names = strtok( "UAV|COUNTER-UAV|ORBITAL VSAT|EMP SYSTEMS|SWARM", "|" );
+    names = strtok( "UAV|COUNTER-UAV|ORBITAL VSAT|EMP SYSTEMS", "|" );
     return names[ pick ];
 }
 
@@ -4722,10 +5516,8 @@ rgg_usestreak( pick )
         ok = self maps\mp\killstreaks\_radar::usekillstreakcounteruav( "counteruav_mp" );
     else if ( pick == 2 )
         ok = self maps\mp\killstreaks\_radar::usekillstreaksatellite( "radardirection_mp" );
-    else if ( pick == 3 )
-        ok = self maps\mp\killstreaks\_emp::emp_use( 0 );
     else
-        ok = self maps\mp\killstreaks\_missile_swarm::swarm_killstreak( "missile_swarm_mp" );
+        ok = self maps\mp\killstreaks\_emp::emp_use( 0 );
     return isdefined( ok ) && ok;
 }
 

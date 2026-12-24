@@ -1,6 +1,6 @@
 {
   "name": "Chaos Gun Game",
-  "description": "Gun Game with random guns (custom guns included: Carcano, Ray Gun, Olympia, M1911, Barrett, Python), random 3+ attachment builds, stacking gun mods, Pack-a-Punch, care packages, a roulette wheel and random events.",
+  "description": "Gun Game with random guns (custom guns included: Carcano, Ray Gun, Olympia, M1911, Barrett, Python, Gyrojet), random 3+ attachment builds, stacking gun mods, Pack-a-Punch, care packages, a roulette wheel and random events.",
   "author": "AKkingStudio",
-  "version": "1.3.2"
+  "version": "1.4"
 }

@@ -1,0 +1,29 @@
+Credits
+
+- Made by AKkingStudio
+- Built for Plutonium T6 (https://plutonium.pw/)
+- Thanks to OpenAssetTools (https://github.com/Laupetin/OpenAssetTools) and the plutoniummod t6-scripts dump (https://github.com/plutoniummod/t6-scripts) for documenting how BO2's Gun Game works
+
+3D model credits
+
+These models are used in this mod and are licensed under Creative Commons Attribution 4.0 (CC BY 4.0) (http://creativecommons.org/licenses/by/4.0/):
+
+- Model 1891/1938 Carcano Rifle (https://skfb.ly/ptzMu) by Arquebus
+- Bullet 7.35×51mm carcano (https://skfb.ly/oxFNS) by CN08
+- Earl 07 (https://sketchfab.com/3d-models/earl-07-797ca9a782f648a7adbe6c77ce434000) by RCoryCollins (https://sketchfab.com/RCoryCollins) (Leroy)
+- Gyrojet Extras (https://sketchfab.com/3d-models/gyrojet-extras-e2927b53318c4bee8df29681ed28521b) by Vasily (https://sketchfab.com/3D-Models-Geek) (Gyrojet pistol)
+
+These models were resized, re-rigged and animated for use in Black Ops II. The GPL-3.0 license above covers this mod's code; the 3D models stay under their own CC BY 4.0 licenses.
+
+Audio credits
+
+- Leroy's yell uses the audio from Leeroy Jenkins - Sound Effect HD (https://www.youtube.com/watch?v=yOMj7WttkOA).
+- The Gyrojet's shot was made with the help of Shoot 1 HZA 01-08-2021 (https://freesound.org/people/hz37/sounds/581773/) by hz37 (https://freesound.org/people/hz37/) on Freesound (CC0).
+- The legendary mod sound is Fantasy Achievement Unlock - Magical Stinger (https://freesound.org/people/TommasoMotteran/sounds/859080/) by TommasoMotteran (https://freesound.org/people/TommasoMotteran/) on Freesound (CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)), trimmed and made louder.
+- Thanks to the YouTube video COD Zombies Ray Gun Sounds (https://www.youtube.com/watch?v=T7r0OtXcnTs) for helping get the right audio for the Ray Gun.
+
+Font credits
+
+The names in the game and on the website are pictures made with these fonts. The font files are not included.
+
+- Legendary mod names use "Chentenario" by Mauricio Deer Olague. Combination names use "Magic School" by Michael Hagemann (FontMesa (https://www.fontspace.com/magic-school-font-f3161)). Good mod names use "Meistersinger" by Renn Crump (FontSpace (https://www.fontspace.com/meistersinger-font-f9405)). Evil mod names use "Ghost Of The Wild West" by Jason Nolan (1001 Free Fonts (https://www.fontspace.com/ghost-of-the-wild-west-font-f19936)). The roulette wheel uses Lobster (https://github.com/impallari/The-Lobster-Font) by Pablo Impallari (SIL Open Font License (https://openfontlicense.org)). Mystery's scrambled names use "Thors Hammer" by BoltCutterDesign (Copyright © 2008 BCD/MFA, GPL-3.0 (https://www.gnu.org/licenses/gpl-3.0.html)).

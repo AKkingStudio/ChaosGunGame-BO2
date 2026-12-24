@@ -28,7 +28,7 @@ try {
     if ((Test-Path "$mod\mod.ff") -and (Test-Path $stamp) -and ((Get-Content $stamp -Raw).Trim() -eq $new)) {
         Write-Host "You're up to date!" -ForegroundColor Green
     } else {
-        Write-Host "Downloading $($asset.name) (about 25 MB)..."
+        Write-Host "Downloading $($asset.name) (about 30 MB)..."
         if (Test-Path $tmp) { Remove-Item $tmp -Recurse -Force }
         New-Item $tmp -ItemType Directory | Out-Null
         Invoke-WebRequest $asset.browser_download_url -OutFile "$tmp\mod.zip" -UseBasicParsing

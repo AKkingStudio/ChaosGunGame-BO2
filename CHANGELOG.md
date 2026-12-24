@@ -1,5 +1,75 @@
 # Changelog
 
+## 1.4 - Gyrojet, combinations and the new roulette wheel
+
+Compared with 1.3.2. Two downloads: **ChaosGunGame-v1.4.zip** (full, with the custom guns) and **ChaosGunGame-v1.4-Classic.zip** (normal guns only). Host and friends should all download again: in the full version, everyone's `mod.ff` and `mod.all.sabl` have to match.
+
+### Highlights
+- New gun: the **Gyrojet**
+- **Four new gun mods**, including the legendary **Soul Reaping**
+- **Combinations:** some pairs of mods turn into a new one
+- The **roulette wheel** now picks every event, with slot machine sounds
+- New event: **Ice Rink**
+- A **[settings builder](https://akkingstudio.github.io/ChaosGunGame-BO2/#builder)** on the website
+
+### New gun
+- **Gyrojet:** a pistol that shoots tiny rockets. No recoil, terrible aim, and two hits kill from any distance.
+
+### New gun mods
+| Mod | Type | What it does |
+|---|---|---|
+| **Clean Barrel** | Good | 10% more damage |
+| **Rusted Barrel** | Evil | 10% less damage at range |
+| **Un Penetrating Rounds** | Evil | Headshots only do as much as a chest shot |
+| **Soul Reaping** | Legendary | Every kill with the gun gives +50 max health until the match ends (`cgg_reaphealth`) |
+
+### Combinations
+Get both mods on one gun and they become one. Turn it off with `cgg_allow_combine 0`.
+
+| Combination | Made from | What it does |
+|---|---|---|
+| **Unwieldy** | Slippery + Heavy | You move slower, and the gun is slower to pull out and reload |
+| **Dracula's Blessing** | Vampire + Blood Bullets | 35% more damage that heals you, shooting costs no health, and hits let you sprint freely for 5 seconds |
+| **Booming** | Loudener + Knockback II | A huge crack and a sound wave on every shot, and bodies go flying |
+| **Optimized** | Grippy + Fast Mag | Faster reloading, aiming, swapping and shooting, and 40% less recoil |
+
+### Events and the roulette wheel
+- The wheel and the random events are now the same thing: the wheel picks what happens.
+- **Ice Rink:** the floor turns slippery for 30 seconds.
+- Event names are green (good), red (bad), blue (neutral) or gold (legendary), and the wheel plays a different sound for each kind of result.
+- The big "RANDOM EVENT" text is gone.
+- The first spin is at 3 minutes, and spins speed up more slowly (5% each time).
+- **Leroy** has a new look and stays for up to 2 minutes.
+- **Juggernaut** is rarer.
+
+### Looks and sound
+- Mod names pop up in their own fonts on the left side of the screen, once per gun.
+- Mod names have colors: green good, red evil, blue neutral, gold legendary, pink combinations.
+- New sounds: legendary mods, the wheel, a headshots only voice line, and louder announcer lines.
+
+### Bots
+- When they have nobody to fight, bots open care packages and use the Pack-a-Punch.
+
+### New settings
+| Setting | Default | What it does |
+|---|---|---|
+| `cgg_allow_combine` | 1 | Mods can combine |
+| `cgg_allow_voicelines` | 1 | Custom voice lines |
+| `cgg_allow_wheelsound` | 1 | Wheel sounds |
+| `cgg_reaphealth` | 50 | Max health for each Soul Reaping kill |
+| `cgg_jackpotchance` | 1 | Chance of the Legendary Jackpot |
+| `cgg_ownguns` | 0 | Everyone gets their own list of guns |
+| `cgg_sameladder` | 0 | Everyone gets the same guns, attachments and mods |
+
+Changed defaults: `cgg_eventinterval` 90 to 180, `cgg_eventspeedup` 10 to 5, `cgg_juggernautweight` 3 to 1. `cgg_rouletteinterval` is gone, because the wheel now uses the event timer.
+
+### Fixes and balance
+- Fixed the reload being skipped on the M1911 and Ray Gun with Fast Mag.
+- Fixed players sometimes holding extra guns.
+- Fixed a clicking noise after some custom sounds.
+- **C4** can no longer be given as a random lethal.
+- The **Swarm** scorestreak was removed from care packages.
+
 ## 1.3.2 - War Machine Fast Mag and fixes
 
 - **War Machine:** new gun mod, **Fast Mag**. The first grenade you load fills the whole drum.

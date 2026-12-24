@@ -1,6 +1,6 @@
 # Chaos Gun Game
 
-A **Black Ops II** multiplayer mod for **[Plutonium](https://plutonium.pw/)** that turns Gun Game into chaos: random guns, random attachment builds for every player, random perks, care packages, a roulette wheel and escalating random events.
+A **Black Ops II** multiplayer mod for **[Plutonium](https://plutonium.pw/)** that turns Gun Game into chaos: random guns, random attachment builds for every player, random perks, care packages and a roulette wheel that picks random events faster and faster.
 
 > Only changes **Gun Game**. Every other mode plays normally, even with the mod loaded.
 
@@ -8,7 +8,7 @@ A **Black Ops II** multiplayer mod for **[Plutonium](https://plutonium.pw/)** th
 
 ---
 
-> **New in 1.3:** Leroy, legendary gun mods, six more gun mods, the Turtle perk, host switches, and Zombie Horde and Hellhound upgrades. See the **[full change list](CHANGELOG.md)**.
+> **New in 1.4:** the Gyrojet, four new gun mods, mod combinations, one roulette wheel for every event, Ice Rink, new fonts and sounds, and a [settings builder](https://akkingstudio.github.io/ChaosGunGame-BO2/#builder). See the **[full change list](CHANGELOG.md)**.
 
 ---
 
@@ -19,7 +19,7 @@ Windows: download [Play-Chaos-Gun-Game.bat](Play-Chaos-Gun-Game.bat), close the 
 ## Features
 
 ### Custom guns (full version)
-Carcano M91/38, Ray Gun, Olympia, M1911, Barrett M82A1 and Python join the random gun pool, with their own animations, sounds and special attachments (**Double Trigger** on the Olympia, **Fan Fire** on the Python). Want stock weapons only? Use **Chaos Gun Game (Classic)**.
+Carcano M91/38, Ray Gun, Olympia, M1911, Barrett M82A1, Python and Gyrojet join the random gun pool, with their own animations, sounds and special attachments (**Double Trigger** on the Olympia, **Fan Fire** on the Python). Want stock weapons only? Use **Chaos Gun Game (Classic)**.
 
 ### Pack-a-Punch
 Drops onto the map at the start of the match (shown on the minimap and on screen). Press **Use** to give your gun up to 2 random custom mods it doesn't have (each 75% good, 25% evil). It then flies away and lands somewhere new 30 seconds later.
@@ -38,12 +38,48 @@ Prints your perks, attachments and every custom mod on your gun as on-screen mes
 - The mod tries to give **every player a different build** on the same gun.
 - Your build stays the same if you die, and changes only when you move to the next gun.
 - **Gun mods:** a 75% chance of a custom mod, and a second 75% roll for another (at most 2 per gun; Pack-a-Punch and care packages can add more). Mods you had on your last gun are less likely to come up again.
-  - Good: **Explosive Rounds** (a small explosion where bullets land), **Vampire** (hits heal you), **Barrel Choke** (more range), **Stabilizer** (less sway), **Grippy** (less recoil), **Uranium Tipped** (every hit poisons for 1 damage a second for 10 seconds, stacking)
-  - Neutral: **Knockback II** (bodies fly on a kill), **Cleanse** (removes itself and 2 other mods), **Mystery** (hides mod names), **Blood Bullets** (35% more damage, each shot costs 1 health)
-  - Evil (red): **Un-extended Mag**, **Loudener**, **Heavy**, **Full Rubber Jacket**, **Slippery**, **Uncomfortable** (snipers shake while aiming), **Marked** (final gun only)
-  - Legendary (Pack-a-Punch only, 1% chance): **Homing Rounds**, **Rocket Shots**, **Tri Barrel**
-  - Gun-only: **Burstfire** (Ballistic Knife, 3 knives in a row), **Spreadshot** (Ballistic Knife, 3 knives fanned out). The Ray Gun can roll both too, **Double Trouble** (SMAW and RPG, a second rocket), **Fast Mag** (War Machine, one grenade loads the whole drum)
-  - Explosive Rounds, Uranium Tipped, Full Rubber Jacket and Loudener are rarer than the rest
+  - Some pairs of mods **combine** into a new one (turn it off with `cgg_allow_combine 0`)
+  - The final gun always has every evil mod that fits it
+
+| Mod | Type | What it does | Chance on a new gun | Setting |
+|---|---|---|---|---|
+| **Explosive Rounds** | Good | A small blast where bullets land | 3.9% | `cgg_mod_explosive 4` |
+| **Vampire** | Good | Hits heal you, up to 150% health | 8.5% | `cgg_mod_vampire 10` |
+| **Barrel Choke** | Good | Up to 35% more damage at long range | 9.1% | `cgg_mod_choke 10` |
+| **Clean Barrel** | Good | 10% more damage | 9.1% | `cgg_mod_clean 10` |
+| **Stabilizer** | Good | Less sway while aiming | 9.1% | `cgg_mod_stabilizer 10` |
+| **Grippy** | Good | 25% less recoil | 7.1% | `cgg_mod_grippy 10` |
+| **Uranium Tipped** | Good | Hits poison for 1 damage a second for 10 seconds, stacking | 3.9% | `cgg_mod_uranium 4` |
+| **Burstfire** | Good | Ballistic Knife, Ray Gun: 3 shots in a row | 75% | `cgg_mod_burst 75` |
+| **Spreadshot** | Good | Ballistic Knife, Ray Gun: 3 shots fanned out | 75% | `cgg_mod_spread 75` |
+| **Double Trouble** | Good | SMAW, RPG: a second rocket | 75% | `cgg_mod_double 75` |
+| **Fast Mag** | Good | War Machine: one grenade loads the whole drum | 75% | `cgg_mod_fastmag 75` |
+| **Un-extended Mag** | Evil | Half the magazine | 9.1% | `cgg_mod_halfmag 10` |
+| **Loudener** | Evil | A loud crack on every shot, and more kick | 3.8% | `cgg_mod_loud 4` |
+| **Heavy** | Evil | You move slower | 8.5% | `cgg_mod_heavy 10` |
+| **Slippery** | Evil | The gun slips when you pull it out | 8.5% | `cgg_mod_slippery 10` |
+| **Full Rubber Jacket** | Evil | 25% less damage | 3.9% | `cgg_mod_rubber 4` |
+| **Rusted Barrel** | Evil | 10% less damage at range | 9.1% | `cgg_mod_rusted 10` |
+| **Un Penetrating Rounds** | Evil | Headshots only do chest damage (guns with a headshot bonus only) | 6.4% | `cgg_mod_unpenetrating 10` |
+| **Uncomfortable** | Evil | Snipers only: shakes while aiming | 9.0% on snipers | `cgg_mod_uncomfortable 10` |
+| **Marked** | Evil | You show on the map | Final gun only |  |
+| **Knockback II** | Neutral | Bodies go flying on a kill | 5.6% | `cgg_mod_knockback 6` |
+| **Cleanse** | Neutral | Removes itself and up to 2 other mods | 4.2% | `cgg_mod_cleanse 4` |
+| **Mystery** | Neutral | Hides the names of your mods | 3.9% | `cgg_mod_mystery 4` |
+| **Blood Bullets** | Neutral | 35% more damage, but every shot costs you 1 health | 8.5% | `cgg_mod_blood 10` |
+| **Homing Rounds** | Legendary | Shots curve to an enemy | 0.25% per Pack-a-Punch mod |  |
+| **Rocket Shots** | Legendary | Fires rockets instead of bullets | 0.25% per Pack-a-Punch mod |  |
+| **Tri Barrel** | Legendary | Three shots at once | 0.25% per Pack-a-Punch mod |  |
+| **Soul Reaping** | Legendary | Every kill with this gun: +50 max health until the match ends | 0.25% per Pack-a-Punch mod | `cgg_reaphealth 50` |
+
+**Combinations:** when a gun has both mods, they turn into one. They are never rolled, sold or dropped on their own.
+
+| Combination | Made from | What it does |
+|---|---|---|
+| **Unwieldy** | Slippery + Heavy | You move slower, and the gun takes longer to pull out and to reload. |
+| **Dracula's Blessing** | Vampire + Blood Bullets | Your bullets do 35% more damage and heal you, and shooting no longer costs you health. Hurting someone also lets you run without getting tired for 5 seconds. |
+| **Booming** | Loudener + Knockback II | Every shot makes a huge crack and sends out a sound wave you can see. Your gun no longer jumps more, and bodies go flying when you kill. |
+| **Optimized** | Grippy + Fast Mag | Everything is faster: reloading, aiming, swapping guns, shooting, and getting ready after a sprint. Your gun also jumps 40% less, up from 25%. The normal Fast Mag attachment counts too. |
 
 ### Perks
 - Every player gets **3 random perks** for the whole match.
@@ -67,49 +103,46 @@ Prints your perks, attachments and every custom mod on your gun as on-screen mes
 | **Immortal** for 10 seconds | 6.4% | `cgg_crate_immortal 10` |
 | **Unlimited Stamina** for 30 seconds | 10.9% | `cgg_crate_stamina 17` |
 | **Good Modifier** (a good gun mod you don't have) | 10.9% | `cgg_crate_goodmod 17` |
-| **Scorestreak**, saved until you crouch and hold Use: UAV, Counter-UAV, Orbital VSAT, EMP Systems or Swarm | 6.4% | `cgg_crate_streak 10` |
+| **Scorestreak**, saved until you crouch and hold Use: UAV, Counter-UAV, Orbital VSAT or EMP Systems | 6.4% | `cgg_crate_streak 10` |
 | **Trap: BOOM** (the crate blows up) | 3.2% | `cgg_crate_boom 5` |
 | **Trap: Mortars** (a mortar lands on you) | 6.4% | `cgg_crate_mortar 10` |
 
-### Roulette wheel (every 3 minutes)
+### Roulette wheel events
+A **roulette wheel** spins at the top of the screen and picks a random event. The first spin is at **3:00**, and the last 3 events can't repeat. After that, each spin comes **5% sooner** than the last, down to one every **30 seconds**.
 
-| Result | Effect |
-|---|---|
-| **Juggernaut** | The player in last place gets **30x health** until they die |
-| **Marked** | The player in first place shows on everyone's minimap for 30 seconds |
-| **Mulligan** | Everyone gets new attachments and new perks |
-| **BOOM** | A quarter of the lobby explodes, rounded down, at least 1 (doesn't knock anyone down a gun) |
-| **Sticks And Stones** | No reserve ammo for 20 seconds, everyone gets 2 tomahawks that kill in one hit. **Tomahawk kills humiliate** |
+| Event | Lasts | Effect | Chance |
+|---|---|---|---|
+| **Leave A Gift** | 90 s | Every player who dies drops a live grenade | 4.9% |
+| **Staminup** | 2 min | Unlimited sprint for everyone | 4.9% |
+| **Headshot223** | 20 s | Only headshots do damage (knives and explosives still kill) | 4.9% |
+| **Supply Drops** | 30 s | 10 extra care packages rain down | 4.9% |
+| **Clankers!!!** | 1 min | Up to 4 bots join (only as many as the server has room for) | 4.9% |
+| **Watch The Skies** | 2 min | A mortar strike every 8 seconds, anywhere on the map (target shown on the minimap) | 4.9% |
+| **Rocket Rifle** | 10 s | Every shot also fires a rocket | 4.9% |
+| **One Shot** | 10 s | Every bullet kills in one hit | 4.9% |
+| **Lightning Rounds** | 30 s | Every hit zaps players standing near the target (with the Tranzit lightning effects in the full version) | 4.9% |
+| **Unlimited Lethals** | 30 s | A new random lethal after every throw | 4.9% |
+| **Damn Its Got Some Kick!** | 30 s | Recoil is 10x stronger | 4.9% |
+| **Humiliated** | 30 s | Humiliations knock you back 2 guns | 4.9% |
+| **Zombie Horde** | rest of match | Up to 20 knife-only zombie bots join, the fewer that fit the tougher they are. 3 hits kill you, and each zombie has one life. Once per match | 4.9% |
+| **Hellhounds** | until killed | 2 attack dogs per player (8 at most) hunt everyone. Every 2nd hound death knocks you back a gun | 4.9% |
+| **Leroy** | about 2 min | He charges anyone he sees and kills on touch. Kill him for a bonus perk and 3 buffs | 4.9% |
+| **Elasticity** | 30 s | Bodies go flying | 4.9% |
+| **Ice Rink** | 30 s | The floor turns slippery | 4.9% |
+| **Juggernaut** | until they die | Last place gets 30x health, with an icon over their head | 0.5% |
+| **Marked** | 30 s | First place shows on everyone's minimap | 4.9% |
+| **Mulligan** | instant | Everyone gets new attachments and perks | 4.9% |
+| **BOOM** | instant | A quarter of the lobby explodes, at least 1 player (no penalty) | 1.5% |
+| **Sticks and Stones** | 20 s | No reserve ammo, everyone gets 2 one-hit tomahawks, and tomahawk kills humiliate | 4.9% |
+| **Legendary Jackpot** | instant | Everyone's gun gets a legendary mod. Once per match at most | 1% |
 
-### Random events
-The first event fires at **1:30**, and the last 3 events can't repeat. After that, each event comes **10% sooner** than the last, down to one every **30 seconds**.
-
-| Event | Lasts | Effect |
-|---|---|---|
-| **Leave A Gift** | 90 s | Every player who dies drops a live grenade |
-| **Staminup** | 2 min | Unlimited sprint for everyone |
-| **Headshot223** | 20 s | Only headshots do damage (knives and explosives still kill) |
-| **Supply Drops** | 30 s | 10 extra care packages rain down |
-| **Clankers!!!** | 1 min | Up to 4 bots join (only as many as the server has room for) |
-| **Watch The Skies** | 2 min | A mortar strike every 8 seconds, anywhere on the map (target shown on the minimap) |
-| **Rocket Rifle** | 10 s | Every shot also fires a rocket |
-| **One Shot** | 10 s | Every bullet kills in one hit |
-| **Lightning Rounds** | 30 s | Every hit zaps players standing near the target (with the Tranzit lightning effects in the full version) |
-| **Unlimited Lethals** | 30 s | A new random lethal after every throw |
-| **Damn Its Got Some Kick!** | 30 s | Recoil is 10x stronger |
-| **Humiliated** | 30 s | Humiliations knock you back 2 guns |
-| **Zombie Horde** | rest of match | Up to 20 knife-only zombie bots join, the fewer that fit the tougher they are. 3 hits kill you, and each zombie has one life. Once per match |
-| **Hellhounds** | until killed | 2 attack dogs per player (8 at most) hunt everyone. Every 2nd hound death knocks you back a gun |
-| **Leroy** | about 1 min | He charges anyone he sees and kills on touch. Kill him for a bonus perk and 3 buffs |
-| **Elasticity** | 30 s | Bodies go flying |
-
-A timer under the event shows how long it has left.
+A timer at the bottom left shows how long some events have left.
 
 ### Callouts
 Get a **5-kill streak** (and again at 10) and everyone sees **CAUTION** with your name, and you're pinged on the minimap for 10 seconds.
 
 ### Bots
-BO2 normally doesn't allow bots in Gun Game. This mod can add them (off by default, see settings).
+BO2 normally doesn't allow bots in Gun Game. This mod can add them (off by default, see settings). When they have nobody to fight, they open care packages and use the Pack-a-Punch.
 
 ---
 
@@ -138,7 +171,7 @@ To turn the mod off, just load no mod (or a different one) from the Mods menu.
 
 ## Settings
 
-Change any setting in-game: open the console with the **`~`** key, type the command, press Enter, then start (or restart) a match. `seta` saves the value for next time.
+Change any setting in-game: open the console with the **`~`** key, type the command, press Enter, then start (or restart) a match. `seta` saves the value for next time. Or use the **[settings builder](https://akkingstudio.github.io/ChaosGunGame-BO2/#builder)** on the website: pick your settings, copy the code it makes, and save presets to edit later.
 
 | Command | Default | What it does |
 |---|---|---|
@@ -149,27 +182,37 @@ Change any setting in-game: open the console with the **`~`** key, type the comm
 | `seta cgg_minatt 1` | 1 | Fewest attachments per gun |
 | `seta cgg_maxatt 4` | 4 | Most attachments per gun (0 = no limit, may crash) |
 | `seta cgg_unique 1` | 1 | 1 = try to give every player a different build |
-| `seta cgg_mod_vampire 10` | 10 (4 for explosive, uranium, rubber, loud) | How often each mod is picked, 0 = never. Names: explosive, vampire, choke, stabilizer, grippy, uranium, halfmag, loud, heavy, rubber, slippery |
-| `seta cgg_mod_burst 75` | 75 | % chance of a gun-only mod: burst, spread, double |
+| `seta cgg_mod_vampire 10` | 10 | How often each mod is picked, 0 = never (all names and defaults are in the gun mods table) |
+| `seta cgg_mod_burst 75` | 75 | % chance of a gun-only mod: burst, spread, double, fastmag |
 | `seta cgg_modchance 75` | 75 | % chance of a custom gun mod, rolled again for each extra (stacking) |
 | `seta cgg_perks 3` | 3 | Random perks per player |
 | `seta cgg_cratestart 1` | 1 | 1 = care package at the start of the match |
 | `seta cgg_crateinterval 60` | 60 | Seconds between care packages |
 | `seta cgg_cratelife 40` | 40 | Seconds before an unopened care package disappears |
 | `seta cgg_crate_skip 6` (etc.) | see above | Care package reward chances (weights, 0 = never) |
-| `seta cgg_roulette 1` | 1 | 1 = roulette wheel on |
-| `seta cgg_rouletteinterval 180` | 180 | Seconds between roulette spins |
-| `seta cgg_events 1` | 1 | 1 = random events on |
-| `seta cgg_eventinterval 90` | 90 | Seconds before the first event |
-| `seta cgg_eventspeedup 10` | 10 | Each next event comes this % sooner (0 = no speed-up) |
+| `seta cgg_roulette 1` | 1 | 1 = the wheel spins to show each event, 0 = events just start |
+| `seta cgg_events 1` | 1 | 1 = the wheel and its random events are on, 0 = off |
+| `seta cgg_eventinterval 180` | 180 | Seconds before the first spin |
+| `seta cgg_eventspeedup 5` | 5 | Each next event comes this % sooner (0 = no speed-up) |
 | `seta cgg_allow_finalgun 1` | 1 | 1 = the extra penalty gun comes last, 0 = the Ballistic Knife is last |
 | `seta cgg_allow_mods 1` | 1 | All gun modifiers: 1 = on, 0 = off |
 | `seta cgg_allow_goodmods 1` | 1 | Good modifiers: 1 = on, 0 = off |
 | `seta cgg_allow_evilmods 1` | 1 | Evil modifiers: 1 = on, 0 = off |
 | `seta cgg_allow_legendary 1` | 1 | Legendary modifiers: 1 = on, 0 = off |
+| `seta cgg_allow_combine 1` | 1 | Pairs of mods combine: 1 = on, 0 = off |
+| `seta cgg_legendchance 1` | 1 | % chance a Pack-a-Punch mod is legendary |
+| `seta cgg_reaphealth 50` | 50 | Max health gained for each Soul Reaping kill |
+| `seta cgg_jackpotchance 1` | 1 | % chance an event becomes the Legendary Jackpot |
+| `seta cgg_juggernautweight 1` | 1 | How often the wheel picks Juggernaut (normal events count as 10) |
+| `seta cgg_boomweight 3` | 3 | How often the wheel picks BOOM (normal events count as 10) |
+| `seta cgg_leroyhealth 1500` | 1500 | Leroy's health |
+| `seta cgg_sameladder 0` | 0 | 1 = everyone gets the same guns, attachments and mods |
+| `seta cgg_ownguns 0` | 0 | 1 = every player gets their own random list of guns |
 | `seta cgg_allow_bots 1` | 1 | Bots (Clankers, Zombie Horde, lobby bots): 1 = on, 0 = off |
 | `seta cgg_allow_dogs 1` | 1 | Hellhounds: 1 = on, 0 = off |
 | `seta cgg_allow_leroy 1` | 1 | Leroy: 1 = on, 0 = off |
+| `seta cgg_allow_voicelines 1` | 1 | Custom voice lines (Leroy, hellhounds, headshots only, 10 kills): 1 = on, 0 = off |
+| `seta cgg_allow_wheelsound 1` | 1 | Slot machine sounds on the roulette wheel: 1 = on, 0 = off |
 | `seta cgg_eventmin 30` | 30 | Shortest gap between events (seconds) |
 | `seta cgg_calloutstreak 5` | 5 | Kill streak that triggers a callout (0 = off) |
 | `seta cgg_announce 1` | 1 | 1 = show "Your build" / perk messages |
@@ -186,7 +229,6 @@ Change any setting in-game: open the console with the **`~`** key, type the comm
 
 ## Known limitations
 
-- Bots don't open care packages.
 - Right after a kill, the plain gun shows for a split second before your build replaces it.
 
 ---
@@ -205,14 +247,25 @@ Black Ops II is © Activision / Treyarch. This is an unofficial fan mod and is n
 
 ### 3D model credits
 
-These models are used for the custom weapons and are licensed under [Creative Commons Attribution 4.0 (CC BY 4.0)](http://creativecommons.org/licenses/by/4.0/):
+These models are used in this mod and are licensed under [Creative Commons Attribution 4.0 (CC BY 4.0)](http://creativecommons.org/licenses/by/4.0/):
 
 - ["Model 1891/1938 Carcano Rifle"](https://skfb.ly/ptzMu) by **Arquebus**
 - ["Bullet 7.35×51mm carcano"](https://skfb.ly/oxFNS) by **CN08**
+- ["Earl 07"](https://sketchfab.com/3d-models/earl-07-797ca9a782f648a7adbe6c77ce434000) by [**RCoryCollins**](https://sketchfab.com/RCoryCollins) (Leroy)
+- ["Gyrojet Extras"](https://sketchfab.com/3d-models/gyrojet-extras-e2927b53318c4bee8df29681ed28521b) by [**Vasily**](https://sketchfab.com/3D-Models-Geek) (Gyrojet pistol)
 
 These models were resized, re-rigged and animated for use in Black Ops II. The GPL-3.0 license above covers this mod's code; the 3D models stay under their own CC BY 4.0 licenses.
 
 ### Audio credits
 
+- Leroy's yell uses the audio from ["Leeroy Jenkins - Sound Effect HD"](https://www.youtube.com/watch?v=yOMj7WttkOA).
+- The Gyrojet's shot was made with the help of ["Shoot 1 HZA 01-08-2021"](https://freesound.org/people/hz37/sounds/581773/) by [**hz37**](https://freesound.org/people/hz37/) on Freesound (CC0).
+- The legendary mod sound is ["Fantasy Achievement Unlock - Magical Stinger"](https://freesound.org/people/TommasoMotteran/sounds/859080/) by [**TommasoMotteran**](https://freesound.org/people/TommasoMotteran/) on Freesound ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), trimmed and made louder.
 - Thanks to the YouTube video ["COD Zombies Ray Gun Sounds"](https://www.youtube.com/watch?v=T7r0OtXcnTs) for helping get the right audio for the Ray Gun.
+
+### Font credits
+
+The names in the game and on the website are pictures made with these fonts. The font files are not included.
+
+- Legendary mod names use **"Chentenario"** by Mauricio Deer Olague. Combination names use **"Magic School"** by Michael Hagemann ([FontMesa](https://www.fontspace.com/magic-school-font-f3161)). Good mod names use **"Meistersinger"** by Renn Crump ([FontSpace](https://www.fontspace.com/meistersinger-font-f9405)). Evil mod names use **"Ghost Of The Wild West"** by Jason Nolan ([1001 Free Fonts](https://www.fontspace.com/ghost-of-the-wild-west-font-f19936)). The roulette wheel uses [**"Lobster"**](https://github.com/impallari/The-Lobster-Font) by Pablo Impallari ([SIL Open Font License](https://openfontlicense.org)). Mystery's scrambled names use **"Thors Hammer"** by BoltCutterDesign (Copyright © 2008 BCD/MFA, [GPL-3.0](https://www.gnu.org/licenses/gpl-3.0.html)).
 
