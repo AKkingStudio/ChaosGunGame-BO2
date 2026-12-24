@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Chaos Gun Game – Black Ops II Plutonium mod</title>
-<meta name="description" content="A Plutonium T6 mod that turns Black Ops II Gun Game into chaos: random guns, custom weapons, stacking gun mods, Pack-a-Punch, care packages, a roulette wheel and escalating random events.">
+<meta name="description" content="A Plutonium T6 mod that turns Black Ops II Gun Game into chaos: random guns, custom weapons, stacking gun mods, Pack-a-Punch, care packages, and a roulette wheel that picks random events.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Teko:wght@400;500;600&family=Barlow+Condensed:wght@400;500;600&family=Barlow:wght@400;500&display=swap" rel="stylesheet">
@@ -82,7 +82,16 @@
   tr:hover td{background:rgba(255,255,255,.03)}
   td b{color:#fff;font-weight:500}
   td.d{color:var(--hot2);white-space:nowrap;font-size:19px}
-  .good b{color:var(--green)} .evil b{color:var(--red)}
+  .good b{color:var(--green)} .evil b{color:var(--red)} .neutral b{color:var(--cyan)} .legend b{color:var(--hot2)}
+  th.grp{padding-top:18px;font-size:21px}
+  .cg{color:var(--green)}.ce{color:var(--red)}.cn{color:var(--cyan)}.cl{color:var(--hot2)}
+  .spin{text-align:center;margin:0 0 22px;padding:26px 20px}.spin .lbl{letter-spacing:.2em;color:var(--muted);font-size:18px}
+  .spin .slot{font-family:"Teko","Barlow Condensed",sans-serif;text-transform:uppercase;font-size:clamp(34px,6vw,58px);line-height:1.1;color:var(--hot2);min-height:1.1em;margin:4px 0}
+  .spin .slot.win{color:var(--green)}.spin .what{min-height:3.2em;max-width:560px;margin:0 auto 12px!important}
+  .mh{font-size:34px;font-weight:500;margin:38px 0 2px;line-height:1}.ms{margin-bottom:14px}
+  .mods .card{padding:18px 20px;display:flex;flex-direction:column}.mods .card h3{font-size:23px;margin-bottom:6px}
+  .mods .card .ch{margin-top:auto;padding-top:12px;color:var(--hot2);font-size:14px}.mods .card .st{margin-top:6px}
+  .card.good:before{background:var(--green)}.card.evil:before{background:var(--red)}.card.neutral:before{background:var(--cyan)}.card.legend:before{background:var(--hot2)}
   .two{display:grid;grid-template-columns:1fr 1.3fr;gap:36px;align-items:start}
   @media (max-width:860px){.two,.hero{grid-template-columns:1fr}.menu{display:none}nav ul{display:none}}
   .wheel{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 20px}
@@ -125,18 +134,17 @@
   <div class="wrap">
     <nav>
       <div class="brand">Chaos <span>Gun Game</span></div>
-      <ul><li><a href="#features">Features</a></li><li><a href="#guns">Custom guns</a></li><li><a href="#crates">Care packages</a></li><li><a href="#events">Events</a></li><li><a href="#install">Install</a></li><li><a href="#settings">Settings</a></li><li><a href="#feedback">Feedback</a></li><li><a href="https://discord.gg/pUXFAeawgP">Discord</a></li><li><a href="https://github.com/AKkingStudio/ChaosGunGame-BO2">GitHub</a></li></ul>
+      <ul><li><a href="#features">How it works</a></li><li><a href="#guns">Custom guns</a></li><li><a href="#mods">Gun mods</a></li><li><a href="#crates">Care packages</a></li><li><a href="#events">Roulette wheel</a></li><li><a href="#install">Install</a></li><li><a href="#settings">Settings</a></li><li><a href="#feedback">Feedback</a></li><li><a href="https://discord.gg/pUXFAeawgP">Discord</a></li><li><a href="https://github.com/AKkingStudio/ChaosGunGame-BO2">GitHub</a></li></ul>
     </nav>
     <div class="hero">
       <div class="menu">
         <div class="mt">Multiplayer</div>
         <a class="on" href="https://github.com/AKkingStudio/ChaosGunGame-BO2/releases/latest">Download</a>
-        <a href="#features">Features</a>
+        <a href="#features">How it works</a>
         <a href="#guns">Custom guns</a>
         <a href="#mods">Gun mods</a>
         <a href="#crates">Care packages</a>
-        <a href="#roulette">Roulette</a>
-        <a href="#events">Events</a>
+        <a href="#events">Roulette wheel</a>
         <a href="#install">Install</a>
         <a href="#settings">Settings</a>
         <a href="#feedback">Feedback</a>
@@ -145,36 +153,38 @@
       <div>
         <div class="tag">Plutonium T6 · Free mod · v1.3.2</div>
         <h1>Gun Game,<br><em>but chaos.</em></h1>
-        <p class="lead">Random guns, including six custom weapons. A random build for every player, gun mods that stack, Pack-a-Punch, care packages, a roulette wheel and random events that keep coming faster until the match ends.</p>
+        <p class="lead">A free mod for Black Ops II that makes Gun Game wild. Random guns, special powers, prize boxes, zombies, attack dogs, and a wheel that picks something crazy to happen.</p>
         <div class="btns">
           <a class="btn primary" href="https://github.com/AKkingStudio/ChaosGunGame-BO2/releases/latest">Download v1.3.2</a>
           <a class="btn ghost" href="https://github.com/AKkingStudio/ChaosGunGame-BO2">View on GitHub</a>
           <a class="btn ghost" href="https://discord.gg/pUXFAeawgP">Join the Discord</a>
         </div>
-        <p class="note">Two downloads: the full mod with custom guns, or Classic (stock weapons only). Only changes Gun Game; every other mode plays normally.</p>
+        <p class="note">Two versions: <b>Full</b> has new guns, <b>Classic</b> only uses the normal guns. Your other game modes stay the same.</p>
       </div>
     </div>
     <div class="prompts">
       <span class="prompt"><kbd>Enter</kbd>Select</span>
       <span class="prompt"><kbd>Esc</kbd>Back</span>
-      <span class="prompt"><kbd>~</kbd>Console settings</span>
+      <span class="prompt"><kbd>~</kbd>Settings</span>
     </div>
   </div>
 </header>
 
 <section id="features">
   <div class="wrap">
-    <h2><small>What's different</small>Features</h2>
-    <p class="sub">Every match is different, and every player has a different version of every gun.</p>
+    <h2><small>What's different</small>How it works</h2>
+    <p class="sub">Gun Game is a race: every kill moves you closer to the last gun. This mod makes every match different and a little crazy.</p>
     <div class="grid">
-      <div class="card"><span class="k">The ladder</span><h3>Random guns</h3><p>19 random guns from every class in the game (custom guns included), re-rolled every match. Second to last is the Ballistic Knife, and the final gun is evil: no attachments and every bad mod.</p></div>
-      <div class="card"><span class="k">Builds</span><h3>Random attachments</h3><p>Every player gets their own build on every gun (1 to 4 attachments by default). It stays the same until you move to the next gun.</p></div>
-      <div class="card"><span class="k">Gun mods</span><h3>They stack</h3><p>Up to 2 custom mods per gun, each a 75% roll. Pack-a-Punch and care packages can add more. Good mods in green, evil in red.</p></div>
-      <div class="card"><span class="k">Machine</span><h3>Pack-a-Punch</h3><p>Drops onto the map at the start. Use it for up to 2 new mods (75% good, 25% evil), then it flies off and lands somewhere else 30 seconds later.</p></div>
-      <div class="card"><span class="k">Perks</span><h3>3 random perks</h3><p>Kept for the whole match. Includes the custom perk Lung Extensions: unlimited stamina, or extra speed if you already have it.</p></div>
-      <div class="card"><span class="k">Care packages</span><h3>Every 60 seconds</h3><p>Marked on the map. Hold Use for a second: 13 possible rewards, from skipping a gun to a scorestreak, or a trap. <a href="#crates">See the chances</a>.</p></div>
-      <div class="card"><span class="k">HUD</span><h3>Hold TAB</h3><p>See your perks, attachments and every custom mod on your gun.</p></div>
-      <div class="card"><span class="k">Callouts</span><h3>5 and 10 kills</h3><p>Go on a streak and everyone sees CAUTION with your name. You're pinged on the minimap for 10 seconds.</p></div>
+      <div class="card"><span class="k">How to win</span><h3>Climb the guns</h3><p>Everyone starts on the first gun. Get kills to move to the next one. Be the first to finish the last gun and you win.</p></div>
+      <div class="card"><span class="k">Guns</span><h3>Random guns</h3><p>Every match picks 19 random guns from the whole game. The last one is an evil gun: no attachments and lots of bad mods. The one before it is the Ballistic Knife.</p></div>
+      <div class="card"><span class="k">Attachments</span><h3>Your gun is yours</h3><p>You might have the same gun as a friend, but with different parts on it. Each gun gets 1 to 4 random attachments.</p></div>
+      <div class="card"><span class="k">Gun mods</span><h3>Special powers</h3><p>Guns can get powers like exploding bullets, or curses like half the ammo. <a href="#mods">See every mod</a>.</p></div>
+      <div class="card"><span class="k">Pack-a-Punch</span><h3>Upgrade machine</h3><p>A machine lands on the map. Press <b>Use</b> next to it to add up to 2 mods to your gun. Most are good, but 1 in 4 is evil. Then it flies off and lands somewhere else.</p></div>
+      <div class="card"><span class="k">Perks</span><h3>3 random skills</h3><p>You keep them all match. Two are new: <b>Turtle</b> gives you a riot shield, and <b>Lung Extensions</b> lets you run forever.</p></div>
+      <div class="card"><span class="k">Care packages</span><h3>Free stuff</h3><p>A box drops every minute. Hold <b>Use</b> next to it to open it. It could be a prize or a trap. <a href="#crates">See what's inside</a>.</p></div>
+      <div class="card"><span class="k">Roulette wheel</span><h3>Random events</h3><p>A wheel spins and something crazy happens, like zombies, ice floors or attack dogs. <a href="#events">See every event</a>.</p></div>
+      <div class="card"><span class="k">On your screen</span><h3>Hold TAB</h3><p>See your perks, attachments and gun mods. A sign at the bottom left tells you if you're the Juggernaut.</p></div>
+      <div class="card"><span class="k">Kill streaks</span><h3>Watch out!</h3><p>Get 5 kills without dying and everyone gets a warning with your name. You also show on the map for 10 seconds. It happens again at 10 kills.</p></div>
     </div>
   </div>
 </section>
@@ -182,115 +192,155 @@
 <section id="guns">
   <div class="wrap">
     <h2><small>Full version only</small>Custom guns</h2>
-    <p class="sub">Six guns that aren't in Black Ops II multiplayer, each with its own textures, class-menu picture and melee. You can also put them in your own classes.</p>
+    <p class="sub">Seven guns that aren't in normal Black Ops II multiplayer. They can show up in any match, and you can also put them in your own classes.</p>
     <div class="panel"><table>
-      <tr><th>Gun</th><th>Type</th><th>Highlights</th></tr>
-      <tr><td><b>Carcano M91/38</b></td><td class="d">Sniper</td><td>WW2 bolt action with custom animations: clip reload from empty, one-at-a-time top-ups, real recorded gunshot and bolt sounds</td></tr>
-      <tr><td><b>Ray Gun</b></td><td class="d">Pistol</td><td>Exploding green bolts, no damage drop-off, akimbo</td></tr>
-      <tr><td><b>Olympia</b></td><td class="d">Shotgun</td><td>Double barrel. Fast Mag loads both shells at once; Double Trigger fires both barrels</td></tr>
-      <tr><td><b>M1911</b></td><td class="d">Pistol</td><td>.45 sidearm from Zombies</td></tr>
-      <tr><td><b>Barrett M82A1</b></td><td class="d">Sniper</td><td>.50 cal semi-auto, one-shot chest kills, wild hip fire</td></tr>
-      <tr><td><b>Python</b></td><td class="d">Pistol</td><td>.357 revolver. Fast Mag is a speed loader; Fan Fire fans the hammer from the hip; akimbo</td></tr>
+      <tr><th>Gun</th><th>Type</th><th>What makes it special</th></tr>
+      <tr><td><b>Carcano M91/38</b></td><td class="d">Sniper</td><td>An old World War 2 rifle. Shoot, then work the bolt by hand. Its gunshot and bolt sounds are real recordings</td></tr>
+      <tr><td><b>Ray Gun</b></td><td class="d">Pistol</td><td>The famous alien gun from Zombies. Its green shots explode, and it hits just as hard from far away. You can hold two</td></tr>
+      <tr><td><b>Olympia</b></td><td class="d">Shotgun</td><td>A shotgun with two barrels. With Double Trigger, both fire at once</td></tr>
+      <tr><td><b>M1911</b></td><td class="d">Pistol</td><td>The classic pistol you start with in Zombies</td></tr>
+      <tr><td><b>Gyrojet</b></td><td class="d">Pistol</td><td>A pistol that shoots tiny rockets. It never jumps when you fire, but its aim is terrible. Two hits kill from any distance</td></tr>
+      <tr><td><b>Barrett M82A1</b></td><td class="d">Sniper</td><td>A huge sniper rifle. One shot to the chest kills, but don't shoot it without aiming</td></tr>
+      <tr><td><b>Python</b></td><td class="d">Pistol</td><td>A powerful six-shooter. With Fan Fire, you shoot super fast from the hip. You can hold two</td></tr>
     </table></div>
   </div>
 </section>
 
 <section id="mods">
-  <div class="wrap two">
-    <div>
-      <h2><small>On your gun</small>Gun mods</h2>
-      <p class="sub">Mods only change when you move to the next gun, not when you die.</p>
+  <div class="wrap">
+    <h2><small>Every single one</small>Gun mods</h2>
+    <p class="sub">A gun mod is a special power stuck on your gun. There are 4 kinds: <b class="cg">good</b>, <b class="ce">evil</b>, <b class="cn">neutral</b> and <b class="cl">legendary</b>.</p>
+    <div class="grid" style="margin-bottom:14px">
+      <div class="card"><span class="k">How you get them</span><h3>New gun, new mods</h3><p>Each new gun has a 3 in 4 chance of a mod. If it gets one, it has a 3 in 4 chance of a second one too.</p></div>
+      <div class="card"><span class="k">How to get more</span><h3>Find them on the map</h3><p>The Pack-a-Punch machine adds up to 2 more mods (usually good ones). Care packages can add a good one.</p></div>
+      <div class="card"><span class="k">How long they last</span><h3>Until your next gun</h3><p>You keep your mods when you die. They change when you move to a new gun. Hold <b>TAB</b> to see yours.</p></div>
     </div>
-    <div class="panel"><table>
-      <tr><th>Good</th><th>Evil</th></tr>
-      <tr><td class="good"><b>Explosive Rounds</b>: a blast where bullets land</td><td class="evil"><b>Un-extended Mag</b>: half the mag</td></tr>
-      <tr><td class="good"><b>Vampire</b>: hits heal you</td><td class="evil"><b>Loudener</b>: louder, more kick</td></tr>
-      <tr><td class="good"><b>Barrel Choke</b>: more range</td><td class="evil"><b>Heavy</b>: move slower</td></tr>
-      <tr><td class="good"><b>Stabilizer</b>: less sway</td><td class="evil"><b>Full Rubber Jacket</b>: 25% less damage</td></tr>
-      <tr><td class="good"><b>Grippy</b>: 25% less recoil</td><td class="evil"><b>Slippery</b>: slower to raise</td></tr>
-      <tr><td class="good"><b>Uranium Tipped</b>: hits poison for 10 s, stacking</td><td></td></tr>
-      <tr><td class="good"><b>Burstfire</b> (Ballistic Knife): 3 knives in a row</td><td></td></tr>
-      <tr><td class="good"><b>Spreadshot</b> (Ballistic Knife): 3 knives fanned out</td><td></td></tr>
-      <tr><td class="good"><b>Double Trouble</b> (SMAW, RPG): a second rocket</td><td></td></tr>
-      <tr><td class="good"><b>Fast Mag</b> (War Machine): one grenade loads the whole drum</td><td></td></tr>
-      <tr><td class="good"><b>Knockback</b>: hits throw bodies</td><td></td></tr>
-      <tr><td class="good"><b>Cleanse</b>: removes other mods</td><td></td></tr>
-      <tr><td class="good"><b>Mystery</b>: hides your mod names</td><td></td></tr>
-      <tr><td class="good"><b>Blood Bullets</b>: more damage, costs 1 health a shot</td><td></td></tr>
-      <tr><td class="good"><b>Turtle</b> (perk): you also get a riot shield</td><td></td></tr>
-      <tr><td class="good"><b>Legendary</b>: Homing Rounds, Rocket Shots, Tri Barrel (Pack-a-Punch only)</td><td></td></tr>
-      <tr><td></td><td class="evil"><b>Uncomfortable</b>: snipers shake while aiming</td></tr>
-      <tr><td></td><td class="evil"><b>Marked</b>: final gun only, you show on the map</td></tr>
-    </table></div>
+    <h3 class="mh good"><b>Good mods</b></h3>
+    <p class="sub ms">These help you. The last four only show up on certain guns, but those guns get them a lot.</p>
+    <div class="grid mods">
+      <div class="card mod good"><h3><b>Explosive Rounds</b></h3><p>Your bullets make a small explosion where they land. You can hurt people even if you just miss them.</p><p class="ch">About 1 in 24 guns (4.1%)</p><p class="st"><code>cgg_mod_explosive 4</code></p></div>
+      <div class="card mod good"><h3><b>Vampire</b></h3><p>Every hit gives you health back, equal to the damage you did (at least 15). You can go over full health, up to 150%.</p><p class="ch">About 1 in 10 guns (9.6%)</p><p class="st"><code>cgg_mod_vampire 10</code></p></div>
+      <div class="card mod good"><h3><b>Barrel Choke</b></h3><p>Your gun stays strong from far away. Past about 50 feet your shots do more and more extra damage, up to 35%.</p><p class="ch">About 1 in 10 guns (9.6%)</p><p class="st"><code>cgg_mod_choke 10</code></p></div>
+      <div class="card mod good"><h3><b>Clean Barrel</b></h3><p>Every bullet does 10% more damage, near or far.</p><p class="ch">About 1 in 10 guns (9.6%)</p><p class="st"><code>cgg_mod_clean 10</code></p></div>
+      <div class="card mod good"><h3><b>Stabilizer</b></h3><p>Your gun wobbles less while you aim.</p><p class="ch">About 1 in 10 guns (9.6%)</p><p class="st"><code>cgg_mod_stabilizer 10</code></p></div>
+      <div class="card mod good"><h3><b>Grippy</b></h3><p>Your gun jumps up 25% less when you shoot.</p><p class="ch">About 1 in 10 guns (9.6%)</p><p class="st"><code>cgg_mod_grippy 10</code></p></div>
+      <div class="card mod good"><h3><b>Uranium Tipped</b></h3><p>Every hit poisons the enemy: 1 damage a second for 10 seconds. More hits add more poison.</p><p class="ch">About 1 in 24 guns (4.1%)</p><p class="st"><code>cgg_mod_uranium 4</code></p></div>
+      <div class="card mod good"><h3><b>Burstfire</b></h3><p>Fires 3 shots in a row with one pull. For the Ballistic Knife and the Ray Gun.</p><p class="ch">3 in 4 (75%) on these guns</p><p class="st"><code>cgg_mod_burst 75</code></p></div>
+      <div class="card mod good"><h3><b>Spreadshot</b></h3><p>Fires 3 shots at once, spread out like a fan. For the Ballistic Knife and the Ray Gun.</p><p class="ch">3 in 4 (75%) on these guns</p><p class="st"><code>cgg_mod_spread 75</code></p></div>
+      <div class="card mod good"><h3><b>Double Trouble</b></h3><p>Fires a second rocket right after the first. For the SMAW and the RPG.</p><p class="ch">3 in 4 (75%) on these guns</p><p class="st"><code>cgg_mod_double 75</code></p></div>
+      <div class="card mod good"><h3><b>Fast Mag</b></h3><p>Load one grenade and the whole gun fills up. For the War Machine.</p><p class="ch">3 in 4 (75%) on these guns</p><p class="st"><code>cgg_mod_fastmag 75</code></p></div>
+    </div>
+    <h3 class="mh evil"><b>Evil mods</b></h3>
+    <p class="sub ms">These make your gun worse. Two of them can even mix into a new one: Unwieldy.</p>
+    <div class="grid mods">
+      <div class="card mod evil"><h3><b>Un-extended Mag</b></h3><p>Your gun only holds half as many bullets, so you reload more often. You don't lose the extra bullets.</p><p class="ch">About 1 in 10 guns (9.6%)</p><p class="st"><code>cgg_mod_halfmag 10</code></p></div>
+      <div class="card mod evil"><h3><b>Loudener</b></h3><p>Every shot makes a loud crack that players nearby can hear, and your gun jumps more.</p><p class="ch">About 1 in 24 guns (4.1%)</p><p class="st"><code>cgg_mod_loud 4</code></p></div>
+      <div class="card mod evil"><h3><b>Heavy</b></h3><p>You walk and run 25% slower while holding this gun.</p><p class="ch">About 1 in 11 guns (8.9%)</p><p class="st"><code>cgg_mod_heavy 10</code></p></div>
+      <div class="card mod evil"><h3><b>Slippery</b></h3><p>The gun slips when you pull it out, so it takes a moment longer before you can shoot.</p><p class="ch">About 1 in 11 guns (8.9%)</p><p class="st"><code>cgg_mod_slippery 10</code></p></div>
+      <div class="card mod evil"><h3><b>Full Rubber Jacket</b></h3><p>Your bullets do 25% less damage.</p><p class="ch">About 1 in 24 guns (4.1%)</p><p class="st"><code>cgg_mod_rubber 4</code></p></div>
+      <div class="card mod evil"><h3><b>Rusted Barrel</b></h3><p>Your bullets do 10% less damage to anyone more than about 50 feet away.</p><p class="ch">About 1 in 10 guns (9.6%)</p><p class="st"><code>cgg_mod_rusted 10</code></p></div>
+      <div class="card mod evil"><h3><b>Uncomfortable</b></h3><p>Your screen shakes while you aim. Only sniper rifles can get it.</p><p class="ch">About 1 in 10 snipers (9.5%)</p><p class="st"><code>cgg_mod_uncomfortable 10</code></p></div>
+      <div class="card mod evil"><h3><b>Marked</b></h3><p>Everyone can see you on the map. Only the final gun has it.</p><p class="ch">Always on the final gun</p></div>
+      <div class="card mod evil"><h3><b>Unwieldy</b></h3><p>Slippery + Heavy = Unwieldy. You move slower, and the gun takes longer to pull out and to reload.</p><p class="ch">About 1 in 150 guns (0.7%)</p><p class="st"><code>cgg_allow_combine 1</code></p></div>
+    </div>
+    <h3 class="mh neutral"><b>Neutral mods</b></h3>
+    <p class="sub ms">Not really good or bad. Some do both.</p>
+    <div class="grid mods">
+      <div class="card mod neutral"><h3><b>Knockback II</b></h3><p>When you kill someone, their body goes flying. Just for fun.</p><p class="ch">About 1 in 16 guns (6.1%)</p><p class="st"><code>cgg_mod_knockback 6</code></p></div>
+      <div class="card mod neutral"><h3><b>Cleanse</b></h3><p>Wipes your gun clean: it removes itself and up to 2 other mods, good or bad.</p><p class="ch">About 1 in 23 guns (4.4%)</p><p class="st"><code>cgg_mod_cleanse 4</code></p></div>
+      <div class="card mod neutral"><h3><b>Mystery</b></h3><p>Scrambles the names of your other mods, so you have to guess what your gun does.</p><p class="ch">About 1 in 24 guns (4.1%)</p><p class="st"><code>cgg_mod_mystery 4</code></p></div>
+      <div class="card mod neutral"><h3><b>Blood Bullets</b></h3><p>Your bullets do 35% more damage, but each shot costs you 1 health. It can't kill you.</p><p class="ch">About 1 in 10 guns (9.6%)</p><p class="st"><code>cgg_mod_blood 10</code></p></div>
+    </div>
+    <h3 class="mh legend"><b>Legendary mods</b></h3>
+    <p class="sub ms">The best and rarest. They come from the Pack-a-Punch machine or the Legendary Jackpot event, and nothing can take them away.</p>
+    <div class="grid mods">
+      <div class="card mod legend"><h3><b>Homing Rounds</b></h3><p>Aim close to an enemy you can see and an extra bullet flies right at them.</p><p class="ch">Very rare: 1 in 300 Pack-a-Punch mods (0.3%)</p></div>
+      <div class="card mod legend"><h3><b>Rocket Shots</b></h3><p>Your gun shoots rockets instead of bullets.</p><p class="ch">Very rare: 1 in 300 Pack-a-Punch mods (0.3%)</p></div>
+      <div class="card mod legend"><h3><b>Tri Barrel</b></h3><p>Every shot fires two extra bullets, one to each side.</p><p class="ch">Very rare: 1 in 300 Pack-a-Punch mods (0.3%)</p></div>
+    </div>
+    <p class="note"><b>The final gun is special:</b> it always has every evil mod that works on it.</p>
+    <p class="note"><b>What are the codes?</b> They let the host change how often a mod shows up. A bigger number means more often, and 0 means never. For example, <code>seta cgg_mod_vampire 0</code> turns Vampire off. For Burstfire, Spreadshot, Double Trouble and Fast Mag, the number is the chance out of 100. <a href="#settings">How to use codes</a>.</p>
   </div>
 </section>
 
 <section id="crates">
   <div class="wrap">
     <h2><small>Every 60 seconds</small>Care packages</h2>
-    <p class="sub">One drops at the start of the match, then one every minute, plus 10 more during the Supply Drops event. Each is marked on the minimap and on screen, and disappears after 40 seconds if nobody opens it. Hold <b>Use</b> next to one for a second to see what you got.</p>
+    <p class="sub">A box drops when the match starts, then another every minute. Look for its marker on your map and screen. Stand next to it and hold <b>Use</b> for one second to open it. Be quick: it disappears after 40 seconds.</p>
     <div class="panel"><table>
       <tr><th>Reward</th><th>What it does</th><th>Chance</th><th>Setting</th></tr>
-      <tr><td><b>Skip A Gun</b></td><td>Promotes you one gun (never onto the final weapon)</td><td class="d">3.8%</td><td><code>cgg_crate_skip 6</code></td></tr>
-      <tr><td><b>New Attachments</b></td><td>Re-rolls the attachments on your current gun</td><td class="d">9.0%</td><td><code>cgg_crate_reroll 14</code></td></tr>
-      <tr><td><b>Bonus Perk</b></td><td>An extra random perk until you die</td><td class="d">9.0%</td><td><code>cgg_crate_perk 14</code></td></tr>
-      <tr><td><b>Grenade</b></td><td>One random lethal or tactical</td><td class="d">9.6%</td><td><code>cgg_crate_grenade 15</code></td></tr>
-      <tr><td><b>4 Grenades</b></td><td>One random lethal you can throw 4 times</td><td class="d">6.4%</td><td><code>cgg_crate_grenades4 10</code></td></tr>
-      <tr><td><b>Fast Reload</b></td><td>Faster reloads for 30 seconds</td><td class="d">11.5%</td><td><code>cgg_crate_fastreload 18</code></td></tr>
-      <tr><td><b>Invisible</b></td><td>Invisible for 20 seconds</td><td class="d">6.4%</td><td><code>cgg_crate_invisible 10</code></td></tr>
-      <tr><td><b>Immortal</b></td><td>Can't be hurt for 10 seconds</td><td class="d">6.4%</td><td><code>cgg_crate_immortal 10</code></td></tr>
-      <tr><td><b>Unlimited Stamina</b></td><td>Endless sprint for 30 seconds</td><td class="d">10.9%</td><td><code>cgg_crate_stamina 17</code></td></tr>
-      <tr><td><b>Good Modifier</b></td><td>A good gun mod you don't have yet</td><td class="d">10.9%</td><td><code>cgg_crate_goodmod 17</code></td></tr>
-      <tr><td><b>Scorestreak</b></td><td>Saved until you crouch and hold Use: UAV, Counter-UAV, Orbital VSAT, EMP Systems or Swarm</td><td class="d">6.4%</td><td><code>cgg_crate_streak 10</code></td></tr>
-      <tr><td class="evil"><b>Trap: BOOM</b></td><td>The crate blows up on you</td><td class="d">3.2%</td><td><code>cgg_crate_boom 5</code></td></tr>
-      <tr><td class="evil"><b>Trap: Mortars</b></td><td>A mortar lands on you</td><td class="d">6.4%</td><td><code>cgg_crate_mortar 10</code></td></tr>
+      <tr><td><b>Skip A Gun</b></td><td>Moves you up one gun (but never to the final gun)</td><td class="d">3.8%</td><td><code>cgg_crate_skip 6</code></td></tr>
+      <tr><td><b>New Attachments</b></td><td>Swaps the attachments on your gun for new random ones</td><td class="d">9.0%</td><td><code>cgg_crate_reroll 14</code></td></tr>
+      <tr><td><b>Bonus Perk</b></td><td>One extra perk until you die</td><td class="d">9.0%</td><td><code>cgg_crate_perk 14</code></td></tr>
+      <tr><td><b>Grenade</b></td><td>A random grenade or gadget</td><td class="d">9.6%</td><td><code>cgg_crate_grenade 15</code></td></tr>
+      <tr><td><b>4 Grenades</b></td><td>A random grenade you can throw 4 times</td><td class="d">6.4%</td><td><code>cgg_crate_grenades4 10</code></td></tr>
+      <tr><td><b>Fast Reload</b></td><td>You reload faster for 30 seconds</td><td class="d">11.5%</td><td><code>cgg_crate_fastreload 18</code></td></tr>
+      <tr><td><b>Invisible</b></td><td>Nobody can see you for 20 seconds</td><td class="d">6.4%</td><td><code>cgg_crate_invisible 10</code></td></tr>
+      <tr><td><b>Immortal</b></td><td>Nothing can hurt you for 10 seconds</td><td class="d">6.4%</td><td><code>cgg_crate_immortal 10</code></td></tr>
+      <tr><td><b>Unlimited Stamina</b></td><td>Run without getting tired for 30 seconds</td><td class="d">10.9%</td><td><code>cgg_crate_stamina 17</code></td></tr>
+      <tr><td><b>Good Modifier</b></td><td>Adds a good gun mod you don't have yet</td><td class="d">10.9%</td><td><code>cgg_crate_goodmod 17</code></td></tr>
+      <tr><td><b>Scorestreak</b></td><td>A special attack or helper. Save it, then crouch and hold Use to call it in</td><td class="d">6.4%</td><td><code>cgg_crate_streak 10</code></td></tr>
+      <tr><td class="evil"><b>Trap: BOOM</b></td><td>It's a trap! The box blows up</td><td class="d">3.2%</td><td><code>cgg_crate_boom 5</code></td></tr>
+      <tr><td class="evil"><b>Trap: Mortars</b></td><td>It's a trap! A bomb lands on you</td><td class="d">6.4%</td><td><code>cgg_crate_mortar 10</code></td></tr>
     </table></div>
-    <p class="note">Change any chance in the console, for example <code>seta cgg_crate_streak 30</code>. The numbers are weights, not percentages: each reward's chance is its weight divided by the total of all of them, and 0 means never.</p>
-  </div>
-</section>
-
-<section id="roulette">
-  <div class="wrap two">
-    <div>
-      <h2><small>Every 3 minutes</small>Roulette wheel</h2>
-      <p class="sub">The wheel spins at the top of the screen and lands on one of five outcomes.</p>
-      <div class="wheel"><span style="color:#ff5a4f">Juggernaut</span><span style="color:#ffd04a">Marked</span><span style="color:#5ec8ff">Mulligan</span><span style="color:#ff5a4f">Boom</span><span style="color:#6be08e">Sticks and Stones</span></div>
-    </div>
-    <div class="panel"><table>
-      <tr><th>Result</th><th>Effect</th></tr>
-      <tr><td><b>Juggernaut</b></td><td>Last place gets 30x health until they die</td></tr>
-      <tr><td><b>Marked</b></td><td>First place shows on the minimap for 30 seconds</td></tr>
-      <tr><td><b>Mulligan</b></td><td>Everyone gets new attachments and perks</td></tr>
-      <tr><td><b>BOOM</b></td><td>A quarter of the lobby explodes (no penalty)</td></tr>
-      <tr><td><b>Sticks and Stones</b></td><td>No reserve ammo for 20 seconds, everyone gets 2 tomahawks, and tomahawk kills humiliate</td></tr>
-    </table></div>
+    <p class="note"><b>What are the codes?</b> They let the host change how often each prize shows up. A bigger number means more often, and 0 means never. Example: <code>seta cgg_crate_streak 30</code>. <a href="#settings">How to use codes</a>.</p>
   </div>
 </section>
 
 <section id="events">
   <div class="wrap">
-    <h2><small>Faster and faster</small>Random events</h2>
-    <p class="sub">The first event hits at 1:30. Each one after that comes 10% sooner, until there's one every 30 seconds. A timer shows how long each has left.</p>
+    <h2><small>Faster and faster</small>Roulette wheel events</h2>
+    <p class="sub">A wheel spins at the top of your screen and picks something crazy to happen. The first spin is 3 minutes into the match. After that, spins come a little faster each time. A timer at the bottom left shows how long some events have left.</p>
+    <div class="card spin">
+      <div class="k lbl">Roulette wheel</div>
+      <div class="slot" id="slot">Try it!</div>
+      <p class="what" id="what" aria-live="polite">Press the button to see what you'd get. It uses the same events and chances as the game.</p>
+      <button type="button" class="btn primary" id="spin">Spin the wheel</button>
+    </div>
     <div class="panel"><table>
-      <tr><th>Event</th><th>Lasts</th><th>Effect</th></tr>
-      <tr><td><b>Leave A Gift</b></td><td class="d">90 s</td><td>Everyone who dies drops a live grenade</td></tr>
-      <tr><td><b>Staminup</b></td><td class="d">2 min</td><td>Unlimited sprint for everyone</td></tr>
-      <tr><td><b>Headshot223</b></td><td class="d">20 s</td><td>Only headshots do damage (knives and explosives still kill)</td></tr>
-      <tr><td><b>Supply Drops</b></td><td class="d">30 s</td><td>10 extra care packages rain down</td></tr>
-      <tr><td><b>Clankers!!!</b></td><td class="d">1 min</td><td>Up to 4 bots join the match</td></tr>
-      <tr><td><b>Watch The Skies</b></td><td class="d">2 min</td><td>A mortar strike every 8 seconds</td></tr>
-      <tr><td><b>Rocket Rifle</b></td><td class="d">10 s</td><td>Every shot also fires a rocket</td></tr>
-      <tr><td><b>One Shot</b></td><td class="d">10 s</td><td>Every bullet kills in one hit</td></tr>
-      <tr><td><b>Lightning Rounds</b></td><td class="d">30 s</td><td>Every hit zaps players near the target</td></tr>
-      <tr><td><b>Unlimited Lethals</b></td><td class="d">30 s</td><td>A new random lethal after every throw</td></tr>
-      <tr><td><b>Damn Its Got Some Kick!</b></td><td class="d">30 s</td><td>Recoil is 10x stronger</td></tr>
-      <tr><td><b>Humiliated</b></td><td class="d">30 s</td><td>Humiliations knock you back 2 guns</td></tr>
-      <tr><td><b>Zombie Horde</b></td><td class="d">rest of match</td><td>Up to 20 knife-only zombies join with one life each; 3 hits kill you</td></tr>
-      <tr><td><b>Hellhounds</b></td><td class="d">until killed</td><td>2 attack dogs per player (8 at most) hunt everyone</td></tr>
-      <tr><td><b>Leroy</b></td><td class="d">about 1 min</td><td>Charges on sight and kills on touch. Kill him for bonus rewards</td></tr>
-      <tr><td><b>Elasticity</b></td><td class="d">30 s</td><td>Bodies go flying</td></tr>
+      <tr><th>Event</th><th>Lasts</th><th>Effect</th><th>Chance</th></tr>
+      <tr><td><b>Leave A Gift</b></td><td class="d">90 s</td><td>When you die, you drop a live grenade. Don't stand near bodies!</td><td class="d">4.9%</td></tr>
+      <tr><td><b>Staminup</b></td><td class="d">2 min</td><td>Everyone can run forever without getting tired</td><td class="d">4.9%</td></tr>
+      <tr><td><b>Headshot223</b></td><td class="d">20 s</td><td>Only headshots hurt. Knives and explosions still work</td><td class="d">4.9%</td></tr>
+      <tr><td><b>Supply Drops</b></td><td class="d">30 s</td><td>10 extra care packages fall from the sky</td><td class="d">4.9%</td></tr>
+      <tr><td><b>Clankers!!!</b></td><td class="d">1 min</td><td>Up to 4 computer players join the fight</td><td class="d">4.9%</td></tr>
+      <tr><td><b>Watch The Skies</b></td><td class="d">2 min</td><td>Bombs fall somewhere on the map every 8 seconds</td><td class="d">4.9%</td></tr>
+      <tr><td><b>Rocket Rifle</b></td><td class="d">10 s</td><td>Every shot also fires a rocket</td><td class="d">4.9%</td></tr>
+      <tr><td><b>One Shot</b></td><td class="d">10 s</td><td>Every bullet kills in one hit</td><td class="d">4.9%</td></tr>
+      <tr><td><b>Lightning Rounds</b></td><td class="d">30 s</td><td>When you hit someone, lightning zaps players near them</td><td class="d">4.9%</td></tr>
+      <tr><td><b>Unlimited Lethals</b></td><td class="d">30 s</td><td>Throw a grenade and you get a new random one right away</td><td class="d">4.9%</td></tr>
+      <tr><td><b>Damn Its Got Some Kick!</b></td><td class="d">30 s</td><td>Guns jump 10 times more when you shoot</td><td class="d">4.9%</td></tr>
+      <tr><td><b>Humiliated</b></td><td class="d">30 s</td><td>Getting killed with a knife or tomahawk knocks you back 2 guns, not 1</td><td class="d">4.9%</td></tr>
+      <tr><td><b>Zombie Horde</b></td><td class="d">rest of match</td><td>Up to 20 zombies join. They only use their claws and have one life each, but 3 hits kill you</td><td class="d">4.9%</td></tr>
+      <tr><td><b>Hellhounds</b></td><td class="d">until killed</td><td>Attack dogs hunt everyone: 2 for each player, 8 at most. Every 2nd time a dog kills you, you go back a gun</td><td class="d">4.9%</td></tr>
+      <tr><td><b>Leroy</b></td><td class="d">about 2 min</td><td>A giant hillbilly who charges at anyone he sees. One touch kills you. Kill him to win a perk and 3 bonuses</td><td class="d">4.9%</td></tr>
+      <tr><td><b>Elasticity</b></td><td class="d">30 s</td><td>Bodies fly much farther than normal</td><td class="d">4.9%</td></tr>
+      <tr><td><b>Ice Rink</b></td><td class="d">30 s</td><td>The floor turns to ice, so everyone slides around</td><td class="d">4.9%</td></tr>
+      <tr><td><b>Juggernaut</b></td><td class="d">until they die</td><td>The player in last place gets 30 times more health, and an icon over their head</td><td class="d">0.5%</td></tr>
+      <tr><td><b>Marked</b></td><td class="d">30 s</td><td>Everyone can see the player in first place on the map</td><td class="d">4.9%</td></tr>
+      <tr><td><b>Mulligan</b></td><td class="d">instant</td><td>Everyone gets new attachments and new perks</td><td class="d">4.9%</td></tr>
+      <tr><td><b>BOOM</b></td><td class="d">instant</td><td>A quarter of the players blow up (at least 1). It doesn't knock them back a gun</td><td class="d">1.5%</td></tr>
+      <tr><td><b>Sticks and Stones</b></td><td class="d">20 s</td><td>No spare ammo! Everyone gets 2 tomahawks that kill in one hit and knock people back a gun</td><td class="d">4.9%</td></tr>
+      <tr><td class="legend"><b>Legendary Jackpot</b></td><td class="d">instant</td><td>Everyone gets a legendary mod on their gun. It can only happen once a match</td><td class="d">1%</td></tr>
     </table></div>
+    <p class="note"><b>Chance</b> is how likely each event is on one spin. The wheel never lands on any of its last 3 events. The host can <a href="#settings">change the chances of the rare ones</a>.</p>
     <div class="bar"><i style="width:100%"></i></div>
+  </div>
+</section>
+
+<section id="words">
+  <div class="wrap">
+    <h2><small>New to this?</small>What the words mean</h2>
+    <div class="panel"><table>
+      <tr><td><b>Attachment</b></td><td>An extra part on your gun, like a scope or a bigger magazine.</td></tr>
+      <tr><td><b>Perk</b></td><td>A skill you have all match, like running faster or making less noise.</td></tr>
+      <tr><td><b>Build</b></td><td>The exact set of attachments and mods on your gun.</td></tr>
+      <tr><td><b>Humiliation</b></td><td>Killing someone with a knife or tomahawk. It knocks them back one gun.</td></tr>
+      <tr><td><b>Host</b></td><td>The person who starts the match. Their settings count for everyone.</td></tr>
+      <tr><td><b>Bot</b></td><td>A player controlled by the computer.</td></tr>
+      <tr><td><b>Ammo and reserve</b></td><td>Reserve is the spare ammo you reload from.</td></tr>
+      <tr><td><b>Scorestreak</b></td><td>A special attack or helper you can call in, like a spy plane.</td></tr>
+    </table></div>
   </div>
 </section>
 
@@ -304,7 +354,7 @@
       <p><b>How to use it</b></p>
       <p>1. Save the file somewhere easy, like your <b>Desktop</b>.<br>2. <b>Close the game</b>, then double-click the file. If your browser warns you, choose <b>Keep</b>. If Windows says it protected your PC, click <b>More info</b>, then <b>Run anyway</b>.<br>3. Wait for Plutonium to open. In multiplayer click <b>Mods</b>, then <b>Chaos Gun Game</b>.<br>4. Next time, start the game with this file and you stay up to date.</p>
       <p><b>What it does</b></p>
-      <p>&bull; Asks GitHub what the newest release is.<br>&bull; If you don't have it, downloads it (about 25 MB) and puts it in your <code>mods</code> folder.<br>&bull; Keeps your previous copy in a folder called <code>chaos_gun_game_old</code>.<br>&bull; Opens Plutonium. If the update fails, it tells you why and still lets you play.</p>
+      <p>&bull; Checks if there is a newer version of the mod.<br>&bull; If you don't have it, downloads it (about 25 MB) and puts it in your <code>mods</code> folder.<br>&bull; Keeps your previous copy in a folder called <code>chaos_gun_game_old</code>.<br>&bull; Opens Plutonium. If the update fails, it tells you why and still lets you play.</p>
       <p class="note">Windows only. It does not install BO2 or Plutonium, or the Classic version. It is a plain text file, so you can right-click it and choose <b>Edit</b> to read exactly what it runs. Not working? Use the steps below.</p></div>
     <ol class="how">
       <li><h3>Download the mod</h3>
@@ -340,21 +390,48 @@
 
 <section id="settings">
   <div class="wrap">
-    <h2><small>Tweak it in-game</small>Settings</h2>
-    <p class="sub">Open the console with <code>~</code>, type a command and start or restart the match. The full list is in the <a href="https://github.com/AKkingStudio/ChaosGunGame-BO2#settings">README</a>.</p>
+    <h2><small>Make it your own</small>Settings</h2>
+    <p class="sub">The host can change almost anything by typing a code in the game.</p>
+    <div class="grid" style="margin-bottom:22px">
+      <div class="card"><span class="k">Step 1</span><h3>Open the console</h3><p>In the game, press the <kbd>~</kbd> key. It's under <kbd>Esc</kbd>. A box to type in appears.</p></div>
+      <div class="card"><span class="k">Step 2</span><h3>Type a code</h3><p>Copy a code from the list, change the number if you want, and press <kbd>Enter</kbd>. In most codes, <b>1</b> is on and <b>0</b> is off.</p></div>
+      <div class="card"><span class="k">Step 3</span><h3>Start a new match</h3><p>Your change is saved for next time. To undo it, type the code again with the normal number.</p></div>
+    </div>
     <div class="panel"><table>
-      <tr><th>Command</th><th>Default</th><th>What it does</th></tr>
-      <tr><td><code>seta cgg_allow_evilmods 0</code></td><td>1</td><td>Host switches: also _mods, _goodmods, _legendary, _bots, _dogs, _leroy, _finalgun</td></tr>
-      <tr><td><code>seta cgg_bots 4</code></td><td>0</td><td>Add bots (BO2 doesn't normally allow them in Gun Game)</td></tr>
-      <tr><td><code>seta cgg_minatt 2</code></td><td>1</td><td>Fewest attachments per gun</td></tr>
-      <tr><td><code>seta cgg_maxatt 5</code></td><td>4</td><td>Most attachments per gun</td></tr>
-      <tr><td><code>seta cgg_mod_vampire 0</code></td><td>10</td><td>How often each gun mod is picked, 0 = never (explosive, uranium, rubber and loud start at 4)</td></tr>
-      <tr><td><code>seta cgg_modchance 50</code></td><td>75</td><td>Chance of a custom gun mod (and of each extra one), in %</td></tr>
-      <tr><td><code>seta cgg_crateinterval 30</code></td><td>60</td><td>Seconds between care packages</td></tr>
-      <tr><td><code>seta cgg_eventinterval 90</code></td><td>90</td><td>Seconds before the first event</td></tr>
-      <tr><td><code>seta cgg_roulette 0</code></td><td>1</td><td>Turn the roulette wheel off</td></tr>
-      <tr><td><code>seta cgg_crate_streak 30</code></td><td>10</td><td>Care package reward chances (one setting per reward, see the README)</td></tr>
+      <tr><th>What you want</th><th>Type this</th><th>Normal</th></tr>
+      <tr><th colspan="3" class="grp">Turn things on or off</th></tr>
+      <tr><td>Turn off all gun mods</td><td><code>seta cgg_allow_mods 0</code></td><td class="d">On (1)</td></tr>
+      <tr><td>Turn off good mods</td><td><code>seta cgg_allow_goodmods 0</code></td><td class="d">On (1)</td></tr>
+      <tr><td>Turn off evil mods</td><td><code>seta cgg_allow_evilmods 0</code></td><td class="d">On (1)</td></tr>
+      <tr><td>Turn off legendary mods</td><td><code>seta cgg_allow_legendary 0</code></td><td class="d">On (1)</td></tr>
+      <tr><td>Stop mods from combining</td><td><code>seta cgg_allow_combine 0</code></td><td class="d">On (1)</td></tr>
+      <tr><td>Turn off the evil final gun, so the Ballistic Knife is last</td><td><code>seta cgg_allow_finalgun 0</code></td><td class="d">On (1)</td></tr>
+      <tr><td>Turn off all wheel events</td><td><code>seta cgg_events 0</code></td><td class="d">On (1)</td></tr>
+      <tr><td>Skip the wheel animation, so events just start</td><td><code>seta cgg_roulette 0</code></td><td class="d">On (1)</td></tr>
+      <tr><td>Turn off events with bots (Clankers and Zombie Horde)</td><td><code>seta cgg_allow_bots 0</code></td><td class="d">On (1)</td></tr>
+      <tr><td>Turn off Hellhounds</td><td><code>seta cgg_allow_dogs 0</code></td><td class="d">On (1)</td></tr>
+      <tr><td>Turn off Leroy</td><td><code>seta cgg_allow_leroy 0</code></td><td class="d">On (1)</td></tr>
+      <tr><td>Turn off the custom voice lines</td><td><code>seta cgg_allow_voicelines 0</code></td><td class="d">On (1)</td></tr>
+      <tr><th colspan="3" class="grp">Change the guns</th></tr>
+      <tr><td>Everyone gets the same guns, attachments and mods</td><td><code>seta cgg_sameladder 1</code></td><td class="d">Off (0)</td></tr>
+      <tr><td>Everyone gets their own list of guns</td><td><code>seta cgg_ownguns 1</code></td><td class="d">Off (0)</td></tr>
+      <tr><td>How many guns are in a match</td><td><code>seta cgg_guncount 20</code></td><td class="d">20</td></tr>
+      <tr><td>Fewest attachments on a gun</td><td><code>seta cgg_minatt 2</code></td><td class="d">1</td></tr>
+      <tr><td>Most attachments on a gun</td><td><code>seta cgg_maxatt 4</code></td><td class="d">4</td></tr>
+      <tr><td>Chance of a gun mod, out of 100</td><td><code>seta cgg_modchance 50</code></td><td class="d">75</td></tr>
+      <tr><td>How many perks you get</td><td><code>seta cgg_perks 3</code></td><td class="d">3</td></tr>
+      <tr><th colspan="3" class="grp">Change the timing and chances</th></tr>
+      <tr><td>Seconds until the first wheel spin</td><td><code>seta cgg_eventinterval 120</code></td><td class="d">180</td></tr>
+      <tr><td>How much sooner each spin comes, in percent (0 = never speeds up)</td><td><code>seta cgg_eventspeedup 5</code></td><td class="d">5</td></tr>
+      <tr><td>Seconds between care packages</td><td><code>seta cgg_crateinterval 30</code></td><td class="d">60</td></tr>
+      <tr><td>How often the wheel lands on Juggernaut (most events are 10)</td><td><code>seta cgg_juggernautweight 1</code></td><td class="d">1</td></tr>
+      <tr><td>How often the wheel lands on BOOM (most events are 10)</td><td><code>seta cgg_boomweight 3</code></td><td class="d">3</td></tr>
+      <tr><td>Chance of the Legendary Jackpot, out of 100</td><td><code>seta cgg_jackpotchance 1</code></td><td class="d">1</td></tr>
+      <tr><th colspan="3" class="grp">Add players</th></tr>
+      <tr><td>Add 4 computer players</td><td><code>seta cgg_bots 4</code></td><td class="d">0</td></tr>
+      <tr><td>How good they are: 0 easy, 1 normal, 2 hard, 3 veteran</td><td><code>seta cgg_botdiff 1</code></td><td class="d">1</td></tr>
     </table></div>
+    <p class="note">There are more codes in the <a href="https://github.com/AKkingStudio/ChaosGunGame-BO2#settings">full list on GitHub</a>.</p>
   </div>
 </section>
 
@@ -379,9 +456,11 @@
   <div class="wrap">
     <p style="margin:0 0 14px"><b style="color:var(--text)">3D model credits</b> (all <a href="http://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>):
     <a href="https://skfb.ly/ptzMu">"Model 1891/1938 Carcano Rifle"</a> by Arquebus ·
-    <a href="https://skfb.ly/oxFNS">"Bullet 7.35×51mm carcano"</a> by CN08.
+    <a href="https://skfb.ly/oxFNS">"Bullet 7.35×51mm carcano"</a> by CN08 ·
+    <a href="https://sketchfab.com/3d-models/earl-07-797ca9a782f648a7adbe6c77ce434000">"Earl 07"</a> by <a href="https://sketchfab.com/RCoryCollins">RCoryCollins</a> (Leroy) ·
+    <a href="https://sketchfab.com/3d-models/gyrojet-extras-e2927b53318c4bee8df29681ed28521b">"Gyrojet Extras"</a> by <a href="https://sketchfab.com/3D-Models-Geek">Vasily</a> (Gyrojet).
     Models were resized, re-rigged and animated for Black Ops II.</p>
-    <p style="margin:0 0 14px"><b style="color:var(--text)">Audio thanks:</b> the YouTube video <a href="https://www.youtube.com/watch?v=T7r0OtXcnTs">"COD Zombies Ray Gun Sounds"</a>, for helping get the right audio for the Ray Gun.</p>
+    <p style="margin:0 0 14px"><b style="color:var(--text)">Audio thanks:</b> the YouTube video <a href="https://www.youtube.com/watch?v=T7r0OtXcnTs">"COD Zombies Ray Gun Sounds"</a>, for helping get the right audio for the Ray Gun. Leroy's yell uses the audio from <a href="https://www.youtube.com/watch?v=yOMj7WttkOA">"Leeroy Jenkins - Sound Effect HD"</a>. The Gyrojet's shot was made with the help of <a href="https://freesound.org/people/hz37/sounds/581773/">"Shoot 1 HZA 01-08-2021"</a> by <a href="https://freesound.org/people/hz37/">hz37</a> on Freesound.</p>
     Chaos Gun Game by AKkingStudio · Free software under the <a href="https://github.com/AKkingStudio/ChaosGunGame-BO2/blob/main/LICENSE">GPL-3.0</a> ·
     Unofficial fan mod, not affiliated with Activision, Treyarch or Plutonium.
   </div>
@@ -393,6 +472,27 @@
     if (!navigator.clipboard) return fail();
     navigator.clipboard.writeText(t.textContent).then(function () { b.textContent = "Copied!"; }, fail);
   });
+  (function () {
+    // same rules as the game: chances from the table below, never one of the last 3
+    var ev = [].slice.call(document.querySelectorAll("#events table tr")).slice(1).map(function (t) {
+      var c = t.children; return { n: c[0].textContent, d: c[2].textContent, w: parseFloat(c[3].textContent) };
+    });
+    var slot = document.getElementById("slot"), what = document.getElementById("what"), btn = document.getElementById("spin"), past = [];
+    btn.addEventListener("click", function () {
+      var o = ev.filter(function (x) { return past.indexOf(x) < 0; }), sum = 0, win = o[0];
+      o.forEach(function (x) { sum += x.w; });
+      var roll = Math.random() * sum;
+      for (var i = 0; i < o.length; i++) { roll -= o[i].w; if (roll < 0) { win = o[i]; break; } }
+      past = past.concat(win).slice(-3); btn.disabled = true; slot.className = "slot"; what.textContent = "";
+      var k = 0, delay = 50;
+      function done() { slot.textContent = win.n; slot.className = "slot win"; what.textContent = win.d + "."; btn.disabled = false; btn.textContent = "Spin again"; }
+      if (matchMedia("(prefers-reduced-motion:reduce)").matches) return done();
+      (function step() {
+        if (k++ >= 18) return done();
+        slot.textContent = ev[Math.floor(Math.random() * ev.length)].n; setTimeout(step, delay); delay *= 1.15;
+      })();
+    });
+  })();
   document.getElementById("fb").addEventListener("submit", function (e) {
     e.preventDefault();
     var f = e.target.elements;
