@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.5.1 - Draft bot fix
+
+Two downloads: **ChaosGunGame-v1.5.1.zip** (full) and **ChaosGunGame-v1.5.1-Classic.zip** (normal guns, same as 1.5).
+
+- **Chaos TDM Draft:** Gun Game's bot difficulty no longer carries over. The mode has its own setting, `cdraft_botdiff`.
+
 ## 1.5 - Chaos TDM Draft
 
 Two downloads: **ChaosGunGame-v1.5.zip** (full, with the custom guns and the new mode) and **ChaosGunGame-v1.5-Classic.zip** (normal guns, Gun Game only). Host and friends should all update: everyone's files have to match.

@@ -19,7 +19,8 @@ Comes with the **Full** version, next to Gun Game. Two teams, **one life per rou
 To play it, load **Chaos Gun Game** from the Mods menu, start a private match and set the game mode to **Chaos TDM Draft**.
 
 - **Keyboard:** A / D to move between cards, Space to select. **Controller:** D-pad and the jump button.
-- Bots fill the match up to 6 players. The host can type `seta cdraft_bots 0` in the console before starting to turn them off.
+- Bots fill the match up to 6 players. The host can type `seta cdraft_bots 0` in the console before starting to turn them off, or `seta cdraft_botdiff 1` for how good they are (0 easy, 1 normal, 2 hard, 3 veteran).
+- Gun Game settings (everything starting with `cgg_`) don't change this mode.
 - It is an early test, so expect bugs.
 
 ## Auto updater

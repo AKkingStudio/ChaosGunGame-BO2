@@ -1,4 +1,4 @@
-// Chaos TDM Draft - test build 0.21
+// Chaos TDM Draft - test build 0.22
 // Two teams, one life per round, last team alive wins the round.
 // (The mode's short code is "hack" because BO2's settings menu already knows that unused name.)
 #include common_scripts\utility;
@@ -2741,6 +2741,7 @@ clt_roundswitch()
 
 // Fills the match with bots so one person can test, before the first round.
 // seta cdraft_bots 6 = fill up to 6 players in total, 0 = no bots.
+// seta cdraft_botdiff 1 = bot difficulty: 0 easy, 1 normal, 2 hard, 3 veteran.
 clt_testbots()
 {
     level endon( "game_ended" );
@@ -2750,6 +2751,15 @@ clt_testbots()
     want = getdvarint( "cdraft_bots" );
     if ( want <= 0 )
         return;
+    // This mode has its own bot difficulty. Gun Game's (cgg_botdiff) would
+    // otherwise still be set from the last match.
+    if ( getdvar( "cdraft_botdiff" ) == "" )
+        setdvar( "cdraft_botdiff", "1" );
+    diff = getdvarint( "cdraft_botdiff" );
+    if ( diff < 0 || diff > 3 )
+        diff = 1;
+    setdvar( "bot_difficulty", diff );
+    level.bot_difficulty = undefined;       // forget the one that was already read
     maps\mp\bots\_bot::bot_set_difficulty();
     if ( isdefined( game[ "clt_botsdone" ] ) )
         return;
