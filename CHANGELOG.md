@@ -1,9 +1,12 @@
 # Changelog
 
-## Chaos TDM Draft - first test build
+## 1.5 - Chaos TDM Draft
 
-- A brand new game mode, as its own mod in `mod/last_team_standing`: two teams, one life per round, and you draft your loadout from cards. See the README for how to install it.
-- Chaos Gun Game itself has not changed.
+Two downloads: **ChaosGunGame-v1.5.zip** (full, with the custom guns and the new mode) and **ChaosGunGame-v1.5-Classic.zip** (normal guns, Gun Game only). Host and friends should all update: everyone's files have to match.
+
+- **New game mode: Chaos TDM Draft (test version, Full only).** Two teams, one life per round, first to 6 round wins. You draft your loadout from cards between rounds. Pick it from the game mode list in a private match.
+- **New perk: Tank.** You spawn with double health.
+- **New perk: Speedster.** You run 50% faster.
 
 ## 1.4 - Gyrojet, combinations and the new roulette wheel
 

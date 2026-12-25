@@ -2,28 +2,25 @@
 
 A **Black Ops II** multiplayer mod for **[Plutonium](https://plutonium.pw/)** that turns Gun Game into chaos: random guns, random attachment builds for every player, random perks, care packages and a roulette wheel that picks random events faster and faster.
 
-> Only changes **Gun Game**. Every other mode plays normally, even with the mod loaded.
+> Changes **Gun Game** and adds a new mode, **Chaos TDM Draft**. Every other mode plays normally, even with the mod loaded.
 
 **Website:** https://akkingstudio.github.io/ChaosGunGame-BO2/
 
 ---
 
-> **New in 1.4:** the Gyrojet, four new gun mods, mod combinations, one roulette wheel for every event, Ice Rink, new fonts and sounds, and a [settings builder](https://akkingstudio.github.io/ChaosGunGame-BO2/#builder). See the **[full change list](CHANGELOG.md)**.
+> **New in 1.5:** a brand new game mode, **Chaos TDM Draft** (test version), and two new perks, **Tank** and **Speedster**. See the **[full change list](CHANGELOG.md)**.
 
 ---
 
-## Chaos TDM Draft (test build)
+## Chaos TDM Draft (new game mode, test version)
 
-A second mod with a brand new game mode. Two teams, **one life per round**, first team to **6 round wins**. Between rounds you pick cards to build your loadout: a pistol, attachments, modifiers, perks, then a primary. If a round goes on too long, the roulette wheel starts rolling events.
+Comes with the **Full** version, next to Gun Game. Two teams, **one life per round**, first team to **6 round wins**. Between rounds you pick cards to build your loadout: a pistol, attachments, modifiers, perks, then a primary. If a round goes on too long, the roulette wheel starts rolling events.
 
-> This is an early test, so expect bugs. It is not part of the normal download or the auto updater.
+To play it, load **Chaos Gun Game** from the Mods menu, start a private match and set the game mode to **Chaos TDM Draft**.
 
-1. **[Download everything as a ZIP](https://github.com/AKkingStudio/ChaosGunGame-BO2/archive/refs/heads/main.zip)** and extract it.
-2. Copy the folder **`mod/last_team_standing`** into `%localappdata%\Plutonium\storage\t6\mods\`. Don't rename it: everyone needs the same folder name and the same files.
-3. In Plutonium multiplayer open **Mods** and pick **Chaos TDM Draft (TEST)**.
-4. Start a private match and set the game mode to **Chaos TDM Draft**.
-
-Bots fill the match up to 6 players. The host can type `seta cdraft_bots 0` in the console to turn them off.
+- **Keyboard:** A / D to move between cards, Space to select. **Controller:** D-pad and the jump button.
+- Bots fill the match up to 6 players. The host can type `seta cdraft_bots 0` in the console before starting to turn them off.
+- It is an early test, so expect bugs.
 
 ## Auto updater
 
@@ -98,6 +95,8 @@ Prints your perks, attachments and every custom mod on your gun as on-screen mes
 - Every player gets **3 random perks** for the whole match.
 - Custom perk **Turtle**: you also get a riot shield.
 - Custom perk **Lung Extensions**: unlimited stamina. If you'd get unlimited stamina again (Staminup event or a care package), you run 20% faster instead.
+- Custom perk **Tank**: you spawn with double health.
+- Custom perk **Speedster**: you run 50% faster.
 
 ### Care packages
 - One drops **at the start of the match** and then **every 60 seconds**.

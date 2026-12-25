@@ -87,6 +87,8 @@ init()
     level.rgg_perkpool[ level.rgg_perkpool.size ] = "Ghost|specialty_gpsjammer";
     level.rgg_perkpool[ level.rgg_perkpool.size ] = "Engineer|specialty_detectexplosive,specialty_showenemyequipment";
     level.rgg_perkpool[ level.rgg_perkpool.size ] = "^5Lung Extensions|specialty_unlimitedsprint";   // custom: unlimited stamina
+    level.rgg_perkpool[ level.rgg_perkpool.size ] = "^5Tank|tank";             // custom: spawn with double health
+    level.rgg_perkpool[ level.rgg_perkpool.size ] = "^5Speedster|speedster";   // custom: run 50% faster
 
     // Care packages
     // Bots (BO2 normally doesn't allow bots in Gun Game)
@@ -1026,12 +1028,32 @@ rgg_applyperks()
         self rgg_setperkbundle( self.rgg_bonusperk );
 }
 
+// Does the player have this custom perk (match perk or care package bonus)?
+rgg_hascustomperk( entry )
+{
+    if ( isdefined( self.rgg_perks ) && rgg_inarray( self.rgg_perks, entry ) )
+        return 1;
+    return isdefined( self.rgg_bonusperk ) && self.rgg_bonusperk == entry;
+}
+
+// Tank: double max health for this life. The Juggernaut keeps his own health.
+rgg_givetank()
+{
+    if ( self rgg_iszombie() || !self rgg_hascustomperk( "^5Tank|tank" ) )
+        return;
+    if ( isdefined( self.rgg_isjug ) && self.rgg_isjug )
+        return;
+    self.maxhealth = self.maxhealth * 2;
+    self.health = self.maxhealth;
+    self rgg_restartregen();
+}
+
 rgg_setperkbundle( entry )
 {
     parts = strtok( entry, "|" );
     specs = strtok( parts[ 1 ], "," );
     for ( i = 0; i < specs.size; i++ )
-        if ( specs[ i ] != "turtle" )      // not a real perk: rgg_turtlewatch gives the shield
+        if ( specs[ i ] != "turtle" && specs[ i ] != "tank" && specs[ i ] != "speedster" )      // not a real perk: rgg_turtlewatch gives the shield
             self setperk( specs[ i ] );
 }
 
@@ -1279,6 +1301,8 @@ rgg_givecratereward()
         {
             self.rgg_bonusperk = options[ randomint( options.size ) ];
             self rgg_setperkbundle( self.rgg_bonusperk );
+            if ( self.rgg_bonusperk == "^5Tank|tank" )
+                self rgg_givetank();
             self iprintlnbold( "^2Care package: BONUS PERK - " + rgg_perkname( self.rgg_bonusperk ) + " (until you die)" );
             self thread rgg_clearbonusondeath();
         }
@@ -3759,6 +3783,8 @@ rgg_spawnwatch()
         if ( isalive( self ) )
             self rgg_ensurebuild();
         if ( isalive( self ) )
+            self rgg_givetank();
+        if ( isalive( self ) )
             self rgg_givesouls();
         if ( isalive( self ) && !self rgg_iszombie() && isdefined( level.rgg_event_lethals ) && level.rgg_event_lethals )
             self rgg_giverandomlethal();
@@ -4090,6 +4116,8 @@ rgg_leroyreward()
     {
         self.rgg_bonusperk = options[ randomint( options.size ) ];
         self rgg_setperkbundle( self.rgg_bonusperk );
+        if ( self.rgg_bonusperk == "^5Tank|tank" )
+            self rgg_givetank();
         self thread rgg_clearbonusondeath();
         self iprintlnbold( "^2Leroy reward: " + rgg_perkname( self.rgg_bonusperk ) + " (until you die)" );
     }
@@ -5485,16 +5513,22 @@ rgg_speedwatch()
         if ( isdefined( self.rgg_zombie ) && self.rgg_zombie )
             continue;
         want = 1.0;
+        boosted = 0;
         if ( isdefined( self.rgg_heavy ) && self.rgg_heavy )
             want = 0.75;
         if ( isalive( self ) && self rgg_haslung() &&
             ( ( isdefined( level.rgg_event_stamina ) && level.rgg_event_stamina ) || ( isdefined( self.rgg_cratestamina ) && self.rgg_cratestamina ) || ( isdefined( self.rgg_dracstamina ) && self.rgg_dracstamina ) ) )
+        {
             want = want * 1.2;
+            boosted = 1;
+        }
+        if ( isalive( self ) && self rgg_hascustomperk( "^5Speedster|speedster" ) )
+            want = want * 1.5;
         if ( want != last )
         {
             self setmovespeedscale( want );
             last = want;
-            if ( want > 1.1 )
+            if ( boosted )
                 self iprintln( "^5Lung Extensions: ^7extra stamina turned into extra speed!" );
         }
     }
