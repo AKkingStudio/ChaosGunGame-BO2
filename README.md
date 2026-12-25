@@ -12,6 +12,19 @@ A **Black Ops II** multiplayer mod for **[Plutonium](https://plutonium.pw/)** th
 
 ---
 
+## Chaos TDM Draft (test build)
+
+A second mod with a brand new game mode. Two teams, **one life per round**, first team to **6 round wins**. Between rounds you pick cards to build your loadout: a pistol, attachments, modifiers, perks, then a primary. If a round goes on too long, the roulette wheel starts rolling events.
+
+> This is an early test, so expect bugs. It is not part of the normal download or the auto updater.
+
+1. **[Download everything as a ZIP](https://github.com/AKkingStudio/ChaosGunGame-BO2/archive/refs/heads/main.zip)** and extract it.
+2. Copy the folder **`mod/last_team_standing`** into `%localappdata%\Plutonium\storage\t6\mods\`. Don't rename it: everyone needs the same folder name and the same files.
+3. In Plutonium multiplayer open **Mods** and pick **Chaos TDM Draft (TEST)**.
+4. Start a private match and set the game mode to **Chaos TDM Draft**.
+
+Bots fill the match up to 6 players. The host can type `seta cdraft_bots 0` in the console to turn them off.
+
 ## Auto updater
 
 Windows: download [Play-Chaos-Gun-Game.bat](Play-Chaos-Gun-Game.bat), close the game and double-click it. It installs the newest Full version from the latest release, keeps your previous copy as `chaos_gun_game_old`, then opens Plutonium.

@@ -1,5 +1,10 @@
 # Changelog
 
+## Chaos TDM Draft - first test build
+
+- A brand new game mode, as its own mod in `mod/last_team_standing`: two teams, one life per round, and you draft your loadout from cards. See the README for how to install it.
+- Chaos Gun Game itself has not changed.
+
 ## 1.4 - Gyrojet, combinations and the new roulette wheel
 
 Compared with 1.3.2. Two downloads: **ChaosGunGame-v1.4.zip** (full, with the custom guns) and **ChaosGunGame-v1.4-Classic.zip** (normal guns only). Host and friends should all download again: in the full version, everyone's `mod.ff` and `mod.all.sabl` have to match.
