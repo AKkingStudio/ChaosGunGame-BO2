@@ -2,13 +2,15 @@
 
 A **Black Ops II** multiplayer mod for **[Plutonium](https://plutonium.pw/)** that turns Gun Game into chaos: random guns, random attachment builds for every player, random perks, care packages and a roulette wheel that picks random events faster and faster.
 
-> Changes **Gun Game** and adds a new mode, **Chaos TDM Draft**. Every other mode plays normally, even with the mod loaded.
+> Changes **Gun Game** and adds a new mode, **Chaos TDM Draft**. The full version also lets you use its custom guns in your own classes. Everything else about the normal modes stays the same.
 
 **Website:** https://akkingstudio.github.io/ChaosGunGame-BO2/
 
 ---
 
-> **New in 1.5:** a brand new game mode, **Chaos TDM Draft** (test version), and two new perks, **Tank** and **Speedster**. See the **[full change list](CHANGELOG.md)**.
+> **New in 1.6:** the **Winchester 1873**, **Winchester 1897** and **Sawn-Off**, a **Western sniper scope**, the **Dynamite** lethal, the **Duelist** perk in Chaos TDM Draft and four new combinations. See the **[full change list](CHANGELOG.md)**.
+>
+> **Campaigns is not playable yet.** It shows in the game mode menu, but it is still being made.
 
 ---
 
@@ -20,8 +22,14 @@ To play it, load **Chaos Gun Game** from the Mods menu, start a private match an
 
 - **Keyboard:** A / D to move between cards, Space to select. **Controller:** D-pad and the jump button.
 - Bots fill the match up to 6 players. The host can type `seta cdraft_bots 0` in the console before starting to turn them off, or `seta cdraft_botdiff 1` for how good they are (0 easy, 1 normal, 2 hard, 3 veteran).
+- **Blessings** (extra modifiers for your primary) start in round 7. Only the team that lost the last round gets to choose a modifier or a blessing (after a draw, both teams do). Lose 4 rounds in a row and the third blessing is always a legendary one.
 - Gun Game settings (everything starting with `cgg_`) don't change this mode.
+- **Duelist** is a perk card for this mode: your pistol becomes a Python in the left hand and a Sawn-Off in the right.
 - It is an early test, so expect bugs.
+
+## Campaigns (not playable yet)
+
+A new objective mode that is **still being made**. You will see **CAMPAIGNS** under MODDED GAMEMODES in the full version, but you can't pick it yet. The first map will be **Bandits In Transit**.
 
 ## Auto updater
 
@@ -30,7 +38,10 @@ Windows: download [Play-Chaos-Gun-Game.bat](Play-Chaos-Gun-Game.bat), close the 
 ## Features
 
 ### Custom guns (full version)
-Carcano M91/38, Ray Gun, Olympia, M1911, Barrett M82A1, Python and Gyrojet join the random gun pool, with their own animations, sounds and special attachments (**Double Trigger** on the Olympia, **Fan Fire** on the Python). Want stock weapons only? Use **Chaos Gun Game (Classic)**.
+Carcano M91/38, Ray Gun, Olympia, Sawn-Off, Winchester 1873, Winchester 1897, M1911, Barrett M82A1, Python and Gyrojet join the random gun pool, with their own animations, sounds and special attachments (**Double Trigger** on the Olympia and Sawn-Off, the **Bayonet** on the Sawn-Off, **Slam-Fire** on the Winchester 1897, a **Western scope** on the Winchester 1873, **Fan Fire** on the Python). The Gyrojet hits harder the farther its rocket flies: 10 damage under 30 feet, climbing to 65 at 150 to 165 feet, then falling off. Want stock weapons only? Use **Chaos Gun Game (Classic)**.
+
+### Dynamite (full version)
+A new lethal. It throws and sticks like C4, ticks for 7 seconds, then explodes with a bigger and stronger blast than C4. Pick it in the class creator, or find it in Gun Game and Chaos TDM Draft.
 
 ### Pack-a-Punch
 Drops onto the map at the start of the match (shown on the minimap and on screen). Press **Use** to give your gun up to 2 random custom mods it doesn't have (each 75% good, 25% evil). It then flies away and lands somewhere new 30 seconds later.
@@ -91,6 +102,10 @@ Prints your perks, attachments and every custom mod on your gun as on-screen mes
 | **Dracula's Blessing** | Vampire + Blood Bullets | Your bullets do 35% more damage and heal you, and shooting no longer costs you health. Hurting someone also lets you run without getting tired for 5 seconds. |
 | **Booming** | Loudener + Knockback II | Every shot makes a huge crack and sends out a sound wave you can see. Your gun no longer jumps more, and bodies go flying when you kill. |
 | **Optimized** | Grippy + Fast Mag | Everything is faster: reloading, aiming, swapping guns, shooting, and getting ready after a sprint. Your gun also jumps 40% less, up from 25%. The normal Fast Mag attachment counts too. |
+| **Reaper's Blessing** | Soul Reaping + Vampire | Hits heal you. Every kill gives you 75 more max health, and your bullets do 1 more damage, until the match ends. Legendary, so nothing can remove it. |
+| **MOAB Mauler** | Booming + Rocket Shots | Your gun shoots rockets with Booming's crack and sound wave, and all of your explosions reach 25% farther. Legendary, so nothing can remove it. |
+| **Damascus Barrel** | Barrel Choke + Clean Barrel | Every bullet does 20% more damage (up from 10%), and up to 50% more far away (up from 35%). |
+| **Range Fixer** | Barrel Choke + Stabilizer | No damage drop-off: your bullets hit as hard far away as they do up close. Keeps Barrel Choke's bonus and the steadier aim. |
 
 ### Perks
 - Every player gets **3 random perks** for the whole match.
@@ -213,6 +228,7 @@ Change any setting in-game: open the console with the **`~`** key, type the comm
 | `seta cgg_allow_evilmods 1` | 1 | Evil modifiers: 1 = on, 0 = off |
 | `seta cgg_allow_legendary 1` | 1 | Legendary modifiers: 1 = on, 0 = off |
 | `seta cgg_allow_combine 1` | 1 | Pairs of mods combine: 1 = on, 0 = off |
+| `seta cgg_allow_duplicates 0` | 0 | 1 = a gun can get the same mod more than once (up to 5), and the copies add up |
 | `seta cgg_legendchance 1` | 1 | % chance a Pack-a-Punch mod is legendary |
 | `seta cgg_reaphealth 50` | 50 | Max health gained for each Soul Reaping kill |
 | `seta cgg_jackpotchance 1` | 1 | % chance an event becomes the Legendary Jackpot |
@@ -265,6 +281,10 @@ These models are used in this mod and are licensed under [Creative Commons Attri
 - ["Model 1891/1938 Carcano Rifle"](https://skfb.ly/ptzMu) by **Arquebus**
 - ["Bullet 7.35×51mm carcano"](https://skfb.ly/oxFNS) by **CN08**
 - ["Earl 07"](https://sketchfab.com/3d-models/earl-07-797ca9a782f648a7adbe6c77ce434000) by [**RCoryCollins**](https://sketchfab.com/RCoryCollins) (Leroy)
+- ["Winchester 1873 - free model"](https://sketchfab.com/3d-models/winchester-1873-free-model-c781f7f4ad8042f789b979ebbbe75944) by **Danya** (Winchester 1873)
+- ["Winchester Model 1897"](https://sketchfab.com/3d-models/winchester-model-1897-6194ecd23344442fb23f5820f895a0d8) by **buh** (Winchester 1897)
+- ["Dual Shotguns"](https://sketchfab.com/3d-models/dual-shotguns-free-download-53c853edd6a141fa90914118cf1bfa0f) by **JonParrish** (Sawn-Off and Bayonet)
+- ["Dynamite"](https://sketchfab.com/3d-models/dynamite-a197f6156ec949f5808d6c5e25f22784) by **Danila Ivankov** (Dynamite lethal)
 - ["Gyrojet Extras"](https://sketchfab.com/3d-models/gyrojet-extras-e2927b53318c4bee8df29681ed28521b) by [**Vasily**](https://sketchfab.com/3D-Models-Geek) (Gyrojet pistol)
 
 These models were resized, re-rigged and animated for use in Black Ops II. The GPL-3.0 license above covers this mod's code; the 3D models stay under their own CC BY 4.0 licenses.

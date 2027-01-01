@@ -10,7 +10,7 @@
      the Free Software Foundation, either version 3 of the License, or
      (at your option) any later version. See the LICENSE file.
 
-     Only runs in Gun Game (g_gametype "gun"); every other mode is untouched.
+     Gun Game (g_gametype "gun") gets everything; other modes only get the modded attachments.
      Install: copy the "chaos_gun_game" folder into
        %localappdata%\Plutonium\storage\t6\mods\
      The full version needs mod.ff, mod.all.sabl and mod.all.sabs in the same
@@ -26,7 +26,12 @@
 init()
 {
     precacheitem( "burstknife_mp" );   // Burstfire Ballistic Knife: usable in your classes in every mode
-    // Only touch Gun Game.
+    precacheitem( "win97slam_mp" );    // Slam-Fire from the class creator
+    precacheitem( "sawnoffbayo_mp" );  // the Sawn-Off with the Bayonet
+    precacheitem( "dynamite_mp" );     // the Dynamite lethal
+    level._effect[ "rgg_dynamite" ] = loadfx( "weapon/c4/fx_c4_light_red" );
+    level thread slamfireconnect();
+    // Only touch the rest in Gun Game.
     if ( getdvar( "g_gametype" ) != "gun" )
         return;
 
@@ -63,9 +68,9 @@ init()
         "fiveseven_mp fnp45_mp beretta93r_mp judge_mp kard_mp m1911_mp python_mp gyrojet_mp "                        // pistols
       + "mp7_mp pdw57_mp vector_mp insas_mp qcw05_mp evoskorpion_mp peacekeeper_mp "   // SMGs
       + "tar21_mp sig556_mp sa58_mp hk416_mp scar_mp saritch_mp an94_mp " // assault rifles
-      + "870mcs_mp saiga12_mp ksg_mp srm1216_mp olympia_mp "                                      // shotguns
+      + "870mcs_mp saiga12_mp ksg_mp srm1216_mp olympia_mp win97_mp sawnoff_mp "                                      // shotguns
       + "mk48_mp qbb95_mp lsat_mp hamr_mp "                                            // LMGs
-      + "svu_mp dsr50_mp ballista_mp as50_mp carcano_mp barrett_mp "                                         // snipers
+      + "svu_mp dsr50_mp ballista_mp as50_mp carcano_mp barrett_mp win73_mp "                                         // snipers
       + "smaw_mp usrpg_mp m32_wager_mp crossbow_mp raygun_mp",                                   // launchers + crossbow
         " " );
 
@@ -103,6 +108,7 @@ init()
     rgg_setting( "cgg_allow_wheelsound", 1 );
     rgg_setting( "cgg_allow_combine", 1 );   // Slippery + Heavy = Unwieldy, and the other pairs
     rgg_setting( "cgg_allow_legendary", 1 );
+    rgg_setting( "cgg_allow_duplicates", 0 );   // 1 = a gun can get the same mod more than once, and the copies add up
     rgg_setting( "cgg_reaphealth", 50 );     // max health per Soul Reaping kill
     rgg_setting( "cgg_allow_bots", 1 );
     rgg_setting( "cgg_allow_dogs", 1 );
@@ -147,6 +153,7 @@ init()
     level.rgg_grenadepool[ level.rgg_grenadepool.size ] = "Semtex|sticky_grenade_mp|lethal|2";
     level.rgg_grenadepool[ level.rgg_grenadepool.size ] = "Combat Axe|hatchet_mp|lethal|1";
     level.rgg_grenadepool[ level.rgg_grenadepool.size ] = "Claymore|claymore_mp|lethal|1";
+    level.rgg_grenadepool[ level.rgg_grenadepool.size ] = "Dynamite|dynamite_mp|lethal|1";
     level.rgg_grenadepool[ level.rgg_grenadepool.size ] = "Bouncing Betty|bouncingbetty_mp|lethal|1";
     level.rgg_grenadepool[ level.rgg_grenadepool.size ] = "Concussion|concussion_grenade_mp|tactical|2";
     level.rgg_grenadepool[ level.rgg_grenadepool.size ] = "Flashbang|flash_grenade_mp|tactical|2";
@@ -236,6 +243,10 @@ init()
     precacheshader( "cgg_combo_dracula" );
     precacheshader( "cgg_combo_booming" );
     precacheshader( "cgg_combo_optimized" );
+    precacheshader( "cgg_combo_reaper" );
+    precacheshader( "cgg_combo_mauler" );
+    precacheshader( "cgg_combo_damascus" );
+    precacheshader( "cgg_combo_fixer" );
     evilpics = strtok( "halfmag loud heavy slippery rubber rusted uncomfortable marked unpenetrating", " " );
     for ( i = 0; i < evilpics.size; i++ )
         precacheshader( "cgg_evil_" + evilpics[ i ] );
@@ -257,6 +268,12 @@ init()
     precacheitem( "m1911_mp" );
     precacheitem( "gyrojet_mp" );
     precacheitem( "olympia_mp" );
+    precacheitem( "win73_mp" );
+    precacheitem( "win97_mp" );
+    precacheitem( "win97slam_mp" );     // the Winchester 1897 with the Slam-Fire attachment
+    precacheitem( "sawnoff_mp" );
+    precacheitem( "sawnoff_dw_mp" );    // one in each hand
+    precacheitem( "sawnoff_lh_mp" );
     precacheitem( "carcano_mp" );
     precacheitem( "raygun_mp" );    // Ray Gun from Zombies (needs mod.ff in this mod folder)   // custom WW2 Carcano (needs mod.ff in this mod folder)
 
@@ -299,6 +316,7 @@ rgg_onplayerconnect()
         player thread olympiafastmagfix();
         player thread rgg_tabinfo();
         player thread olympiadoublebarrel();
+        player thread sawnoffbayonet();
         player thread pythonfanfirewatch();
 
         // Set it again in case gun.gsc set its own version after our init() ran.
@@ -340,6 +358,7 @@ rgg_onplayerconnect()
         player thread rgg_uncomfortablewatch();
         player thread rgg_bloodwatch();
         player thread rgg_optimizedwatch();
+        player thread rgg_maulerwatch();
         player thread rgg_turtlewatch();
         player thread rgg_dupewatch();
         player thread rgg_speedwatch();
@@ -631,7 +650,7 @@ rgg_laddermods( tier )
             mods += old[ i ];
         }
     }
-    self.pers[ "rgg_buildmods" ][ tier ] = mods;
+    self.pers[ "rgg_buildmods" ][ tier ] = self rgg_combinemods( rgg_reaperonly( mods ), tier );
 }
 
 // Makes a list of random weapon names to try, wildest options first.
@@ -654,6 +673,43 @@ rgg_buildcandidates( tier, defaultweapon )
         return rgg_safebuilds( tier, base, "extbarrel fastads fmj silencer steadyaim swayreduc", "swayreduc" );
     if ( base == "olympia_mp" )
         return rgg_safebuilds( tier, base, "dualclip extbarrel fastads longbreath silencer steadyaim", "" );
+    if ( base == "win97_mp" )
+    {
+        // Slam-Fire is a modded attachment: hold the trigger and every pump fires the next shell.
+        // The game needs a full auto copy of the gun for it, so builds with it use win97slam_mp.
+        // It takes up one of the gun's 3 attachments, and half of the possible builds have it.
+        builds = rgg_safebuilds( tier, base, "extbarrel fastads fmj silencer steadyaim", "" );
+        atts = strtok( "extbarrel fastads fmj silencer steadyaim", " " );
+        for ( a = 0; a < atts.size; a++ )
+            for ( b = a + 1; b < atts.size; b++ )
+                builds[ builds.size ] = "win97slam_mp+" + atts[ a ] + "+" + atts[ b ];
+        return rgg_shuffle( builds );
+    }
+    if ( base == "sawnoff_mp" )
+    {
+        builds = rgg_safebuilds( tier, base, "dualclip extbarrel fastads fastreload longbreath silencer steadyaim", "" );
+        // the Bayonet is its own copy of the gun
+        for ( i = 0; i < builds.size; i++ )
+        {
+            if ( !issubstr( builds[ i ], "+fastreload" ) )
+                continue;
+            parts = strtok( builds[ i ], "+" );
+            name = "sawnoffbayo_mp";
+            for ( k = 1; k < parts.size; k++ )
+                if ( parts[ k ] != "fastreload" )
+                    name += "+" + parts[ k ];
+            builds[ i ] = name;
+        }
+        // one build in five is a Sawn-Off in each hand
+        if ( randomint( 5 ) )
+            return builds;
+        dual[ 0 ] = "sawnoff_dw_mp";
+        for ( i = 0; i < builds.size; i++ )
+            dual[ dual.size ] = builds[ i ];
+        return dual;
+    }
+    if ( base == "win73_mp" )
+        return rgg_safebuilds( tier, base, "extbarrel fastads fmj silencer steadyaim vzoom", "" );
     if ( base == "python_mp" )
         return rgg_safebuilds( tier, base, "dualclip extbarrel fmj mk silencer steadyaim", "" );
     gunpool = rgg_getpool( base );
@@ -883,9 +939,15 @@ rgg_announce( weapon )
 
     parts = strtok( weapon, "+" );
     text = "";
+    if ( parts[ 0 ] == "win97slam_mp" )
+        text = "^2Slam-Fire^7";
+    if ( parts[ 0 ] == "sawnoff_dw_mp" )
+        text = "Dual Wield";
+    if ( parts[ 0 ] == "sawnoffbayo_mp" )
+        text = "^2Bayonet^7";
     for ( i = 1; i < parts.size; i++ )
     {
-        if ( i > 1 )
+        if ( text != "" )
             text += ", ";
         text += rgg_prettyname( parts[ i ] );
     }
@@ -895,8 +957,9 @@ rgg_announce( weapon )
     if ( isdefined( self.gunprogress ) && isdefined( self.pers[ "rgg_buildmods" ] ) && isdefined( self.pers[ "rgg_buildmods" ][ self.gunprogress ] ) )
         tiermods = self.pers[ "rgg_buildmods" ][ self.gunprogress ];
     mods = strtok( tiermods, " " );
-    for ( m = 0; m < mods.size; m++ )
-        text += " ^6+ " + rgg_modlabel( mods[ m ], rgg_inarray( mods, "mystery" ) );
+    names = rgg_modnames( mods );
+    for ( m = 0; m < names.size; m++ )
+        text += " ^6+ " + names[ m ];
 
     if ( text != "" )
         self iprintln( "^3Your build: ^7" + text );
@@ -916,6 +979,8 @@ rgg_prettyname( att )
         case "fastads":     return "Quickdraw";
         case "fmj":         return "FMJ";
         case "longbreath":  return "Double Trigger";
+        case "extramags":   return "^2Slam-Fire^7";
+        case "fastreload":  return "^2Bayonet^7";
         case "mk":          return "Fan Fire";
         case "grip":        return "Foregrip";
         case "holo":        return "EOTech";
@@ -1476,7 +1541,8 @@ rgg_reapsoul( sweapon, smeansofdeath )
 {
     if ( !isalive( self ) || self rgg_iszombie() || !isdefined( sweapon ) || !isdefined( smeansofdeath ) || smeansofdeath == "MOD_MELEE" )
         return;
-    if ( !self rgg_hasgunmod( "reaping" ) )
+    reaper = self rgg_hasgunmod( "reaper" );
+    if ( !reaper && !self rgg_hasgunmod( "reaping" ) )
         return;
     // the start of the name is the same for underbarrel and left-hand versions (gl_an94_mp, fnp45_lh_mp)
     name = strtok( self.rgg_builds[ self.gunprogress ], "_" );
@@ -1485,6 +1551,17 @@ rgg_reapsoul( sweapon, smeansofdeath )
         return;
 
     add = rgg_setting( "cgg_reaphealth", 50 );
+    if ( !reaper )
+        add = add * self rgg_modcount( "reaping" );
+    // Reaper's Blessing: half as much health again (75), and every bullet you
+    // fire does 1 more damage until the match ends.
+    if ( reaper )
+    {
+        add = int( add * 1.5 );
+        if ( !isdefined( self.pers[ "rgg_souldamage" ] ) )
+            self.pers[ "rgg_souldamage" ] = 0;
+        self.pers[ "rgg_souldamage" ]++;
+    }
     if ( add <= 0 )
         return;
     if ( !isdefined( self.pers[ "rgg_souls" ] ) )
@@ -1495,7 +1572,10 @@ rgg_reapsoul( sweapon, smeansofdeath )
     self.health += add;
     if ( full )
         self rgg_restartregen();
-    self iprintlnbold( "^3Soul Reaping: ^7+" + add + " max health! (now " + self.maxhealth + ")" );
+    if ( reaper )
+        self iprintlnbold( "^6Reaper's Blessing: ^7+" + add + " max health, +" + self.pers[ "rgg_souldamage" ] + " damage" );
+    else
+        self iprintlnbold( "^3Soul Reaping: ^7+" + add + " max health! (now " + self.maxhealth + ")" );
 }
 
 // Soul Reaping health comes back on every spawn until the match ends.
@@ -1983,7 +2063,7 @@ rgg_fastmagwatch()
 
 rgg_islegendary( mod )
 {
-    return mod == "homing" || mod == "rockets" || mod == "tribarrel" || mod == "reaping";
+    return mod == "homing" || mod == "rockets" || mod == "tribarrel" || mod == "reaping" || mod == "reaper" || mod == "mauler";
 }
 
 // ---- MARKED ----
@@ -2300,6 +2380,13 @@ rgg_playerdamage( einflictor, eattacker, idamage, idflags, smeansofdeath, sweapo
     isbullet = isdefined( smeansofdeath ) && ( smeansofdeath == "MOD_RIFLE_BULLET" || smeansofdeath == "MOD_PISTOL_BULLET" || smeansofdeath == "MOD_HEAD_SHOT" );
     byplayer = isdefined( eattacker ) && isplayer( eattacker ) && eattacker != self;
 
+    // MOAB Mauler: rocket kills send bodies flying too.
+    if ( byplayer && !isbullet && eattacker rgg_hasgunmod( "mauler" ) )
+    {
+        self.rgg_knocktime = gettime();
+        rgg_ragdollhook();
+    }
+
     if ( byplayer && isbullet )
     {
         // Rocket Shots: the gun's bullets are replaced, only the rockets hurt.
@@ -2312,6 +2399,20 @@ rgg_playerdamage( einflictor, eattacker, idamage, idflags, smeansofdeath, sweapo
             self.rgg_knocktime = gettime();
             rgg_ragdollhook();
         }
+
+        // Gyrojet: more damage the farther the rocket flies.
+        if ( isdefined( sweapon ) && issubstr( sweapon, "gyrojet_mp" ) )
+        {
+            head = smeansofdeath == "MOD_HEAD_SHOT" || ( isdefined( shitloc ) && ( shitloc == "head" || shitloc == "helmet" ) );
+            dist = distance( eattacker.origin, self.origin );
+            if ( dist > 1980 && eattacker rgg_hasgunmod( "fixer" ) )
+                dist = 1980;    // 165 feet: it never gets past its best range
+            idamage = rgg_gyrojetdamage( idamage, dist, head, sweapon );
+        }
+
+        // Range Fixer: no damage drop-off.
+        if ( isdefined( sweapon ) && eattacker rgg_hasgunmod( "fixer" ) )
+            idamage = rgg_nofalloff( idamage, sweapon, smeansofdeath == "MOD_HEAD_SHOT" || ( isdefined( shitloc ) && ( shitloc == "head" || shitloc == "helmet" ) ) );
 
         // Un Penetrating Rounds: a headshot only does as much as a chest shot.
         if ( isdefined( shitloc ) && ( shitloc == "head" || shitloc == "helmet" ) && isdefined( sweapon ) && eattacker rgg_hasgunmod( "unpenetrating" ) )
@@ -2327,55 +2428,77 @@ rgg_playerdamage( einflictor, eattacker, idamage, idflags, smeansofdeath, sweapo
             idamage = self.health + 100000;
 
         // Barrel Choke mod: less damage drop-off at range (up to +35% far away)
-        if ( eattacker rgg_hasgunmod( "choke" ) )
+        // Damascus Barrel: the same, but up to +50%. Range Fixer keeps the +35%.
+        damascus = eattacker rgg_hasgunmod( "damascus" );
+        chokes = eattacker rgg_modcount( "choke" ) + eattacker rgg_hasgunmod( "fixer" );
+        dist = distance( eattacker.origin, self.origin );
+        if ( dist > 600 && ( damascus || chokes ) )
         {
-            dist = distance( eattacker.origin, self.origin );
-            if ( dist > 600 )
+            far = ( dist - 600 ) / 3000;
+            extra = far;
+            if ( extra > 0.35 )
+                extra = 0.35;
+            boost = 1 + extra * chokes;
+            if ( damascus )
             {
-                boost = 1 + ( dist - 600 ) / 3000;
-                if ( boost > 1.35 )
-                    boost = 1.35;
-                idamage = int( idamage * boost );
+                if ( far > 0.5 )
+                    far = 0.5;
+                boost += far;
             }
+            idamage = int( idamage * boost );
         }
 
         // Rusted Barrel: 10% less damage at range
-        if ( eattacker rgg_hasgunmod( "rusted" ) && distance( eattacker.origin, self.origin ) > 600 )
+        rust = eattacker rgg_modcount( "rusted" );
+        if ( rust && dist > 600 )
         {
-            idamage = int( idamage * 0.9 + 0.5 );
+            for ( i = 0; i < rust; i++ )
+                idamage = idamage * 0.9;
+            idamage = int( idamage + 0.5 );
             if ( idamage < 1 )
                 idamage = 1;
         }
 
-        // Clean Barrel: 10% more damage at any range
-        if ( eattacker rgg_hasgunmod( "clean" ) )
-            idamage = int( idamage * 1.1 + 0.5 );
+        // Clean Barrel: 10% more damage at any range. Damascus Barrel: 20%.
+        cleans = eattacker rgg_modcount( "clean" ) + damascus * 2;
+        if ( cleans )
+            idamage = int( idamage * ( 1 + cleans * 0.1 ) + 0.5 );
 
         // Blood Bullets: 35% more damage (the shooter pays in rgg_bloodwatch)
         // Dracula's Blessing: the same, for free, plus Vampire's healing below
         dracula = eattacker rgg_hasgunmod( "dracula" );
         if ( dracula )
             eattacker thread rgg_draculastamina();
-        if ( dracula || eattacker rgg_hasgunmod( "blood" ) )
-            idamage = int( idamage * 1.35 );
+        bloods = eattacker rgg_modcount( "blood" ) + dracula;
+        if ( bloods )
+            idamage = int( idamage * ( 1 + bloods * 0.35 ) );
 
         // Full Rubber Jacket mod: the shooter's gun does 25% less damage.
-        if ( eattacker rgg_hasgunmod( "rubber" ) )
+        rubbers = eattacker rgg_modcount( "rubber" );
+        if ( rubbers )
         {
-            idamage = int( idamage * 0.75 );
+            for ( i = 0; i < rubbers; i++ )
+                idamage = idamage * 0.75;
+            idamage = int( idamage );
             if ( idamage < 1 )
                 idamage = 1;
         }
 
+        // Reaper's Blessing: 1 more damage for every kill it got this match.
+        if ( isdefined( eattacker.pers[ "rgg_souldamage" ] ) )
+            idamage += eattacker.pers[ "rgg_souldamage" ];
+
         // Vampire mod: heal the shooter by all the damage dealt (at least 15),
         // and allow overheal up to 150% of max health.
-        if ( dracula || eattacker rgg_hasgunmod( "vampire" ) )
+        vampires = eattacker rgg_modcount( "vampire" ) + eattacker rgg_hasgunmod( "reaper" ) + dracula;
+        if ( vampires )
         {
             heal = idamage;
             if ( heal > self.health )
                 heal = self.health;     // only what they actually had
             if ( heal < 15 )
                 heal = 15;
+            heal = heal * vampires;
             cap = int( eattacker.maxhealth * 1.5 );
             eattacker.health += heal;
             if ( eattacker.health > cap )
@@ -2387,7 +2510,8 @@ rgg_playerdamage( einflictor, eattacker, idamage, idflags, smeansofdeath, sweapo
             self thread rgg_lightningzap( eattacker );
 
         // Uranium Tipped mod: every hit poisons for 1 damage a second for 10 seconds (stacks).
-        if ( eattacker rgg_hasgunmod( "uranium" ) )
+        poisons = eattacker rgg_modcount( "uranium" );
+        for ( i = 0; i < poisons; i++ )
             self thread rgg_uraniumdot( eattacker, sweapon );
     }
 
@@ -2766,14 +2890,14 @@ rgg_rollgunmod( tier )
             break;
         total = 0;
         for ( i = 0; i < pool.size; i++ )
-            if ( !issubstr( " " + mod + " ", " " + pool[ i ] + " " ) )
+            if ( rgg_canadd( strtok( mod, " " ), pool[ i ] ) )
                 total += rgg_modweight( pool[ i ] );
         if ( total <= 0 )
             break;
         roll = randomint( total );
         for ( i = 0; i < pool.size; i++ )
         {
-            if ( issubstr( " " + mod + " ", " " + pool[ i ] + " " ) )
+            if ( !rgg_canadd( strtok( mod, " " ), pool[ i ] ) )
                 continue;
             roll -= rgg_modweight( pool[ i ] );
             if ( roll < 0 )
@@ -2809,6 +2933,7 @@ rgg_rollgunmod( tier )
                 mod += " ";
             mod += old[ i ];
         }
+        mod = self rgg_combinemods( rgg_reaperonly( mod ), tier );
     }
     mods[ tier ] = mod;
     self.pers[ "rgg_buildmods" ] = mods;
@@ -2820,10 +2945,14 @@ rgg_rollgunmod( tier )
 //   Vampire + Blood Bullets = Dracula's Blessing
 //   Loudener + Knockback II = Booming
 //   Grippy + Fast Mag       = Optimized (the attachment or the War Machine mod)
+//   Soul Reaping + Vampire  = Reaper's Blessing (legendary: nothing can remove it)
+//   Booming + Rocket Shots  = MOAB Mauler (legendary too)
+//   Barrel Choke + Clean Barrel = Damascus Barrel
+//   Barrel Choke + Stabilizer   = Range Fixer
 // Host setting: seta cgg_allow_combine 0 keeps them separate.
 rgg_comborecipes()
 {
-    return strtok( "slippery heavy unwieldy|vampire blood dracula|loud knockback booming|grippy fastmag optimized", "|" );
+    return strtok( "slippery heavy unwieldy|vampire blood dracula|loud knockback booming|grippy fastmag optimized|reaping vampire reaper|booming rockets mauler|choke clean damascus|choke stabilizer fixer", "|" );
 }
 
 rgg_combinemods( modstring, tier )
@@ -2837,6 +2966,8 @@ rgg_combinemods( modstring, tier )
         list = strtok( modstring, " " );
         if ( !rgg_inarray( list, part[ 0 ] ) )
             continue;
+        if ( rgg_inarray( list, part[ 2 ] ) )
+            continue;       // already has this combination: a second one would do nothing
         hassecond = rgg_inarray( list, part[ 1 ] );
         // Fast Mag is usually an attachment, not a mod
         if ( !hassecond && part[ 1 ] == "fastmag" && isdefined( self.rgg_builds ) && isdefined( self.rgg_builds[ tier ] ) )
@@ -2844,9 +2975,18 @@ rgg_combinemods( modstring, tier )
         if ( !hassecond )
             continue;
         out = "";
+        used0 = 0;
+        used1 = 0;
         for ( i = 0; i < list.size; i++ )
-            if ( list[ i ] != part[ 0 ] && list[ i ] != part[ 1 ] )
+        {
+            // only one copy of each part is used up
+            if ( !used0 && list[ i ] == part[ 0 ] )
+                used0 = 1;
+            else if ( !used1 && list[ i ] == part[ 1 ] )
+                used1 = 1;
+            else
                 out += list[ i ] + " ";
+        }
         modstring = out + part[ 2 ];
         if ( !rgg_inarray( list, "mystery" ) )
         {
@@ -2858,13 +2998,37 @@ rgg_combinemods( modstring, tier )
     return modstring;
 }
 
+// A gun with Reaper's Blessing or MOAB Mauler never also holds the mods they are made of.
+rgg_reaperonly( modstring )
+{
+    list = strtok( modstring, " " );
+    parts = "";
+    if ( rgg_inarray( list, "reaper" ) )
+        parts += " vampire reaping";
+    if ( rgg_inarray( list, "mauler" ) )
+        parts += " loud knockback booming rockets";
+    if ( parts == "" )
+        return modstring;
+    parts = strtok( parts, " " );
+    out = "";
+    for ( i = 0; i < list.size; i++ )
+    {
+        if ( rgg_inarray( parts, list[ i ] ) )
+            continue;
+        if ( out != "" )
+            out += " ";
+        out += list[ i ];
+    }
+    return out;
+}
+
 // The mods a gun counts as having: a combined mod also counts as both of its
 // parts, so neither can be added to it again.
 rgg_modlist( modstring )
 {
     list = strtok( modstring, " " );
     recipes = rgg_comborecipes();
-    for ( r = 0; r < recipes.size; r++ )
+    for ( r = recipes.size - 1; r >= 0; r-- )     // backwards: MOAB Mauler holds Booming, which holds two more
     {
         part = strtok( recipes[ r ], " " );
         if ( !rgg_inarray( list, part[ 2 ] ) )
@@ -2873,6 +3037,55 @@ rgg_modlist( modstring )
         list[ list.size ] = part[ 1 ];
     }
     return list;
+}
+
+// Can this mod go on a gun that holds these ones? Normally only if it isn't there
+// yet. With cgg_allow_duplicates 1, mods whose copies add up can repeat, up to 5.
+rgg_canadd( havelist, mod )
+{
+    if ( !rgg_inarray( havelist, mod ) )
+        return 1;
+    if ( !rgg_setting( "cgg_allow_duplicates", 0 ) )
+        return 0;
+    if ( !rgg_inarray( strtok( "explosive vampire choke clean grippy uranium blood halfmag loud heavy slippery rubber rusted reaping tribarrel", " " ), mod ) )
+        return 0;       // a second copy would do nothing
+    return rgg_countin( havelist, mod ) < 5;
+}
+
+rgg_countin( list, mod )
+{
+    n = 0;
+    for ( i = 0; i < list.size; i++ )
+        if ( list[ i ] == mod )
+            n++;
+    return n;
+}
+
+// How many copies of this mod does the gun in your hands have?
+rgg_modcount( mod )
+{
+    return rgg_countin( strtok( self rgg_currentgunmod(), " " ), mod );
+}
+
+// "Vampire, Vampire" is shown as "Vampire x2".
+rgg_modnames( mods )
+{
+    names = [];
+    for ( i = 0; i < mods.size; i++ )
+    {
+        first = 1;
+        for ( k = 0; k < i; k++ )
+            if ( mods[ k ] == mods[ i ] )
+                first = 0;
+        if ( !first )
+            continue;
+        name = rgg_modlabel( mods[ i ], rgg_inarray( mods, "mystery" ) );
+        n = rgg_countin( mods, mods[ i ] );
+        if ( n > 1 )
+            name += " x" + n;
+        names[ names.size ] = name;
+    }
+    return names;
 }
 
 // Dracula's Blessing: hurting someone gives unlimited stamina for 5 seconds.
@@ -3091,10 +3304,10 @@ rgg_showmods( mods, hidden )
             continue;
         if ( hidden )
             pics[ pics.size ] = "cgg_scramble_" + ( ( start + pics.size ) % 5 + 1 );
-        else if ( rgg_islegendary( mods[ i ] ) )
-            pics[ pics.size ] = "cgg_legend_" + mods[ i ];
         else if ( rgg_iscombo( mods[ i ] ) )
             pics[ pics.size ] = "cgg_combo_" + mods[ i ];
+        else if ( rgg_islegendary( mods[ i ] ) )
+            pics[ pics.size ] = "cgg_legend_" + mods[ i ];
         else if ( rgg_inarray( evil, mods[ i ] ) )
             pics[ pics.size ] = "cgg_evil_" + mods[ i ];
         else if ( rgg_inarray( good, mods[ i ] ) )
@@ -3129,7 +3342,7 @@ rgg_shownew( got, now, hidden )
     {
         show = [];
         for ( i = 0; i < now.size; i++ )
-            if ( rgg_inarray( got, now[ i ] ) || rgg_iscombo( now[ i ] ) )
+            if ( !rgg_inarray( show, now[ i ] ) && ( rgg_inarray( got, now[ i ] ) || rgg_iscombo( now[ i ] ) ) )
                 show[ show.size ] = now[ i ];
     }
     self rgg_firstlook();      // counts as seen
@@ -3138,7 +3351,7 @@ rgg_shownew( got, now, hidden )
 
 rgg_iscombo( mod )
 {
-    return mod == "unwieldy" || mod == "dracula" || mod == "booming" || mod == "optimized";
+    return mod == "unwieldy" || mod == "dracula" || mod == "booming" || mod == "optimized" || mod == "reaper" || mod == "mauler" || mod == "damascus" || mod == "fixer";
 }
 
 rgg_showpics( pics )
@@ -3308,11 +3521,75 @@ rgg_onfinalgun( p )
 
 // How hard a gun hits the head compared to the chest, in percent (from the weapon
 // files). 100 = headshots do nothing extra on that gun.
+// The Gyrojet's tiny rockets speed up as they fly: weak up close, strongest far away.
+//   under 30 feet     10 damage
+//   30 to 150 feet    climbs from 10 to 65
+//   150 to 165 feet   65 damage (Long Barrel: up to 200 feet)
+//   after that        falls to 20 over the next 165 feet
+// 12 units = 1 foot. Headshots do 1.5x and walls still slow the shot down.
+rgg_gyrojetdamage( idamage, dist, head, sweapon )
+{
+    feet = dist / 12;
+    reach = 165;
+    if ( issubstr( sweapon, "extbarrel" ) )
+        reach = 200;
+
+    if ( feet <= 30 )
+        hurt = 10;
+    else if ( feet < 150 )
+        hurt = 10 + 55 * ( feet - 30 ) / 120;
+    else if ( feet <= reach )
+        hurt = 65;
+    else if ( feet < reach + 165 )
+        hurt = 65 - 45 * ( feet - reach ) / 165;
+    else
+        hurt = 20;
+
+    // The gun file does 55 to 60. Less than that means it went through something.
+    normal = 55;
+    if ( head )
+    {
+        normal = 82;
+        hurt = hurt * 1.5;
+    }
+    if ( idamage < normal )
+        hurt = hurt * idamage / normal;
+
+    hurt = int( hurt + 0.5 );
+    if ( hurt < 1 )
+        hurt = 1;
+    return hurt;
+}
+
+// Range Fixer: no damage drop-off. Every gun with its close and far away damage.
+// A hit anywhere in between is raised back to the close one (headshots too).
+rgg_nofalloff( idamage, sweapon, head )
+{
+    parts = strtok( sweapon, "+" );
+    base = strtok( parts[ 0 ], "_" );
+    h = 1;
+    if ( head )
+        h = rgg_headbonus( base[ 0 ] + "_mp" ) / 100;
+    guns = strtok( "an94 40 24|870mcs 50 10|barrett 125 95|beretta93r 45 19|carcano 55 50|evoskorpion 33 18|fiveseven 55 19|fnp45 55 19|hamr 40 24|hk416 33 22|insas 40 18|judge 30 5|kard 45 19|ksg 200 45|lsat 40 24|m1911 45 25|mk48 45 30|mp7 33 18|olympia 50 15|pdw57 35 18|python 80 40|qbb95 35 20|qcw05 33 18|sa58 55 40|saiga12 30 6|saritch 50 40|sawnoff 48 10|sawnoffbayo 48 10|scar 40 24|sig556 40 24|srm1216 25 6|tar21 40 24|type95 33 22|vector 33 18|win73 70 50|win97 42 12|win97slam 32 10|xm8 35 24", "|" );
+    for ( i = 0; i < guns.size; i++ )
+    {
+        gun = strtok( guns[ i ], " " );
+        if ( gun[ 0 ] != base[ 0 ] )
+            continue;
+        close = int( gun[ 1 ] );
+        far = int( gun[ 2 ] );
+        if ( idamage / h >= far - 1 && idamage / h < close )
+            return int( close * h + 0.5 );
+        break;
+    }
+    return idamage;
+}
+
 rgg_headbonus( base )
 {
     if ( rgg_inarray( strtok( "fiveseven_mp fnp45_mp beretta93r_mp kard_mp", " " ), base ) )
         return 140;
-    if ( rgg_inarray( strtok( "m1911_mp python_mp gyrojet_mp ksg_mp svu_mp barrett_mp", " " ), base ) )
+    if ( rgg_inarray( strtok( "m1911_mp python_mp gyrojet_mp ksg_mp svu_mp barrett_mp win73_mp", " " ), base ) )
         return 150;
     if ( rgg_inarray( strtok( "mp7_mp pdw57_mp vector_mp insas_mp qcw05_mp peacekeeper_mp hk416_mp", " " ), base ) )
         return 110;
@@ -3367,8 +3644,13 @@ rgg_bloodwatch()
     for ( ;; )
     {
         self waittill( "weapon_fired" );
-        if ( isalive( self ) && self.health > 1 && self rgg_hasgunmod( "blood" ) )
-            self.health -= 1;
+        bloods = self rgg_modcount( "blood" );
+        if ( isalive( self ) && bloods )
+        {
+            self.health -= bloods;
+            if ( self.health < 1 )
+                self.health = 1;        // it can't kill you
+        }
     }
 }
 
@@ -3488,10 +3770,14 @@ rgg_legendshot( mods )
             magicbullet( "usrpg_mp", eye + fwd * 60, aim, self );
         if ( issubstr( mods, " tribarrel " ) )
         {
-            if ( rgg_rocketok() )
-                self rgg_shoot( "usrpg_mp", angles + ( 0, 7, 0 ) );
-            if ( rgg_rocketok() )
-                self rgg_shoot( "usrpg_mp", angles - ( 0, 7, 0 ) );
+            pairs = rgg_countin( strtok( mods, " " ), "tribarrel" );
+            for ( i = 1; i <= pairs; i++ )
+            {
+                if ( rgg_rocketok() )
+                    self rgg_shoot( "usrpg_mp", angles + ( 0, 7 * i, 0 ) );
+                if ( rgg_rocketok() )
+                    self rgg_shoot( "usrpg_mp", angles - ( 0, 7 * i, 0 ) );
+            }
         }
         return;
     }
@@ -3500,8 +3786,13 @@ rgg_legendshot( mods )
         magicbullet( weapon, eye + vectornormalize( aim - eye ) * 40, aim, self );
     if ( issubstr( mods, " tribarrel " ) )
     {
-        self rgg_shoot( weapon, angles + ( randomfloatrange( -1, 1 ), 7, 0 ) );
-        self rgg_shoot( weapon, angles + ( randomfloatrange( -1, 1 ), -7, 0 ) );
+        // every extra copy adds another pair, 7 degrees farther out
+        pairs = rgg_countin( strtok( mods, " " ), "tribarrel" );
+        for ( i = 1; i <= pairs; i++ )
+        {
+            self rgg_shoot( weapon, angles + ( randomfloatrange( -1, 1 ), 7 * i, 0 ) );
+            self rgg_shoot( weapon, angles + ( randomfloatrange( -1, 1 ), -7 * i, 0 ) );
+        }
     }
 }
 
@@ -3555,7 +3846,74 @@ rgg_hasgunmod( name )
     mods = self rgg_currentgunmod();
     if ( mods == "" )
         return 0;
-    return issubstr( " " + mods + " ", " " + name + " " );
+    mods = " " + mods + " ";
+    // MOAB Mauler still does everything Rocket Shots and Booming do
+    if ( ( name == "rockets" || name == "booming" ) && issubstr( mods, " mauler " ) )
+        return 1;
+    return issubstr( mods, " " + name + " " );
+}
+
+// MOAB Mauler: all of your explosions reach 25% farther.
+rgg_maulerwatch()
+{
+    self endon( "disconnect" );
+    self thread rgg_maulergrenades();
+    for ( ;; )
+    {
+        self waittill( "projectile_impact", weapon, position, radius );
+        if ( isdefined( position ) && self rgg_hasgunmod( "mauler" ) )
+            self thread rgg_bigblast( position, radius, weapon, "MOD_PROJECTILE_SPLASH" );
+    }
+}
+
+rgg_maulergrenades()
+{
+    self endon( "disconnect" );
+    for ( ;; )
+    {
+        self waittill( "grenade_fire", grenade, weapon );
+        if ( isdefined( grenade ) && isdefined( weapon ) && rgg_inarray( strtok( "frag_grenade_mp sticky_grenade_mp satchel_charge_mp dynamite_mp claymore_mp bouncingbetty_mp explosive_bolt_mp crossbow_mp m32_wager_mp", " " ), weapon ) )
+            self thread rgg_maulergrenade( grenade, weapon );
+    }
+}
+
+rgg_maulergrenade( grenade, weapon )
+{
+    self endon( "disconnect" );
+    grenade endon( "death" );
+    grenade waittill( "explode", position );
+    if ( isdefined( position ) && self rgg_hasgunmod( "mauler" ) )
+        self rgg_bigblast( position, undefined, weapon, "MOD_GRENADE_SPLASH" );
+}
+
+// The game already hurts everyone inside the normal blast. This adds the outer ring.
+rgg_bigblast( position, radius, weapon, how )
+{
+    if ( !isdefined( radius ) || radius < 50 )
+        radius = 256;
+    if ( !isdefined( self.rgg_nextblast ) || gettime() >= self.rgg_nextblast )
+    {
+        self.rgg_nextblast = gettime() + 200;
+        playfx( level.rgg_fx_soundwave, position + ( 0, 0, 10 ) );
+    }
+    players = level.players;
+    for ( i = 0; i < players.size; i++ )
+    {
+        p = players[ i ];
+        if ( !isdefined( p ) || p == self || !isalive( p ) || p.sessionstate != "playing" )
+            continue;
+        if ( level.teambased && p.team == self.team )
+            continue;
+        body = p.origin + ( 0, 0, 30 );
+        dist = distance( position, body );
+        if ( dist <= radius || dist > radius * 1.25 )
+            continue;
+        if ( !bullettracepassed( position + ( 0, 0, 5 ), body, 0, p ) )
+            continue;
+        // 40 damage at the edge of the normal blast, down to 25 at the new edge
+        hurt = int( 40 - 60 * ( dist - radius ) / radius );
+        p dodamage( hurt, position, self, self, "none", how, 0, weapon );
+    }
 }
 
 rgg_gunmodname( mod )
@@ -3629,6 +3987,14 @@ rgg_gunmodname( mod )
         return "^6Booming";
     if ( mod == "optimized" )
         return "^6Optimized";
+    if ( mod == "reaper" )
+        return "^6Reaper's Blessing";
+    if ( mod == "mauler" )
+        return "^6MOAB Mauler";
+    if ( mod == "damascus" )
+        return "^6Damascus Barrel";
+    if ( mod == "fixer" )
+        return "^6Range Fixer";
     return mod;
 }
 
@@ -3656,13 +4022,20 @@ rgg_firewatch()
         if ( mods == "" && !rockets )
             continue;
         mods = " " + mods + " ";
+        if ( issubstr( mods, " mauler " ) )
+            mods += "booming rockets ";
 
         if ( issubstr( mods, " burst " ) || issubstr( mods, " spread " ) || issubstr( mods, " double " ) )
             self thread rgg_extrashots( mods );
 
         // Grippy: give back 25% of the kick a moment after each shot
         if ( issubstr( mods, " grippy " ) )
-            self thread rgg_grippykick( self getplayerangles(), 0.25 );
+        {
+            grip = 0.25 * self rgg_modcount( "grippy" );
+            if ( grip > 0.9 )
+                grip = 0.9;
+            self thread rgg_grippykick( self getplayerangles(), grip );
+        }
         else if ( issubstr( mods, " optimized " ) )
             self thread rgg_grippykick( self getplayerangles(), 0.4 );
 
@@ -3673,7 +4046,7 @@ rgg_firewatch()
             if ( !nokick )
             {
                 ang = self getplayerangles();
-                self setplayerangles( ang + ( 0 - ( 1.2 + randomfloat( 1.5 ) ), randomfloatrange( -1.0, 1.0 ), 0 ) );
+                self setplayerangles( ang + ( 0 - ( 1.2 + randomfloat( 1.5 ) ) * self rgg_modcount( "loud" ), randomfloatrange( -1.0, 1.0 ), 0 ) );
             }
         }
 
@@ -3703,7 +4076,14 @@ rgg_firewatch()
         if ( explosive && distance( hit, self.origin ) > 120 )
         {
             // Small blast where the bullet landed. Kills count as gun kills.
-            radiusdamage( hit, 110, 55, 15, self, "MOD_GRENADE_SPLASH", self getcurrentweapon() );
+            size = 110;
+            if ( issubstr( mods, " mauler " ) )
+                size = 137;     // 25% bigger
+            copies = self rgg_modcount( "explosive" );
+            if ( copies < 1 )
+                copies = 1;
+            size = int( size * ( 1 + ( copies - 1 ) * 0.25 ) );
+            radiusdamage( hit, size, 55 + 25 * ( copies - 1 ), 15 * copies, self, "MOD_GRENADE_SPLASH", self getcurrentweapon() );
             playfx( level.rgg_fx_bulletboom, hit );
             earthquake( 0.3, 0.4, hit, 300 );
         }
@@ -4180,9 +4560,14 @@ rgg_lethalkeeper()
 rgg_giverandomlethal()
 {
     pool = rgg_lethalpool();
-    if ( pool.size == 0 )
+    // no Dynamite or C4 in this event: the blasts are too big to hand out nonstop
+    picks = [];
+    for ( i = 0; i < pool.size; i++ )
+        if ( pool[ i ][ 1 ] != "dynamite_mp" && pool[ i ][ 1 ] != "satchel_charge_mp" )
+            picks[ picks.size ] = pool[ i ];
+    if ( picks.size == 0 )
         return;
-    pick = pool[ randomint( pool.size ) ];
+    pick = picks[ randomint( picks.size ) ];
     // remove the old lethal first
     for ( i = 0; i < pool.size; i++ )
     {
@@ -4418,7 +4803,7 @@ rgg_evilmodwatch()
         heavy = unwieldy || issubstr( mods, " heavy " );
 
         // Stabilizer: steadier aim (Deadshot perk) while holding the gun
-        stab = issubstr( mods, " stabilizer " );
+        stab = issubstr( mods, " stabilizer " ) || issubstr( mods, " fixer " );
         if ( stab && !steady )
         {
             self setperk( "specialty_deadshot" );
@@ -4439,7 +4824,7 @@ rgg_evilmodwatch()
             if ( unwieldy || issubstr( mods, " slippery " ) )
             {
                 self disableweapons();
-                wait 0.2;
+                wait 0.2 * max( 1, rgg_countin( strtok( mods, " " ), "slippery" ) );
                 self enableweapons();
             }
         }
@@ -4466,7 +4851,7 @@ rgg_evilmodwatch()
         }
 
         // Heavy: slower (the actual speed is set by rgg_speedwatch)
-        self.rgg_heavy = heavy;
+        self.rgg_heavy = rgg_countin( strtok( mods, " " ), "heavy" ) + unwieldy;
         slowed = heavy;
 
         // Un-extended Mag: trim only between reloads. Trimming during a
@@ -4474,7 +4859,10 @@ rgg_evilmodwatch()
         // ever filling, so the reload looped forever.
         if ( issubstr( mods, " halfmag " ) && !self isreloading() )
         {
-            cap = int( weaponclipsize( weapon ) / 2 );
+            cap = weaponclipsize( weapon );
+            halves = rgg_countin( strtok( mods, " " ), "halfmag" );
+            for ( i = 0; i < halves; i++ )
+                cap = int( cap / 2 );
             if ( cap < 1 )
                 cap = 1;
             clip = self getweaponammoclip( weapon );
@@ -4505,11 +4893,11 @@ rgg_givegoodmod()
     good = strtok( "explosive vampire choke stabilizer grippy uranium clean", " " );
     options = [];
     for ( i = 0; i < good.size; i++ )
-        if ( !rgg_inarray( havelist, good[ i ] ) && rgg_modallowed( good[ i ] ) )
+        if ( rgg_canadd( havelist, good[ i ] ) && rgg_modallowed( good[ i ] ) )
             options[ options.size ] = good[ i ];
     special = rgg_specialmods( tier );
     for ( i = 0; i < special.size; i++ )
-        if ( !rgg_inarray( havelist, special[ i ] ) )
+        if ( rgg_canadd( havelist, special[ i ] ) )
             options[ options.size ] = special[ i ];
     if ( options.size == 0 )
         return 0;
@@ -4637,7 +5025,7 @@ olympiafastmagfix()
     {
         wait 0.05;
         weapon = self getcurrentweapon();
-        if ( !isalive( self ) || !isdefined( weapon ) || getsubstr( weapon, 0, 10 ) != "olympia_mp" || ( !issubstr( weapon, "dualclip" ) && !issubstr( weapon, "+longbreath" ) ) )
+        if ( !isalive( self ) || !isdefined( weapon ) || ( getsubstr( weapon, 0, 10 ) != "olympia_mp" && getsubstr( weapon, 0, 7 ) != "sawnoff" ) || ( !issubstr( weapon, "dualclip" ) && !( issubstr( weapon, "+longbreath" ) && getsubstr( weapon, 0, 7 ) == "olympia" ) ) )
         {
             last = -1;
             self rgg_sleepuntilswap();
@@ -4815,19 +5203,20 @@ rgg_givelegendary()
     legend = [];
     list = strtok( "homing rockets tribarrel reaping", " " );
     for ( i = 0; i < list.size; i++ )
-        if ( !rgg_inarray( havelist, list[ i ] ) && rgg_modallowed( list[ i ] ) )
+        if ( rgg_canadd( havelist, list[ i ] ) && rgg_modallowed( list[ i ] ) )
             legend[ legend.size ] = list[ i ];
     if ( legend.size == 0 )
         return;
     pick = legend[ randomint( legend.size ) ];
     if ( have != "" )
         have += " ";
-    mods[ tier ] = have + pick;
+    mods[ tier ] = self rgg_combinemods( have + pick, tier );
     self.pers[ "rgg_buildmods" ] = mods;
     self iprintlnbold( "^3Legendary: " + rgg_modlabel( pick, 0 ) );
     self rgg_legendsound();
     self rgg_firstlook();      // counts as seen
-    self rgg_showmods( strtok( pick, " " ), 0 );
+    if ( rgg_inarray( strtok( mods[ tier ], " " ), pick ) )
+        self rgg_showmods( strtok( pick, " " ), 0 );
 }
 
 // Adds a random modifier the gun doesn't have: 75% good, 25% evil.
@@ -4890,16 +5279,16 @@ rgg_paprollone()
     good = [];
     list = strtok( "explosive vampire choke stabilizer grippy uranium clean knockback cleanse mystery blood", " " );
     for ( i = 0; i < list.size; i++ )
-        if ( !rgg_inarray( havelist, list[ i ] ) && rgg_modallowed( list[ i ] ) )
+        if ( rgg_canadd( havelist, list[ i ] ) && rgg_modallowed( list[ i ] ) )
             good[ good.size ] = list[ i ];
     evil = [];
     list = strtok( "halfmag loud heavy rubber slippery uncomfortable rusted unpenetrating", " " );
     for ( i = 0; i < list.size; i++ )
-        if ( !rgg_inarray( havelist, list[ i ] ) && self rgg_modfits( list[ i ], tier ) )
+        if ( rgg_canadd( havelist, list[ i ] ) && self rgg_modfits( list[ i ], tier ) )
             evil[ evil.size ] = list[ i ];
     special = rgg_specialmods( tier );
     for ( i = 0; i < special.size; i++ )
-        if ( !rgg_inarray( havelist, special[ i ] ) )
+        if ( rgg_canadd( havelist, special[ i ] ) )
             good[ good.size ] = special[ i ];
     if ( ( good.size == 0 && evil.size == 0 ) || ( isdefined( level.rgg_eviltier ) && tier == level.rgg_eviltier ) )
         return "";
@@ -4918,7 +5307,7 @@ rgg_paprollone()
     legend = [];
     list = strtok( "homing rockets tribarrel reaping", " " );
     for ( i = 0; i < list.size; i++ )
-        if ( !rgg_inarray( havelist, list[ i ] ) && rgg_modallowed( list[ i ] ) )
+        if ( rgg_canadd( havelist, list[ i ] ) && rgg_modallowed( list[ i ] ) )
             legend[ legend.size ] = list[ i ];
     if ( legend.size > 0 && randomint( 100 ) < rgg_setting( "cgg_legendchance", 1 ) )
         pick = legend[ randomint( legend.size ) ];
@@ -4963,6 +5352,12 @@ olympiadoublebarrel()
     for ( ;; )
     {
         self waittill( "weapon_fired", weapon );
+        if ( isdefined( weapon ) && getsubstr( weapon, 0, 7 ) == "sawnoff" && issubstr( weapon, "+longbreath" ) )
+        {
+            if ( self getweaponammoclip( weapon ) > 0 )
+                self sawnoffbothbarrels( weapon );
+            continue;
+        }
         if ( !isdefined( weapon ) || getsubstr( weapon, 0, 10 ) != "olympia_mp" || !issubstr( weapon, "+longbreath" ) )
             continue;
         if ( self getweaponammoclip( weapon ) <= 0 )
@@ -4975,13 +5370,17 @@ olympiadoublebarrel()
         up = anglestoup( angles );
         start = self geteye() - up * 2.5 + fwd * 20;      // the lower barrel
         spread = 5.5;
+        inner = 0.25;
         if ( self playerads() > 0.5 )
+        {
             spread = 4;
+            inner = 0;
+        }
         for ( i = 0; i < 8; i++ )
         {
             // random point in the spread cone, like the game's own pellets
             a = randomfloat( 360 );
-            r = tan( spread ) * sqrt( randomfloat( 1 ) );
+            r = tan( spread ) * sqrt( randomfloatrange( inner, 1 ) );
             dir = fwd + right * ( cos( a ) * r ) + up * ( sin( a ) * r );
             magicbullet( weapon, start, start + vectornormalize( dir ) * 4000, self );
         }
@@ -4992,27 +5391,32 @@ olympiadoublebarrel()
     }
 }
 
-// Python + Fan Fire: fanning only works from the hip, so aiming is switched off
-// while the player holds a fan-fire Python.
 pythonfanfirewatch()
 {
+    // Fan Fire only works from the hip. The attachment itself leaves the speed alone; the
+    // faster shooting comes from a perk that is taken away the moment you start aiming.
+    // (allowattack() can't do this: the game only lets scripts use it on bots.)
     self endon( "disconnect" );
-    blocked = 0;
+    given = 0;
     for ( ;; )
     {
-        wait 0.2;
-        w = self getcurrentweapon();
-        fan = isalive( self ) && isdefined( w ) && getsubstr( w, 0, 9 ) == "python_mp" && issubstr( w, "+mk" );
-        if ( fan )
+        wait 0.05;
+        if ( !isalive( self ) )
         {
-            // re-applied every check: spawning and other game code switch aiming back on
-            self allowads( false );
-            blocked = 1;
+            given = 0;      // perks are wiped on death
+            continue;
         }
-        else if ( blocked )
+        w = self getcurrentweapon();
+        fan = isdefined( w ) && getsubstr( w, 0, 9 ) == "python_mp" && issubstr( w, "+mk" ) && self playerads() < 0.05 && !self adsbuttonpressed();
+        if ( fan && !given && !self hasperk( "specialty_rof" ) )
         {
-            self allowads( true );
-            blocked = 0;
+            self setperk( "specialty_rof" );
+            given = 1;
+        }
+        else if ( !fan && given )
+        {
+            self unsetperk( "specialty_rof" );
+            given = 0;
         }
     }
 }
@@ -5074,17 +5478,26 @@ rgg_tabshow()
 
     parts = strtok( self getcurrentweapon(), "+" );
     atts = [];
+    if ( parts.size > 0 && parts[ 0 ] == "win97slam_mp" )
+        atts[ 0 ] = "^2Slam-Fire^7";
+    if ( parts.size > 0 && parts[ 0 ] == "sawnoff_dw_mp" )
+        atts[ 0 ] = "Dual Wield";
+    if ( parts.size > 0 && parts[ 0 ] == "sawnoffbayo_mp" )
+        atts[ 0 ] = "^2Bayonet^7";
     for ( i = 1; i < parts.size; i++ )
-        atts[ atts.size ] = rgg_prettyname( parts[ i ] );
+    {
+        if ( parts[ 0 ] == "win73_mp" && parts[ i ] == "vzoom" )
+            atts[ atts.size ] = "Western Scope";
+        else
+            atts[ atts.size ] = rgg_prettyname( parts[ i ] );
+    }
 
     tiermods = "";
     if ( isdefined( self.gunprogress ) && isdefined( self.pers[ "rgg_buildmods" ] ) && isdefined( self.pers[ "rgg_buildmods" ][ self.gunprogress ] ) )
         tiermods = self.pers[ "rgg_buildmods" ][ self.gunprogress ];
     mods = strtok( tiermods, " " );
 
-    names = [];
-    for ( i = 0; i < mods.size; i++ )
-        names[ names.size ] = rgg_modlabel( mods[ i ], rgg_inarray( mods, "mystery" ) );
+    names = rgg_modnames( mods );
     self iprintln( "^5Perks: ^7" + rgg_tablist( perks ) );
     self iprintln( "^5Attachments: ^7" + rgg_tablist( atts ) );
     self iprintln( "^5Gun mods: ^7" + rgg_tablist( names ) );
@@ -5515,7 +5928,10 @@ rgg_speedwatch()
         want = 1.0;
         boosted = 0;
         if ( isdefined( self.rgg_heavy ) && self.rgg_heavy )
-            want = 0.75;
+        {
+            for ( i = 0; i < self.rgg_heavy; i++ )
+                want = want * 0.75;
+        }
         if ( isalive( self ) && self rgg_haslung() &&
             ( ( isdefined( level.rgg_event_stamina ) && level.rgg_event_stamina ) || ( isdefined( self.rgg_cratestamina ) && self.rgg_cratestamina ) || ( isdefined( self.rgg_dracstamina ) && self.rgg_dracstamina ) ) )
         {
@@ -5755,3 +6171,202 @@ rgg_cratepick()
     return 0;
 }
 
+// Sawn-Off + Double Trigger: one pull fires both barrels. The attachment squeezes the
+// first barrel's pellets together, and the second barrel sweeps left and right: a wide, flat line.
+sawnoffbothbarrels( weapon )
+{
+    self setweaponammoclip( weapon, 0 );
+    angles = self getplayerangles();
+    fwd = anglestoforward( angles );
+    right = anglestoright( angles );
+    up = anglestoup( angles );
+    wide = 9;
+    if ( self playerads() > 0.5 )
+        wide = 6.5;
+    for ( i = 0; i < 8; i++ )
+    {
+        // 4 pellets to each side, evenly spread, almost no up and down
+        side = 1;
+        if ( i % 2 )
+            side = -1;
+        deg = side * wide * ( 0.25 + 0.75 * ( int( i / 2 ) + randomfloat( 1 ) ) / 4 );
+        dir = fwd + right * tan( deg ) + up * tan( randomfloatrange( -0.5, 0.5 ) );
+        start = self geteye() - up * 2.5 + fwd * 20 + right * side * 0.7;
+        magicbullet( weapon, start, start + vectornormalize( dir ) * 4000, self );
+    }
+    self playsound( "wpn_870mcs_fire_npc" );
+    self setplayerangles( angles + ( 0 - ( 3.5 + randomfloat( 2 ) ), randomfloatrange( -1.5, 1.5 ), 0 ) );
+    earthquake( 0.3, 0.35, self.origin, 100 );
+}
+
+// The Bayonet recovers faster after a stab.
+sawnoffbayonet()
+{
+    self endon( "disconnect" );
+    given = 0;
+    for ( ;; )
+    {
+        wait 0.2;
+        w = self getcurrentweapon();
+        has = isalive( self ) && isdefined( w ) && issubstr( w, "sawnoffbayo_mp" );
+        if ( has && !self hasperk( "specialty_fastmeleerecovery" ) )
+        {
+            self setperk( "specialty_fastmeleerecovery" );
+            given = 1;
+        }
+        else if ( !has && given )
+        {
+            self unsetperk( "specialty_fastmeleerecovery" );
+            given = 0;
+        }
+    }
+}
+
+// Slam-Fire picked in the class creator, in any mode: the game needs the full auto
+// copy of the Winchester 1897 for it, so the gun is traded for that copy.
+// ---------------------------------------------------------------- Dynamite (lethal, every mode)
+// Thrown and stuck like a C4, but it runs on a 7 second clock. The weapon file does the
+// fuse and the blast; this adds the ticking, the beeps and the blinking light.
+dynamitewatch()
+{
+    self endon( "disconnect" );
+    for ( ;; )
+    {
+        self waittill( "grenade_fire", grenade, weapon );
+        if ( isdefined( grenade ) && isdefined( weapon ) && weapon == "dynamite_mp" )
+            grenade thread dynamitefuse( self );
+    }
+}
+
+dynamitefuse( owner )
+{
+    self endon( "death" );
+    start = gettime();
+    lit = 0;
+    for ( ;; )
+    {
+        wait 0.05;
+        gone = ( gettime() - start ) / 1000;
+        if ( gone >= 7.3 )
+            break;      // the game's own fuse should have gone off by now
+        if ( !lit )
+        {
+            lit = 1;
+            playfxontag( level._effect[ "rgg_dynamite" ], self, "tag_fx" );
+        }
+        if ( gone < 4 )
+        {
+            self playsound( "wpn_dynamite_tick" );
+            wait 0.45;
+        }
+        else if ( gone < 6 )
+        {
+            self playsound( "wpn_dynamite_tick" );
+            wait 0.2;
+        }
+        else
+        {
+            self playsound( "wpn_dynamite_beep" );
+            wait 0.1;
+        }
+    }
+    if ( isdefined( owner ) )
+        self detonate( owner );
+    else
+        self detonate();
+}
+
+// BO2 checks your classes before this mod is loaded, so it can empty a slot that holds
+// something it doesn't know. Remember which classes had Dynamite and give it back.
+dynamiteclassfix()
+{
+    self endon( "disconnect" );
+    if ( self istestclient() )
+        return;
+    for ( ;; )
+    {
+        self waittill( "spawned_player" );
+        wait 0.3;
+        if ( !isalive( self ) || !isdefined( self.class ) || !issubstr( tolower( self.class ), "custom" ) )
+            continue;
+        key = "rgg_dyn_" + self getguid() + "_" + tolower( self.class );
+        if ( self hasweapon( "dynamite_mp" ) )
+        {
+            setdvar( key, "1" );
+            continue;
+        }
+        if ( getdvar( key ) != "1" )
+            continue;
+        empty = !isdefined( self.grenadetypeprimarycount ) || self.grenadetypeprimarycount < 1;
+        if ( !empty )
+        {
+            setdvar( key, "0" );    // a different lethal was picked on purpose
+            continue;
+        }
+        if ( isdefined( self.grenadetypeprimary ) && self hasweapon( self.grenadetypeprimary ) )
+            self takeweapon( self.grenadetypeprimary );
+        self giveweapon( "dynamite_mp" );
+        self setoffhandprimaryclass( "dynamite_mp" );
+        self setweaponammoclip( "dynamite_mp", 1 );
+        self.grenadetypeprimary = "dynamite_mp";
+        self.grenadetypeprimarycount = 1;
+    }
+}
+
+slamfireconnect()
+{
+    for ( ;; )
+    {
+        level waittill( "connected", player );
+        player thread slamfirewatch();
+        player thread dynamitewatch();
+        // Gun Game and Chaos TDM Draft start these themselves
+        mode = getdvar( "g_gametype" );
+        if ( mode == "gun" || mode == "hack" )
+            continue;
+        player thread olympiadoublebarrel();     // Double Trigger
+        player thread olympiafastmagfix();
+        player thread pythonfanfirewatch();
+        player thread sawnoffbayonet();
+        player thread dynamiteclassfix();
+    }
+}
+
+slamfirewatch()
+{
+    self endon( "disconnect" );
+    for ( ;; )
+    {
+        wait 0.05;
+        if ( !isalive( self ) )
+            continue;
+        list = self getweaponslistprimaries();
+        for ( i = 0; i < list.size; i++ )
+        {
+            old = list[ i ];
+            new = "";
+            if ( getsubstr( old, 0, 8 ) == "win97_mp" && issubstr( old, "+extramags" ) )
+                new = "win97slam_mp";
+            else if ( getsubstr( old, 0, 10 ) == "sawnoff_mp" && issubstr( old, "+fastreload" ) )
+                new = "sawnoffbayo_mp";
+            if ( new == "" )
+                continue;
+            parts = strtok( old, "+" );
+            for ( k = 1; k < parts.size; k++ )
+                if ( parts[ k ] != "extramags" && parts[ k ] != "fastreload" )
+                    new += "+" + parts[ k ];
+            held = self getcurrentweapon() == old || self getcurrentweapon() == "none";
+            clip = self getweaponammoclip( old );
+            stock = self getweaponammostock( old );
+            self takeweapon( old );
+            self giveweapon( new );
+            self setweaponammoclip( new, clip );
+            self setweaponammostock( new, stock );
+            if ( held )
+            {
+                self setspawnweapon( new );
+                self switchtoweapon( new );
+            }
+        }
+    }
+}

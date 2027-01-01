@@ -27,3 +27,10 @@ Font credits
 The names in the game and on the website are pictures made with these fonts. The font files are not included.
 
 - Legendary mod names use "Chentenario" by Mauricio Deer Olague. Combination names use "Magic School" by Michael Hagemann (FontMesa (https://www.fontspace.com/magic-school-font-f3161)). Good mod names use "Meistersinger" by Renn Crump (FontSpace (https://www.fontspace.com/meistersinger-font-f9405)). Evil mod names use "Ghost Of The Wild West" by Jason Nolan (1001 Free Fonts (https://www.fontspace.com/ghost-of-the-wild-west-font-f19936)). The roulette wheel uses Lobster (https://github.com/impallari/The-Lobster-Font) by Pablo Impallari (SIL Open Font License (https://openfontlicense.org)). Mystery's scrambled names use "Thors Hammer" by BoltCutterDesign (Copyright © 2008 BCD/MFA, GPL-3.0 (https://www.gnu.org/licenses/gpl-3.0.html)).
+
+Model credits
+
+- Dynamite: "Dynamite" (https://sketchfab.com/3d-models/dynamite-a197f6156ec949f5808d6c5e25f22784) by Danila Ivankov on Sketchfab (CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)). Resized, and the watch glass removed.
+- Sawn-Off and its Bayonet: "Dual Shotguns | Free download" (https://sketchfab.com/3d-models/dual-shotguns-free-download-53c853edd6a141fa90914118cf1bfa0f) by JonParrish on Sketchfab (CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)). Split into moving parts, rescaled and animated.
+- Winchester 1873: "Winchester 1873 - free model" (https://sketchfab.com/3d-models/winchester-1873-free-model-c781f7f4ad8042f789b979ebbbe75944) by Danya on Sketchfab (CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)). Split into moving parts, rescaled and animated. Its sling is also used on the Winchester 1897.
+- Winchester 1897: "Winchester Model 1897" (https://sketchfab.com/3d-models/winchester-model-1897-6194ecd23344442fb23f5820f895a0d8) by buh on Sketchfab (CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)). Split into moving parts, rescaled and animated.

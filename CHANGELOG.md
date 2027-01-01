@@ -1,5 +1,57 @@
 # Changelog
 
+## 1.6 - Western guns, Dynamite and the Duelist
+
+Two downloads: **ChaosGunGame-v1.6.zip** (full, with the custom guns and Chaos TDM Draft) and **ChaosGunGame-v1.6-Classic.zip** (normal guns, Gun Game only). Host and friends should all update: everyone's files have to match.
+
+> **Campaigns is not playable yet.** You will see it in the new MODDED GAMEMODES menu, but you can't pick it. It is a new objective mode that is still being made, and its first map will be Bandits In Transit.
+
+### New guns (full version)
+Pick them in the class creator, or find them in Gun Game and Chaos TDM Draft. All of them have custom animations.
+- **Winchester 1873:** a lever-action rifle. Work the lever after every shot.
+- **Winchester 1897:** a pump-action trench gun.
+- **Sawn-Off:** a cut-down double barrel with two shells and a huge kick. You can hold two.
+
+### New attachments
+- **Western scope** (Winchester 1873): a long old-time sniper scope with a thin crosshair and three zoom levels. It is called Variable Zoom in the class creator.
+- **Slam-Fire** (Winchester 1897): hold the trigger to keep pumping and firing.
+- **Bayonet** (Sawn-Off): your melee becomes a quick stab.
+- **Double Trigger** now works on the Sawn-Off too, with a wide, side-to-side blast.
+- **Fast Mag** on the Sawn-Off loads both shells at once.
+
+### New lethal: Dynamite (full version)
+- Throws and sticks like C4, ticks for 7 seconds, then explodes with a bigger and stronger blast.
+- Pick it in the class creator, or find it in Gun Game care packages and as a Chaos TDM Draft card.
+
+### Chaos TDM Draft
+- **New perk: Duelist.** Your pistol becomes a Python in your left hand and a Sawn-Off in your right.
+- **Combo window:** when a card would finish a combination with a mod already on your gun, a small window shows the two mods, the result and what it does.
+- Only the team that lost the last round chooses a passive (a gun mod or a blessing). After a draw, both teams do.
+- Lose 4 rounds in a row and your third passive card is a random legendary one.
+- Dead players can still choose their attachments, perks and guns for the next round. Passives wait until the round has a winner.
+- Percentages on the cards show correctly now.
+
+### New combinations
+| Combination | Made from | What it does |
+|---|---|---|
+| **Reaper's Blessing** | Soul Reaping + Vampire | Every kill gives 75 max health and 1 more bullet damage |
+| **MOAB Mauler** (Gun Game only) | Booming + Rocket Shots | All of your explosions reach 25% farther |
+| **Damascus Barrel** | Barrel Choke + Clean Barrel | 20% more damage, and up to 50% more far away |
+| **Range Fixer** | Barrel Choke + Stabilizer | No damage drop-off |
+
+### Other changes
+- **New MODDED GAMEMODES category** in the Change Game Mode menu, with Chaos Gun Game and Chaos TDM Draft.
+- **Modded attachments work in normal modes** when you use the custom guns in your own classes.
+- **Gyrojet:** its rockets speed up as they fly. 10 damage under 30 feet, climbing to 65 at 150 to 165 feet, then falling to 20 by 330 feet. Long Barrel keeps full damage out to 200 feet.
+- **Fan Fire** (Python) only speeds up shooting from the hip. Aiming goes back to the Python's normal speed.
+- **New Gun Game setting: `cgg_allow_duplicates`** (off by default). Set it to 1 and a gun can get the same mod more than once, up to 5, and the copies add up.
+
+### Fixes
+- Dual Pythons no longer have a loose speedloader and rounds floating beside them.
+
+### Credits
+Winchester 1873 model by Danya, Winchester 1897 by buh, Sawn-Off and Bayonet by JonParrish, Dynamite by Danila Ivankov (all CC BY 4.0). Links are in the README.
+
 ## 1.5.1 - Draft bot fix
 
 Two downloads: **ChaosGunGame-v1.5.1.zip** (full) and **ChaosGunGame-v1.5.1-Classic.zip** (normal guns, same as 1.5).

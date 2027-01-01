@@ -1,4 +1,4 @@
-// Chaos TDM Draft - test build 0.22
+// Chaos TDM Draft - test build 0.31
 // Two teams, one life per round, last team alive wins the round.
 // (The mode's short code is "hack" because BO2's settings menu already knows that unused name.)
 #include common_scripts\utility;
@@ -143,6 +143,9 @@ clt_loadout( takeall, alreadyspawned )
     pistol = level.clt_pistols[ 0 ];
     if ( isdefined( self.pers[ "clt_pistolgun" ] ) )
         pistol = self.pers[ "clt_pistolgun" ];
+    // Duelist: a Sawn-Off in the right hand and a Python in the left instead of your pistol.
+    if ( self clt_hasperk( "duelist" ) )
+        pistol = "duelist_mp";
     main = pistol;
     if ( isdefined( self.pers[ "clt_primarygun" ] ) )
         main = self.pers[ "clt_primarygun" ];
@@ -151,6 +154,11 @@ clt_loadout( takeall, alreadyspawned )
     self giveweapon( "knife_mp" );
     self giveweapon( pistol );
     self givemaxammo( pistol );
+    if ( pistol == "duelist_mp" )
+    {
+        self givemaxammo( "duelist_lh_mp" );
+        self setweaponammoclip( "duelist_lh_mp", 6 );
+    }
     if ( main != pistol )
     {
         self giveweapon( main );
@@ -255,6 +263,7 @@ clt_onspawned()
     self thread clt_carcanoclip();
     self thread clt_olympiareload();
     self thread clt_customshots();
+    self thread clt_bayonet();
     self thread clt_fanfire();
 
     self endon( "disconnect" );
@@ -288,6 +297,7 @@ clt_checkpers()
     self.pers[ "clt_lethal" ] = undefined;
     self.pers[ "clt_tactical" ] = undefined;
     self.pers[ "clt_souls" ] = undefined;
+    self.pers[ "clt_souldamage" ] = undefined;
 }
 
 // ---------------------------------------------------------------- the draft
@@ -388,6 +398,15 @@ clt_tables()
     clt_add( "olympia_mp", "menu_mp_weapons_olympia", "Olympia", "Shotgun", 5 );
     level.clt_gunlist[ level.clt_gunlist.size ] = "olympia_mp";
     precacheitem( "olympia_mp" );
+    clt_add( "win73_mp", "menu_mp_weapons_win73", "Winchester 1873", "Sniper rifle", 5 );
+    level.clt_gunlist[ level.clt_gunlist.size ] = "win73_mp";
+    precacheitem( "win73_mp" );
+    clt_add( "win97_mp", "menu_mp_weapons_win97", "Winchester 1897", "Shotgun", 5 );
+    level.clt_gunlist[ level.clt_gunlist.size ] = "win97_mp";
+    precacheitem( "win97_mp" );
+    clt_add( "sawnoff_mp", "menu_mp_weapons_sawnoff", "Sawn-Off", "Shotgun", 5 );
+    level.clt_gunlist[ level.clt_gunlist.size ] = "sawnoff_mp";
+    precacheitem( "sawnoff_mp" );
     clt_add( "att_reflex", "cac_mods_red_dot", "Reflex", "Clean red dot sight", 6 );
     clt_add( "att_holo", "cac_mods_holographic", "EOTech", "Holographic sight", 6 );
     clt_add( "att_acog", "cac_mods_acog", "ACOG", "Zoomed-in sight", 3 );
@@ -410,18 +429,19 @@ clt_tables()
     clt_add( "att_swayreduc", "cac_mods_bors", "Ballistics CPU", "Steadier scope", 5 );
     clt_add( "att_tacknife", "cac_mods_tact_knife", "Tactical Knife", "Knife faster", 3 );
     clt_add( "att_longbreath", "cac_mods_trigger_group", "Double Trigger", "Fires both barrels at once", 7 );
-    clt_add( "att_mk", "cac_mods_trigger_group", "Fan Fire", "Shoot super fast, no aiming", 5 );
+    clt_add( "att_fastreload", "cac_mods_tact_knife", "^2Bayonet", "A blade on the barrel", 7 );
+    clt_add( "att_mk", "cac_mods_trigger_group", "Fan Fire", "Shoot super fast from the hip", 5 );
     clt_add( "att_stackfire", "cac_mods_tribolt", "Tri-Bolt", "Three bolts at once", 5 );
     clt_add( "mod_vampire", "", "^2Vampire", "Hits heal you", 10 );
-    level.clt_info[ "mod_vampire" ][ "tip" ] = "Every hit gives you health back equal to the damage you did (at least 15). You can go up to 150%.";
+    level.clt_info[ "mod_vampire" ][ "tip" ] = "Hits heal you for the damage you did (at least 15), up to 150 percent health.";
     clt_add( "mod_choke", "", "^2Barrel Choke", "More damage far away", 6 );
-    level.clt_info[ "mod_choke" ][ "tip" ] = "Past about 50 feet your shots do more and more extra damage, up to 35%.";
-    clt_add( "mod_clean", "", "^2Clean Barrel", "10% more damage", 7 );
-    level.clt_info[ "mod_clean" ][ "tip" ] = "Every bullet does 10% more damage, near or far.";
+    level.clt_info[ "mod_choke" ][ "tip" ] = "Past about 50 feet your shots do more and more extra damage, up to 35 percent.";
+    clt_add( "mod_clean", "", "^2Clean Barrel", "10 percent more damage", 7 );
+    level.clt_info[ "mod_clean" ][ "tip" ] = "Every bullet does 10 percent more damage, near or far.";
     clt_add( "mod_stabilizer", "", "^2Stabilizer", "Steadier aim", 4 );
     level.clt_info[ "mod_stabilizer" ][ "tip" ] = "Your gun wobbles less while you aim.";
-    clt_add( "mod_grippy", "", "^2Grippy", "25% less recoil", 5 );
-    level.clt_info[ "mod_grippy" ][ "tip" ] = "Your gun jumps up 25% less when you shoot.";
+    clt_add( "mod_grippy", "", "^2Grippy", "25 percent less recoil", 5 );
+    level.clt_info[ "mod_grippy" ][ "tip" ] = "Your gun jumps up 25 percent less when you shoot.";
     clt_add( "mod_uranium", "", "^2Uranium Tipped", "Hits poison enemies", 7 );
     level.clt_info[ "mod_uranium" ][ "tip" ] = "Every hit poisons the enemy: 1 damage a second for 10 seconds. More hits add more poison.";
     clt_add( "mod_explosive", "", "^2Explosive Rounds", "Bullets explode", 9 );
@@ -432,20 +452,20 @@ clt_tables()
     level.clt_info[ "mod_halfmag" ][ "tip" ] = "The gun only holds half as many bullets, so you reload more often.";
     clt_add( "mod_loud", "", "^1Loudener", "Loud shots, more kick", -4 );
     level.clt_info[ "mod_loud" ][ "tip" ] = "Every shot makes a loud crack that players nearby can hear, and your gun jumps more.";
-    clt_add( "mod_heavy", "", "^1Heavy", "Walk 25% slower", -5 );
-    level.clt_info[ "mod_heavy" ][ "tip" ] = "You walk and run 25% slower while holding this gun.";
+    clt_add( "mod_heavy", "", "^1Heavy", "Walk 25 percent slower", -5 );
+    level.clt_info[ "mod_heavy" ][ "tip" ] = "You walk and run 25 percent slower while holding this gun.";
     clt_add( "mod_slippery", "", "^1Slippery", "Slower to pull out", -2 );
     level.clt_info[ "mod_slippery" ][ "tip" ] = "The gun slips when you switch to it, so it takes a moment longer to shoot.";
-    clt_add( "mod_rubber", "", "^1Full Rubber Jacket", "25% less damage", -9 );
-    level.clt_info[ "mod_rubber" ][ "tip" ] = "Your bullets do 25% less damage.";
+    clt_add( "mod_rubber", "", "^1Full Rubber Jacket", "25 percent less damage", -9 );
+    level.clt_info[ "mod_rubber" ][ "tip" ] = "Your bullets do 25 percent less damage.";
     clt_add( "mod_rusted", "", "^1Rusted Barrel", "Weaker far away", -4 );
-    level.clt_info[ "mod_rusted" ][ "tip" ] = "Your bullets do 10% less damage to anyone more than about 50 feet away.";
+    level.clt_info[ "mod_rusted" ][ "tip" ] = "Your bullets do 10 percent less damage to anyone more than about 50 feet away.";
     clt_add( "mod_unpenetrating", "", "^1Un Penetrating Rounds", "No headshot bonus", -4 );
     level.clt_info[ "mod_unpenetrating" ][ "tip" ] = "Headshots only do as much damage as a chest shot.";
     clt_add( "mod_knockback", "", "^5Knockback II", "Bodies go flying", 1 );
     level.clt_info[ "mod_knockback" ][ "tip" ] = "When you kill someone, their body goes flying. Just for fun.";
-    clt_add( "mod_blood", "", "^5Blood Bullets", "35% more damage,\neach shot costs 1 health", 6 );
-    level.clt_info[ "mod_blood" ][ "tip" ] = "Your bullets do 35% more damage, but each shot costs you 1 health. It can't kill you.";
+    clt_add( "mod_blood", "", "^5Blood Bullets", "35 percent more damage,\neach shot costs 1 health", 6 );
+    level.clt_info[ "mod_blood" ][ "tip" ] = "Your bullets do 35 percent more damage, but each shot costs you 1 health. It can't kill you.";
     clt_add( "mod_cleanse", "", "^5Cleanse", "Removes up to 2 bad mods", 7 );
     level.clt_info[ "mod_cleanse" ][ "tip" ] = "Takes up to 2 bad mods off this gun.";
     clt_add( "mod_homing", "", "^3Homing Rounds", "Extra bullets find enemies", 12 );
@@ -456,6 +476,12 @@ clt_tables()
     level.clt_info[ "mod_tribarrel" ][ "tip" ] = "Every shot fires two extra bullets, one to each side.";
     clt_add( "mod_reaping", "", "^3Soul Reaping", "+50 max health every kill", 12 );
     level.clt_info[ "mod_reaping" ][ "tip" ] = "Every kill with this gun gives you 50 more max health until the match ends.";
+    clt_add( "mod_reaper", "", "^6Reaper's Blessing", "+75 max health and\n+1 damage every kill", 16 );
+    clt_add( "mod_damascus", "", "^6Damascus Barrel", "20 percent more damage,\nup to 50 percent more far away", 15 );
+    level.clt_info[ "mod_damascus" ][ "tip" ] = "Every bullet does 20 percent more damage, and up to 50 percent more on top of that far away.";
+    clt_add( "mod_fixer", "", "^6Range Fixer", "No damage drop-off", 14 );
+    level.clt_info[ "mod_fixer" ][ "tip" ] = "Your bullets never get weaker with distance, and your aim is steadier.";
+    level.clt_info[ "mod_reaper" ][ "tip" ] = "Hits heal you. Every kill gives you 75 more max health and 1 more damage until the match ends.";
     clt_add( "perk_lightweight", "perk_lightweight", "Lightweight", "Move faster", 9 );
     level.clt_info[ "perk_lightweight" ][ "specs" ] = "specialty_movefaster specialty_fallheight";
     level.clt_perklist[ level.clt_perklist.size ] = "lightweight";
@@ -496,9 +522,14 @@ clt_tables()
     clt_add( "perk_tank", "perk_times_two", "^5Tank", "Spawn with double health", 10 );
     level.clt_info[ "perk_tank" ][ "specs" ] = "";
     level.clt_perklist[ level.clt_perklist.size ] = "tank";
-    clt_add( "perk_speedster", "perk_hardline", "^5Speedster", "Run 50% faster", 9 );
+    clt_add( "perk_speedster", "perk_hardline", "^5Speedster", "Run 50 percent faster", 9 );
     level.clt_info[ "perk_speedster" ][ "specs" ] = "";
     level.clt_perklist[ level.clt_perklist.size ] = "speedster";
+    clt_add( "perk_duelist", "perk_duelist", "^5Duelist", "Python + Sawn-Off for your pistol", 9 );
+    level.clt_info[ "perk_duelist" ][ "specs" ] = "";
+    level.clt_perklist[ level.clt_perklist.size ] = "duelist";
+    precacheitem( "duelist_mp" );
+    precacheitem( "duelist_lh_mp" );
     clt_add( "frag_grenade_mp", "hud_grenadeicon", "Frag", "Bounces, then explodes", 5 );
     level.clt_info[ "frag_grenade_mp" ][ "count" ] = 2;
     level.clt_lethals[ level.clt_lethals.size ] = "frag_grenade_mp";
@@ -511,6 +542,10 @@ clt_tables()
     clt_add( "claymore_mp", "hud_icon_claymore", "Claymore", "Laser trap", 5 );
     level.clt_info[ "claymore_mp" ][ "count" ] = 1;
     level.clt_lethals[ level.clt_lethals.size ] = "claymore_mp";
+    clt_add( "dynamite_mp", "hud_icon_dynamite", "Dynamite", "Sticks, big blast after 7s", 5 );
+    precacheitem( "dynamite_mp" );
+    level.clt_info[ "dynamite_mp" ][ "count" ] = 1;
+    level.clt_lethals[ level.clt_lethals.size ] = "dynamite_mp";
     clt_add( "bouncingbetty_mp", "hud_bounce_betty", "Bouncing Betty", "Jumps up and explodes", 5 );
     level.clt_info[ "bouncingbetty_mp" ][ "count" ] = 1;
     level.clt_lethals[ level.clt_lethals.size ] = "bouncingbetty_mp";
@@ -552,13 +587,22 @@ clt_tables()
     clt_addpic( "rockets", "cgg_legend_rockets", 436 );
     clt_addpic( "tribarrel", "cgg_legend_tribarrel", 356 );
     clt_addpic( "reaping", "cgg_legend_reaping", 424 );
+    clt_addpic( "reaper", "cgg_combo_reaper", 292 );
+    clt_addpic( "damascus", "cgg_combo_damascus", 289 );
+    clt_addpic( "fixer", "cgg_combo_fixer", 212 );
 
     level.clt_optics = strtok( "reflex holo acog mms rangefinder vzoom ir is", " " );
-    level.clt_attorder = strtok( "acog dualclip extbarrel extclip fastads fmj grip holo ir is longbreath mk mms rangefinder reflex rf sf silencer stackfire stalker steadyaim swayreduc tacknife vzoom", " " );
+    level.clt_attorder = strtok( "acog dualclip extbarrel extclip fastads fastreload fmj grip holo ir is longbreath mk mms rangefinder reflex rf sf silencer stackfire stalker steadyaim swayreduc tacknife vzoom", " " );
     level.clt_goodmods = strtok( "vampire choke clean stabilizer grippy uranium explosive fastmag", " " );
     level.clt_badmods = strtok( "halfmag loud heavy slippery rubber rusted unpenetrating", " " );
     level.clt_neutralmods = strtok( "knockback blood cleanse", " " );
     level.clt_legendmods = strtok( "homing rockets tribarrel reaping", " " );
+    // two mods that turn into a third one, in the order they are checked
+    level.clt_recipes = strtok( "reaping vampire reaper|choke clean damascus|choke stabilizer fixer", "|" );
+    // the short text in the combo window (about 22 letters a line)
+    level.clt_info[ "mod_reaper" ][ "window" ] = "Hits heal you. Every\nkill gives +75 max\nhealth and +1 damage.";
+    level.clt_info[ "mod_damascus" ][ "window" ] = "20 percent more\ndamage, and up to 50\npercent more far away.";
+    level.clt_info[ "mod_fixer" ][ "window" ] = "No damage drop-off\nand steadier aim.";
 }
 
 clt_addpic( mod, pic, wide )
@@ -580,16 +624,18 @@ clt_add( key, icon, name, desc, score )
 }
 
 // What gets chosen at the start of each round.
+// The passives (mods and blessings) come last: the dead choose the rest during
+// the round, and passives only appear once the round has a winner.
 clt_steps( round )
 {
     if ( round == 1 )
         return strtok( "pistol", " " );
     if ( round == 2 )
-        return strtok( "pistolatt pistolmod perk", " " );
+        return strtok( "pistolatt perk pistolmod", " " );
     if ( round == 3 )
-        return strtok( "pistolatt pistolmod primary", " " );
+        return strtok( "pistolatt primary pistolmod", " " );
     if ( round == 4 || round == 6 )
-        return strtok( "primaryatt primarymod perk", " " );
+        return strtok( "primaryatt perk primarymod", " " );
     if ( round == 5 )
         return strtok( "primaryatt primarymod", " " );
     if ( round == 10 )
@@ -652,6 +698,16 @@ clt_dodraft( round, live )
         }
 
         step = steps[ self.pers[ "clt_step" ] ];
+        // Dead players get their passives when the next round starts.
+        if ( !live && clt_ispassive( step ) )
+            break;
+        // Passives are only for the team that lost the round before.
+        if ( clt_ispassive( step ) && !clt_lostround( self.pers[ "team" ], now - 1 ) )
+        {
+            self.pers[ "clt_offer" ] = undefined;
+            self.pers[ "clt_step" ]++;
+            continue;
+        }
         // The offer is kept, so nobody can get new cards by being interrupted.
         if ( !isdefined( self.pers[ "clt_offer" ] ) )
             self.pers[ "clt_offer" ] = self clt_makeoffer( step );
@@ -694,12 +750,21 @@ clt_dodraft( round, live )
     self.clt_drafting = undefined;
 }
 
+clt_ispassive( step )
+{
+    return step == "pistolmod" || step == "primarymod" || step == "blessing";
+}
+
 // Dead players choose for the next round while they wait.
 clt_deathdraft()
 {
     self endon( "disconnect" );
     wait 3;
     if ( isalive( self ) || level.gameended )
+        return;
+    // Who gets a blessing isn't known until this round is over.
+    steps = clt_steps( game[ "roundsplayed" ] + 2 );
+    if ( steps[ 0 ] == "blessing" )
         return;
     self clt_dodraft( game[ "roundsplayed" ] + 2, 0 );
 }
@@ -730,7 +795,37 @@ clt_makeoffer( step )
         return clt_three( self clt_attpool( "primary" ), 1 );
     if ( step == "pistolmod" )
         return self clt_modoffer( "pistol" );
-    return self clt_modoffer( "primary" );
+    offer = self clt_modoffer( "primary" );
+    // Four lost rounds in a row: the last blessing is a legendary one.
+    if ( offer.size && clt_losingstreak( self.pers[ "team" ], self.pers[ "clt_done" ] ) >= 4 )
+    {
+        legend = clt_shuffle( self clt_modpool( "primary", level.clt_legendmods ) );
+        if ( legend.size )
+            offer[ offer.size - 1 ] = legend[ 0 ];
+    }
+    return offer;
+}
+
+// Did this team lose that round? In a draw both teams did.
+clt_lostround( team, round )
+{
+    if ( !isdefined( game[ "clt_winner" + round ] ) )
+        return 0;
+    return game[ "clt_winner" + round ] != team;
+}
+
+// Rounds lost in a row, counting back from this one. A draw doesn't count
+// as a loss and doesn't end the streak.
+clt_losingstreak( team, round )
+{
+    n = 0;
+    while ( round > 0 && clt_lostround( team, round ) )
+    {
+        if ( game[ "clt_winner" + round ] != "tie" )
+            n++;
+        round--;
+    }
+    return n;
 }
 
 clt_three( list, mix )
@@ -803,6 +898,12 @@ clt_customatts( base )
         return "extbarrel fastads fmj silencer steadyaim swayreduc";
     if ( base == "olympia_mp" )
         return "dualclip extbarrel fastads longbreath silencer steadyaim";
+    if ( base == "sawnoff_mp" )
+        return "dualclip extbarrel fastads fastreload longbreath silencer steadyaim";
+    if ( base == "win73_mp" )
+        return "extbarrel fastads fmj silencer steadyaim vzoom";
+    if ( base == "win97_mp" )
+        return "extbarrel fastads fmj silencer steadyaim";
     if ( base == "python_mp" )
         return "dualclip extbarrel fmj mk silencer steadyaim";
     return "";
@@ -936,6 +1037,12 @@ clt_modpool( slot, list )
     {
         m = list[ i ];
         if ( clt_inarray( have, m ) )
+            continue;
+        if ( ( m == "vampire" || m == "reaping" ) && clt_inarray( have, "reaper" ) )
+            continue;       // Reaper's Blessing is made of both
+        if ( ( m == "choke" || m == "clean" ) && clt_inarray( have, "damascus" ) )
+            continue;
+        if ( ( m == "choke" || m == "stabilizer" ) && clt_inarray( have, "fixer" ) )
             continue;
         if ( m == "unpenetrating" && clt_headbonus( base ) <= 100 )
             continue;
@@ -1145,6 +1252,22 @@ clt_takemod( slot, card )
         }
         self.pers[ key ] = out;
     }
+
+    // Two mods that combine turn into one.
+    recipes = level.clt_recipes;
+    for ( r = 0; r < recipes.size; r++ )
+    {
+        part = strtok( recipes[ r ], " " );
+        list = strtok( self.pers[ key ], " " );
+        if ( !clt_inarray( list, part[ 0 ] ) || !clt_inarray( list, part[ 1 ] ) )
+            continue;
+        out = " " + part[ 2 ];
+        for ( i = 0; i < list.size; i++ )
+            if ( list[ i ] != part[ 0 ] && list[ i ] != part[ 1 ] )
+                out += " " + list[ i ];
+        self.pers[ key ] = out;
+        self iprintlnbold( level.clt_info[ "mod_" + part[ 0 ] ][ "name" ] + " ^7+ " + level.clt_info[ "mod_" + part[ 1 ] ][ "name" ] + " ^7= " + level.clt_info[ "mod_" + part[ 2 ] ][ "name" ] + "^7!" );
+    }
 }
 
 // ---------------------------------------------------------------- waiting for everybody
@@ -1172,7 +1295,13 @@ clt_prematch()
     text = createserverfontstring( "objective", 1.5 );
     text setpoint( "CENTER", "TOP", 0, 30 );
     text.hidewheninmenu = 1;
-    text clt_settext( "Waiting for everyone to choose..." );
+    steps = clt_steps( round );
+    if ( steps[ 0 ] != "blessing" )
+        text clt_settext( "Waiting for everyone to choose..." );
+    else if ( isdefined( game[ "clt_winner" + ( round - 1 ) ] ) && game[ "clt_winner" + ( round - 1 ) ] == "tie" )
+        text clt_settext( "It was a draw: both teams choose a blessing" );
+    else
+        text clt_settext( "The losing team is choosing a blessing..." );
 
     while ( gettime() < level.clt_deadline )
     {
@@ -1270,7 +1399,7 @@ clt_pickscreen( step, offer, live )
 {
     self clt_clearhud();
     self.clt_hud = [];
-    ismod = ( step == "pistolmod" || step == "primarymod" || step == "blessing" );
+    ismod = clt_ispassive( step );
 
     dark = 0.5;
     if ( live )
@@ -1281,12 +1410,11 @@ clt_pickscreen( step, offer, live )
     if ( !live )
         clock clt_settext( "For next round. Take your time!" );
 
-    edge = [];
     gap = 188;
+    edge = self clt_box( 0, 10, 180, 166, ( 1, 0.85, 0.1 ), 1, 2 );
     for ( i = 0; i < offer.size; i++ )
     {
         x = int( ( i - ( offer.size - 1 ) / 2 ) * gap );
-        edge[ i ] = self clt_box( x, 10, 180, 166, ( 1, 0.85, 0.1 ), 0, 2 );
         self clt_box( x, 10, 174, 160, ( 0.1, 0.11, 0.13 ), 1, 3 );
         if ( ismod )
             self clt_modcard( offer[ i ], x );
@@ -1299,24 +1427,18 @@ clt_pickscreen( step, offer, live )
     keysy = 125;
     if ( ismod )
     {
-        self clt_box( 0, 132, 564, 62, ( 1, 0.85, 0.1 ), 1, 2 );
+        // BO2 only draws about 30 pieces of HUD at once, so this uses as few as it can:
+        // one box, one text with up to three lines, and three names.
         self clt_box( 0, 132, 560, 58, ( 0.05, 0.05, 0.07 ), 1, 3 );
+        tips[ 3 ] = self clt_label( "", -138, 132, 1.2, ( 1, 1, 1 ), 6 );
+        tips[ 3 ].alignx = "left";
+        tips[ 3 ].aligny = "top";
         for ( i = 0; i < 3; i++ )
-        {
-            tips[ i ] = self clt_label( "", -138, 132, 1.1, ( 1, 1, 1 ), 6 );
-            tips[ i ].alignx = "left";
-        }
-        for ( i = 3; i < 6; i++ )
         {
             tips[ i ] = self clt_elem( -272, 132, 6 );
             tips[ i ].alignx = "left";
             tips[ i ].color = ( 1, 1, 1 );
             tips[ i ].alpha = 0;
-        }
-        for ( i = 6; i < 8; i++ )
-        {
-            tips[ i ] = self clt_label( "", -272, 132, 1.4, ( 1, 1, 1 ), 6 );
-            tips[ i ].alignx = "left";
         }
         keysy = 186;
     }
@@ -1339,9 +1461,14 @@ clt_pickscreen( step, offer, live )
     }
 
     current = int( offer.size / 2 );
-    clt_highlight( edge, current );
+    clt_highlight( edge, current, offer.size, gap );
+    combo = undefined;
     if ( ismod )
+    {
         clt_showtip( tips, offer[ current ] );
+        combo = self clt_combowindow( step, offer );
+        clt_showcombo( combo, current );
+    }
     // Buttons already held down when the screen opens don't count.
     moveheld = 1;
     selectheld = 1;
@@ -1401,9 +1528,12 @@ clt_pickscreen( step, offer, live )
                 current = offer.size - 1;
             if ( current >= offer.size )
                 current = 0;
-            clt_highlight( edge, current );
+            clt_highlight( edge, current, offer.size, gap );
             if ( ismod )
+            {
                 clt_showtip( tips, offer[ current ] );
+                clt_showcombo( combo, current );
+            }
             self playlocalsound( "uin_start_count_down" );
         }
 
@@ -1489,7 +1619,7 @@ clt_showtip( tips, card )
     else if ( card == "random" )
     {
         lines[ 0 ] = "You get one random modifier:";
-        lines[ 1 ] = "^3Legendary 15%^7   ^2Good 55%^7   ^5Neutral 15%^7   ^1Bad 15%";
+        lines[ 1 ] = "^7Out of 100:   ^3Legendary 15^7   ^2Good 55^7   ^5Neutral 15^7   ^1Bad 15";
     }
     else
     {
@@ -1505,33 +1635,33 @@ clt_showtip( tips, card )
         }
     }
 
-    // tips 0-2 = text, 3-5 = names as pictures
-    top = 132 - ( lines.size - 1 ) * 9;
+    // tips 0-2 = names: a picture, or normal text for neutral mods (they have no font).
+    // tips 3 = the explanations, one line each. A line is 14.4 high at this size.
+    text = lines[ 0 ];
+    for ( i = 1; i < lines.size; i++ )
+        text += "\n" + lines[ i ];
+    top = 132 - lines.size * 7.2;
+    tips[ 3 ].y = int( top );
+    tips[ 3 ] clt_settext( text );
     for ( i = 0; i < 3; i++ )
     {
-        tips[ i ].alpha = 0;
-        tips[ i + 3 ].alpha = 0;
+        name = tips[ i ];
+        name.alpha = 0;
         if ( i >= lines.size )
             continue;
-        tips[ i ].y = top + i * 18;
-        tips[ i ] clt_settext( lines[ i ] );
-        tips[ i ].alpha = 1;
+        name.y = int( top + 7.2 + i * 14.4 );
         if ( isdefined( pics[ i ] ) )
         {
-            tips[ i + 3 ].y = top + i * 18;
-            tips[ i + 3 ] setshader( pics[ i ], 128, 16 );
-            tips[ i + 3 ].alpha = 1;
+            name.clt_text = undefined;      // no longer text
+            name setshader( pics[ i ], 128, 16 );
+            name.alpha = 1;
         }
-    }
-    // 6 and 7 = names in normal text (neutral mods have no font)
-    for ( i = 0; i < 2; i++ )
-    {
-        tips[ i + 6 ].alpha = 0;
-        if ( !isdefined( plain[ i ] ) )
-            continue;
-        tips[ i + 6 ] clt_settext( plain[ i ] );
-        tips[ i + 6 ].y = top + i * 18;
-        tips[ i + 6 ].alpha = 1;
+        else if ( isdefined( plain[ i ] ) )
+        {
+            name.fontscale = 1.3;
+            name clt_settext( plain[ i ] );
+            name.alpha = 1;
+        }
     }
 }
 
@@ -1708,14 +1838,81 @@ clt_movebutton()
     return 0;
 }
 
-clt_highlight( edge, current )
+clt_highlight( edge, current, count, gap )
 {
-    for ( i = 0; i < edge.size; i++ )
+    edge.x = int( ( current - ( count - 1 ) / 2 ) * gap );
+}
+
+// ---- COMBO WINDOW ----
+// Which combination would this card finish on the gun? undefined = none.
+clt_findcombo( have, card )
+{
+    if ( card == "skip" || card == "random" )
+        return undefined;
+    list = strtok( have + " " + card, " " );
+    for ( i = 0; i < level.clt_recipes.size; i++ )
     {
-        edge[ i ].alpha = 0;
-        if ( i == current )
-            edge[ i ].alpha = 1;
+        part = strtok( level.clt_recipes[ i ], " " );
+        if ( clt_inarray( list, part[ 0 ] ) && clt_inarray( list, part[ 1 ] ) )
+            return part;
     }
+    return undefined;
+}
+
+// On the far right, only when one of the cards would finish a combination.
+clt_combowindow( step, offer )
+{
+    slot = "primary";
+    if ( step == "pistolmod" )
+        slot = "pistol";
+    have = self.pers[ "clt_" + slot + "mods" ];
+    combo = spawnstruct();
+    combo.found = [];
+    combo.first = -1;
+    for ( i = 0; i < offer.size; i++ )
+    {
+        part = clt_findcombo( have, offer[ i ] );
+        if ( !isdefined( part ) )
+            continue;
+        combo.found[ i ] = part;
+        if ( combo.first < 0 )
+            combo.first = i;
+    }
+    if ( combo.first < 0 )
+        return undefined;
+
+    // three pieces: the box, all the text, and the picture of the result
+    combo.box = self clt_box( 354, 10, 138, 166, ( 0.05, 0.05, 0.07 ), 1, 3 );
+    combo.text = self clt_label( "", 292, -62, 1.2, ( 1, 1, 1 ), 6 );
+    combo.text.alignx = "left";
+    combo.text.aligny = "top";
+    combo.pic = self clt_elem( 292, 6, 6 );
+    combo.pic.alignx = "left";
+    combo.pic.color = ( 1, 1, 1 );
+    combo.pic.alpha = 1;
+    return combo;
+}
+
+// The outlined card's combination, or else the first card that has one.
+clt_showcombo( combo, current )
+{
+    if ( !isdefined( combo ) )
+        return;
+    card = current;
+    if ( !isdefined( combo.found[ card ] ) )
+        card = combo.first;
+    part = combo.found[ card ];
+    head = "^3COMBO: ^2this card!";
+    combo.box.color = ( 0.2, 0.15, 0.02 );
+    if ( card != current )
+    {
+        head = "^3COMBO: ^7card " + ( card + 1 );
+        combo.box.color = ( 0.05, 0.05, 0.07 );
+    }
+    info = level.clt_info[ "mod_" + part[ 2 ] ];
+    // the two empty lines are where the picture goes
+    combo.text clt_settext( head + "\n" + level.clt_info[ "mod_" + part[ 0 ] ][ "name" ] + "\n^7+ " + level.clt_info[ "mod_" + part[ 1 ] ][ "name" ] + "\n^7=\n \n \n" + info[ "window" ] );
+    combo.pic setshader( info[ "pic" ], 128, 16 );
 }
 
 // ---------------------------------------------------------------- small helpers
@@ -1881,6 +2078,7 @@ clt_endround( winner, reason )
 
     if ( winner != "tie" )
         maps\mp\gametypes\_globallogic_score::giveteamscoreforobjective_delaypostprocessing( winner, 1 );
+    game[ "clt_winner" + ( game[ "roundsplayed" ] + 1 ) ] = winner;
     println( "CTD: round over, winner " + winner );
     thread maps\mp\gametypes\_globallogic::endgame( winner, reason );
 }
@@ -2173,7 +2371,11 @@ clt_newlethals()
         return;
     for ( ;; )
     {
-        self clt_givelethal( level.clt_lethals[ randomint( level.clt_lethals.size ) ], 1 );
+        // no Dynamite or C4 in this event: the blasts are too big to hand out nonstop
+        pick = level.clt_lethals[ randomint( level.clt_lethals.size ) ];
+        while ( pick == "dynamite_mp" || pick == "satchel_charge_mp" )
+            pick = level.clt_lethals[ randomint( level.clt_lethals.size ) ];
+        self clt_givelethal( pick, 1 );
         for ( ;; )
         {
             self waittill( "grenade_fire", grenade, weapname );
@@ -2285,9 +2487,11 @@ clt_heldmods()
     held = strtok( self getcurrentweapon(), "+" );
     if ( !held.size )
         return " ";
+    if ( held[ 0 ] == "sawnoffbayo_mp" )
+        held[ 0 ] = "sawnoff_mp";      // the Bayonet is its own copy of the gun
     if ( isdefined( self.pers[ "clt_primary" ] ) && held[ 0 ] == self.pers[ "clt_primary" ] )
         return " " + self.pers[ "clt_primarymods" ] + " ";
-    if ( isdefined( self.pers[ "clt_pistol" ] ) && held[ 0 ] == self.pers[ "clt_pistol" ] )
+    if ( isdefined( self.pers[ "clt_pistol" ] ) && ( held[ 0 ] == self.pers[ "clt_pistol" ] || held[ 0 ] == "duelist_mp" ) )
         return " " + self.pers[ "clt_pistolmods" ] + " ";
     return " ";
 }
@@ -2313,11 +2517,75 @@ clt_isgyrojet( weapon )
     return isdefined( weapon ) && issubstr( weapon, "gyrojet_mp" );
 }
 
+// The Gyrojet's tiny rockets speed up as they fly: weak up close, strongest far away.
+//   under 30 feet     10 damage
+//   30 to 150 feet    climbs from 10 to 65
+//   150 to 165 feet   65 damage (Long Barrel: up to 200 feet)
+//   after that        falls to 20 over the next 165 feet
+// 12 units = 1 foot. Headshots do 1.5x and walls still slow the shot down.
+clt_gyrojetdamage( idamage, dist, head, sweapon )
+{
+    feet = dist / 12;
+    reach = 165;
+    if ( issubstr( sweapon, "extbarrel" ) )
+        reach = 200;
+
+    if ( feet <= 30 )
+        hurt = 10;
+    else if ( feet < 150 )
+        hurt = 10 + 55 * ( feet - 30 ) / 120;
+    else if ( feet <= reach )
+        hurt = 65;
+    else if ( feet < reach + 165 )
+        hurt = 65 - 45 * ( feet - reach ) / 165;
+    else
+        hurt = 20;
+
+    // The gun file does 55 to 60. Less than that means it went through something.
+    normal = 55;
+    if ( head )
+    {
+        normal = 82;
+        hurt = hurt * 1.5;
+    }
+    if ( idamage < normal )
+        hurt = hurt * idamage / normal;
+
+    hurt = int( hurt + 0.5 );
+    if ( hurt < 1 )
+        hurt = 1;
+    return hurt;
+}
+
+// Range Fixer: no damage drop-off. Every gun with its close and far away damage.
+// A hit anywhere in between is raised back to the close one (headshots too).
+clt_nofalloff( idamage, sweapon, head )
+{
+    parts = strtok( sweapon, "+" );
+    base = strtok( parts[ 0 ], "_" );
+    h = 1;
+    if ( head )
+        h = clt_headbonus( base[ 0 ] + "_mp" ) / 100;
+    guns = strtok( "an94 40 24|870mcs 50 10|barrett 125 95|beretta93r 45 19|carcano 55 50|duelist 48 10|evoskorpion 33 18|fiveseven 55 19|fnp45 55 19|hamr 40 24|hk416 33 22|insas 40 18|judge 30 5|kard 45 19|ksg 200 45|lsat 40 24|m1911 45 25|mk48 45 30|mp7 33 18|olympia 50 15|pdw57 35 18|python 80 40|qbb95 35 20|qcw05 33 18|sa58 55 40|saiga12 30 6|saritch 50 40|sawnoff 48 10|sawnoffbayo 48 10|scar 40 24|sig556 40 24|srm1216 25 6|tar21 40 24|type95 33 22|vector 33 18|win73 70 50|win97 42 12|xm8 35 24", "|" );
+    for ( i = 0; i < guns.size; i++ )
+    {
+        gun = strtok( guns[ i ], " " );
+        if ( gun[ 0 ] != base[ 0 ] )
+            continue;
+        close = int( gun[ 1 ] );
+        far = int( gun[ 2 ] );
+        if ( idamage / h >= far - 1 && idamage / h < close )
+            return int( close * h + 0.5 );
+        break;
+    }
+    return idamage;
+}
+
 clt_headbonus( base )
 {
     if ( clt_inarray( strtok( "fiveseven_mp fnp45_mp", " " ), base ) )
         return 140;
-    if ( clt_inarray( strtok( "ksg_mp svu_mp m1911_mp python_mp gyrojet_mp barrett_mp", " " ), base ) )
+    if ( clt_inarray( strtok( "ksg_mp svu_mp m1911_mp python_mp gyrojet_mp barrett_mp win73_mp", " " ), base ) )
         return 150;
     if ( clt_inarray( strtok( "mp7_mp pdw57_mp vector_mp insas_mp qcw05_mp peacekeeper_mp hk416_mp", " " ), base ) )
         return 110;
@@ -2351,6 +2619,19 @@ clt_playerdamage( einflictor, eattacker, idamage, idflags, smeansofdeath, sweapo
             clt_ragdollhook();
         }
 
+        // Gyrojet: more damage the farther the rocket flies.
+        if ( clt_isgyrojet( sweapon ) )
+            {
+            dist = distance( eattacker.origin, self.origin );
+            if ( dist > 1980 && clt_has( mods, "fixer" ) )
+                dist = 1980;    // 165 feet: it never gets past its best range
+            idamage = clt_gyrojetdamage( idamage, dist, head, sweapon );
+        }
+
+        // Range Fixer: no damage drop-off.
+        if ( isdefined( sweapon ) && clt_has( mods, "fixer" ) )
+            idamage = clt_nofalloff( idamage, sweapon, head );
+
         if ( clt_has( mods, "unpenetrating" ) && isdefined( shitloc ) && ( shitloc == "head" || shitloc == "helmet" ) && isdefined( sweapon ) )
         {
             parts = strtok( sweapon, "+" );
@@ -2360,17 +2641,22 @@ clt_playerdamage( einflictor, eattacker, idamage, idflags, smeansofdeath, sweapo
         dist = distance( eattacker.origin, self.origin );
         if ( dist > 600 )
         {
-            if ( clt_has( mods, "choke" ) )
+            most = 1.35;
+            if ( clt_has( mods, "damascus" ) )
+                most = 1.5;
+            if ( most > 1.4 || clt_has( mods, "choke" ) || clt_has( mods, "fixer" ) )
             {
                 boost = 1 + ( dist - 600 ) / 3000;
-                if ( boost > 1.35 )
-                    boost = 1.35;
+                if ( boost > most )
+                    boost = most;
                 idamage = idamage * boost;
             }
             if ( clt_has( mods, "rusted" ) )
                 idamage = idamage * 0.9;
         }
-        if ( clt_has( mods, "clean" ) )
+        if ( clt_has( mods, "damascus" ) )
+            idamage = idamage * 1.2;
+        else if ( clt_has( mods, "clean" ) )
             idamage = idamage * 1.1;
         if ( clt_has( mods, "blood" ) )
             idamage = idamage * 1.35;
@@ -2381,11 +2667,15 @@ clt_playerdamage( einflictor, eattacker, idamage, idflags, smeansofdeath, sweapo
         if ( idamage < 1 )
             idamage = 1;
 
+        // Reaper's Blessing: 1 more damage for every kill it got this match.
+        if ( isdefined( eattacker.pers[ "clt_souldamage" ] ) )
+            idamage += eattacker.pers[ "clt_souldamage" ];
+
         // One Shot (roulette wheel): any bullet kills.
         if ( clt_eventon( "One Shot" ) )
             idamage = self.maxhealth + 1000;
 
-        if ( clt_has( mods, "vampire" ) && isalive( eattacker ) )
+        if ( ( clt_has( mods, "vampire" ) || clt_has( mods, "reaper" ) ) && isalive( eattacker ) )
         {
             heal = idamage;
             if ( heal > self.health )
@@ -2469,16 +2759,28 @@ clt_killed( einflictor, attacker, idamage, smeansofdeath, sweapon, vdir, shitloc
         return;
     if ( !isdefined( smeansofdeath ) || smeansofdeath == "MOD_MELEE" )
         return;
-    if ( !clt_has( attacker clt_heldmods(), "reaping" ) )
+    reaper = clt_has( attacker clt_heldmods(), "reaper" );
+    if ( !reaper && !clt_has( attacker clt_heldmods(), "reaping" ) )
         return;
+    add = 50;
+    if ( reaper )
+    {
+        add = 75;
+        if ( !isdefined( attacker.pers[ "clt_souldamage" ] ) )
+            attacker.pers[ "clt_souldamage" ] = 0;
+        attacker.pers[ "clt_souldamage" ]++;
+    }
     if ( !isdefined( attacker.pers[ "clt_souls" ] ) )
         attacker.pers[ "clt_souls" ] = 0;
-    attacker.pers[ "clt_souls" ] += 50;
-    attacker.maxhealth += 50;
-    attacker.health += 50;
+    attacker.pers[ "clt_souls" ] += add;
+    attacker.maxhealth += add;
+    attacker.health += add;
     attacker notify( "end_healthregen" );
     attacker thread maps\mp\gametypes\_healthoverlay::playerhealthregen();
-    attacker iprintlnbold( "^3Soul Reaping: ^7+50 max health! (now " + attacker.maxhealth + ")" );
+    if ( reaper )
+        attacker iprintlnbold( "^6Reaper's Blessing: ^7+75 max health, +" + attacker.pers[ "clt_souldamage" ] + " damage" );
+    else
+        attacker iprintlnbold( "^3Soul Reaping: ^7+50 max health! (now " + attacker.maxhealth + ")" );
 }
 
 // Everything that happens on each shot.
@@ -2631,7 +2933,7 @@ clt_modwatch()
         mods = self clt_heldmods();
         weapon = self getcurrentweapon();
 
-        self clt_modperk( clt_has( mods, "stabilizer" ), "specialty_deadshot" );
+        self clt_modperk( clt_has( mods, "stabilizer" ) || clt_has( mods, "fixer" ), "specialty_deadshot" );
         self clt_modperk( clt_has( mods, "fastmag" ), "specialty_fastreload" );
 
         speed = 1;
@@ -2891,7 +3193,7 @@ clt_olympiareload()
     {
         wait 0.05;
         weapon = self getcurrentweapon();
-        if ( !isalive( self ) || !issubstr( weapon, "olympia_mp" ) || ( !issubstr( weapon, "dualclip" ) && !issubstr( weapon, "longbreath" ) ) )
+        if ( !isalive( self ) || ( !issubstr( weapon, "olympia_mp" ) && !issubstr( weapon, "sawnoff" ) ) || ( !issubstr( weapon, "dualclip" ) && !( issubstr( weapon, "longbreath" ) && issubstr( weapon, "olympia" ) ) ) )
         {
             last = -1;
             wait 0.25;
@@ -2928,6 +3230,8 @@ clt_customshots()
             self thread clt_carcanoping();
         if ( issubstr( weapon, "olympia_mp" ) && issubstr( weapon, "longbreath" ) && self getweaponammoclip( weapon ) > 0 )
             self clt_secondbarrel( weapon );
+        if ( issubstr( weapon, "sawnoff" ) && issubstr( weapon, "+longbreath" ) && self getweaponammoclip( weapon ) > 0 )
+            self clt_bothbarrels( weapon );
     }
 }
 
@@ -2948,12 +3252,16 @@ clt_secondbarrel( weapon )
     up = anglestoup( angles );
     start = self geteye() - up * 2.5 + fwd * 20;
     spread = 5.5;
+    inner = 0.25;
     if ( self playerads() > 0.5 )
+    {
         spread = 4;
+        inner = 0;
+    }
     for ( i = 0; i < 8; i++ )
     {
         a = randomfloat( 360 );
-        r = tan( spread ) * sqrt( randomfloat( 1 ) );
+        r = tan( spread ) * sqrt( randomfloatrange( inner, 1 ) );
         dir = fwd + right * ( cos( a ) * r ) + up * ( sin( a ) * r );
         magicbullet( weapon, start, start + vectornormalize( dir ) * 4000, self );
     }
@@ -2962,25 +3270,83 @@ clt_secondbarrel( weapon )
     earthquake( 0.25, 0.3, self.origin, 100 );
 }
 
-// Python with Fan Fire can't aim.
 clt_fanfire()
 {
+    // Fan Fire only works from the hip. The attachment itself leaves the speed alone; the
+    // faster shooting comes from a perk that is taken away the moment you start aiming.
+    // (allowattack() can't do this: the game only lets scripts use it on bots.)
     self endon( "disconnect" );
-    level endon( "game_ended" );
-    blocked = 0;
+    given = 0;
+    for ( ;; )
+    {
+        wait 0.05;
+        if ( !isalive( self ) )
+        {
+            given = 0;      // perks are wiped on death
+            continue;
+        }
+        w = self getcurrentweapon();
+        fan = isdefined( w ) && getsubstr( w, 0, 9 ) == "python_mp" && issubstr( w, "+mk" ) && self playerads() < 0.05 && !self adsbuttonpressed();
+        if ( fan && !given && !self hasperk( "specialty_rof" ) )
+        {
+            self setperk( "specialty_rof" );
+            given = 1;
+        }
+        else if ( !fan && given )
+        {
+            self unsetperk( "specialty_rof" );
+            given = 0;
+        }
+    }
+}
+
+// Sawn-Off + Double Trigger: one pull fires both barrels. The attachment squeezes the
+// first barrel's pellets together, and the second barrel sweeps left and right: a wide, flat line.
+clt_bothbarrels( weapon )
+{
+    self setweaponammoclip( weapon, 0 );
+    angles = self getplayerangles();
+    fwd = anglestoforward( angles );
+    right = anglestoright( angles );
+    up = anglestoup( angles );
+    wide = 9;
+    if ( self playerads() > 0.5 )
+        wide = 6.5;
+    for ( i = 0; i < 8; i++ )
+    {
+        // 4 pellets to each side, evenly spread, almost no up and down
+        side = 1;
+        if ( i % 2 )
+            side = -1;
+        deg = side * wide * ( 0.25 + 0.75 * ( int( i / 2 ) + randomfloat( 1 ) ) / 4 );
+        dir = fwd + right * tan( deg ) + up * tan( randomfloatrange( -0.5, 0.5 ) );
+        start = self geteye() - up * 2.5 + fwd * 20 + right * side * 0.7;
+        magicbullet( weapon, start, start + vectornormalize( dir ) * 4000, self );
+    }
+    self playsound( "wpn_870mcs_fire_npc" );
+    self setplayerangles( angles + ( 0 - ( 3.5 + randomfloat( 2 ) ), randomfloatrange( -1.5, 1.5 ), 0 ) );
+    earthquake( 0.3, 0.35, self.origin, 100 );
+}
+
+// The Bayonet recovers faster after a stab.
+clt_bayonet()
+{
+    self endon( "disconnect" );
+    given = 0;
     for ( ;; )
     {
         wait 0.2;
         w = self getcurrentweapon();
-        if ( isalive( self ) && issubstr( w, "python_mp" ) && issubstr( w, "+mk" ) )
+        has = isalive( self ) && isdefined( w ) && issubstr( w, "sawnoffbayo_mp" );
+        if ( has && !self hasperk( "specialty_fastmeleerecovery" ) )
         {
-            self allowads( 0 );
-            blocked = 1;
+            self setperk( "specialty_fastmeleerecovery" );
+            given = 1;
         }
-        else if ( blocked )
+        else if ( !has && given )
         {
-            self allowads( 1 );
-            blocked = 0;
+            self unsetperk( "specialty_fastmeleerecovery" );
+            given = 0;
         }
     }
 }
