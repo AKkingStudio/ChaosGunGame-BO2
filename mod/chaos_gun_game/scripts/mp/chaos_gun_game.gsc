@@ -28,6 +28,7 @@ init()
     precacheitem( "burstknife_mp" );   // Burstfire Ballistic Knife: usable in your classes in every mode
     precacheitem( "win97slam_mp" );    // Slam-Fire from the class creator
     precacheitem( "sawnoffbayo_mp" );  // the Sawn-Off with the Bayonet
+    precacheitem( "pythonfan_mp" );    // the Python with Fan Fire
     precacheitem( "dynamite_mp" );     // the Dynamite lethal
     level._effect[ "rgg_dynamite" ] = loadfx( "weapon/c4/fx_c4_light_red" );
     level thread slamfireconnect();
@@ -711,7 +712,14 @@ rgg_buildcandidates( tier, defaultweapon )
     if ( base == "win73_mp" )
         return rgg_safebuilds( tier, base, "extbarrel fastads fmj silencer steadyaim vzoom", "" );
     if ( base == "python_mp" )
-        return rgg_safebuilds( tier, base, "dualclip extbarrel fmj mk silencer steadyaim", "" );
+    {
+        builds = rgg_safebuilds( tier, base, "dualclip extbarrel fmj mk silencer steadyaim", "" );
+        // Fan Fire is its own copy of the gun
+        for ( i = 0; i < builds.size; i++ )
+            if ( issubstr( builds[ i ], "+mk" ) )
+                builds[ i ] = "pythonfan_mp" + getsubstr( builds[ i ], 9 );
+        return builds;
+    }
     gunpool = rgg_getpool( base );
 
     allpool = [];
@@ -3567,6 +3575,8 @@ rgg_nofalloff( idamage, sweapon, head )
 {
     parts = strtok( sweapon, "+" );
     base = strtok( parts[ 0 ], "_" );
+    if ( base[ 0 ] == "pythonfan" || issubstr( parts[ 0 ], "duelist_lh" ) )
+        base[ 0 ] = "python";
     h = 1;
     if ( head )
         h = rgg_headbonus( base[ 0 ] + "_mp" ) / 100;
@@ -3587,6 +3597,8 @@ rgg_nofalloff( idamage, sweapon, head )
 
 rgg_headbonus( base )
 {
+    if ( base == "pythonfan_mp" || base == "duelist_lh_mp" )
+        base = "python_mp";
     if ( rgg_inarray( strtok( "fiveseven_mp fnp45_mp beretta93r_mp kard_mp", " " ), base ) )
         return 140;
     if ( rgg_inarray( strtok( "m1911_mp python_mp gyrojet_mp ksg_mp svu_mp barrett_mp win73_mp", " " ), base ) )
@@ -5407,7 +5419,7 @@ pythonfanfirewatch()
             continue;
         }
         w = self getcurrentweapon();
-        fan = isdefined( w ) && getsubstr( w, 0, 9 ) == "python_mp" && issubstr( w, "+mk" ) && self playerads() < 0.05 && !self adsbuttonpressed();
+        fan = isdefined( w ) && getsubstr( w, 0, 12 ) == "pythonfan_mp" && self playerads() < 0.05 && !self adsbuttonpressed();
         if ( fan && !given && !self hasperk( "specialty_rof" ) )
         {
             self setperk( "specialty_rof" );
@@ -6241,7 +6253,21 @@ dynamitewatch()
 dynamitefuse( owner )
 {
     self endon( "death" );
+    if ( isdefined( self.rgg_start ) )
+        return;             // already burning
     start = gettime();
+    if ( isdefined( owner ) && isdefined( owner.rgg_dynused ) )
+        start -= owner.rgg_dynused;     // thrown back: the fuse keeps its time
+    self.rgg_start = start;
+    self.rgg_landed = gettime() + 500;
+    if ( !isdefined( level.rgg_dynamites ) )
+        level.rgg_dynamites = [];
+    list = [];
+    for ( i = 0; i < level.rgg_dynamites.size; i++ )
+        if ( isdefined( level.rgg_dynamites[ i ] ) )
+            list[ list.size ] = level.rgg_dynamites[ i ];
+    list[ list.size ] = self;
+    level.rgg_dynamites = list;
     lit = 0;
     for ( ;; )
     {
@@ -6274,6 +6300,105 @@ dynamitefuse( owner )
         self detonate( owner );
     else
         self detonate();
+}
+
+// Burning dynamite can be thrown back like a grenade: stand close and press the lethal button.
+// It keeps the time that is left on the fuse, and the blast counts for whoever threw it last.
+dynamitereturn()
+{
+    self endon( "disconnect" );
+    near = 0;
+    held = 0;
+    for ( ;; )
+    {
+        wait 0.05;
+        d = undefined;
+        if ( isalive( self ) && isdefined( level.rgg_dynamites ) && level.rgg_dynamites.size )
+            d = self dynamitenear();
+        if ( !isdefined( d ) )
+        {
+            if ( near )
+            {
+                near = 0;
+                if ( isdefined( self.rgg_dyntip ) )
+                    self.rgg_dyntip destroyelem();
+                self enableoffhandweapons();
+            }
+            held = self fragbuttonpressed();
+            continue;
+        }
+        if ( self istestclient() )
+        {
+            // bots try it some of the time
+            if ( !isdefined( d.rgg_bottry ) )
+            {
+                d.rgg_bottry = 1;
+                if ( randomint( 100 ) < 40 )
+                {
+                    wait 0.4;
+                    if ( isalive( self ) && isdefined( d ) )
+                        self dynamitethrow( d );
+                }
+            }
+            continue;
+        }
+        if ( !near )
+        {
+            // your own lethal stays in your pocket while you reach for this one
+            if ( self fragbuttonpressed() && held )
+                continue;
+            near = 1;
+            held = 0;
+            self disableoffhandweapons();
+            self.rgg_dyntip = self createfontstring( "default", 1.7 );
+            self.rgg_dyntip setpoint( "CENTER", "CENTER", 0, 60 );
+            self.rgg_dyntip.hidewheninmenu = 1;
+            self.rgg_dyntip settext( "Press ^3[{+frag}]^7 to throw it back" );
+        }
+        if ( self fragbuttonpressed() )
+        {
+            self dynamitethrow( d );
+            while ( isalive( self ) && self fragbuttonpressed() )
+                wait 0.05;
+        }
+    }
+}
+
+// The closest burning dynamite this player can grab.
+dynamitenear()
+{
+    best = undefined;
+    for ( i = 0; i < level.rgg_dynamites.size; i++ )
+    {
+        d = level.rgg_dynamites[ i ];
+        if ( !isdefined( d ) || !isdefined( d.rgg_start ) || gettime() < d.rgg_landed || gettime() > d.rgg_start + 6800 )
+            continue;
+        far = distance( d.origin, self.origin + ( 0, 0, 30 ) );
+        if ( far < 95 && ( !isdefined( best ) || far < distance( best.origin, self.origin + ( 0, 0, 30 ) ) ) )
+            best = d;
+    }
+    return best;
+}
+
+dynamitethrow( d )
+{
+    used = gettime() - d.rgg_start;
+    left = ( 7000 - used ) / 1000;
+    if ( left < 0.1 )
+        return;
+    aim = anglestoforward( self getplayerangles() );
+    self.rgg_dynused = used;
+    g = self magicgrenadetype( "dynamite_mp", self geteye() + aim * 14, aim * 850 + ( 0, 0, 130 ), left );
+    if ( isdefined( g ) )
+    {
+        g.threwback = 1;
+        g.originalowner = self;
+        g thread dynamitefuse( self );
+        d delete();
+        self playlocalsound( "fly_generic_pickup_plr" );
+    }
+    wait 0.05;
+    self.rgg_dynused = undefined;
 }
 
 // BO2 checks your classes before this mod is loaded, so it can empty a slot that holds
@@ -6319,7 +6444,9 @@ slamfireconnect()
     {
         level waittill( "connected", player );
         player thread slamfirewatch();
+        player thread pythonspin();
         player thread dynamitewatch();
+        player thread dynamitereturn();
         // Gun Game and Chaos TDM Draft start these themselves
         mode = getdvar( "g_gametype" );
         if ( mode == "gun" || mode == "hack" )
@@ -6328,7 +6455,50 @@ slamfireconnect()
         player thread olympiafastmagfix();
         player thread pythonfanfirewatch();
         player thread sawnoffbayonet();
-        player thread dynamiteclassfix();
+        if ( mode != "res" )        // Cops and Robbers TDM hands out its own classes
+            player thread dynamiteclassfix();
+    }
+}
+
+// ---- The Python is a real revolver: one shot for every click.
+// With Fan Fire it keeps firing from the hip while the trigger is held. That is its own copy of the
+// gun, pythonfan_mp, and it is a "minigun" to the game: it only fires while its barrel spins at full
+// speed. The spin is set from here, and that decides when it may fire: always from the hip, but
+// only once for every click while aiming.
+pythonspin()
+{
+    self endon( "disconnect" );
+    self thread pythonspinshots();
+    for ( ;; )
+    {
+        wait 0.05;
+        if ( !isalive( self ) || getsubstr( self getcurrentweapon(), 0, 12 ) != "pythonfan_mp" )
+        {
+            self.rgg_fanshot = 0;
+            continue;
+        }
+        held = self attackbuttonpressed();
+        if ( !held )
+            self.rgg_fanshot = 0;
+        aiming = self playerads() > 0.05 || self adsbuttonpressed();
+        if ( held && aiming && self.rgg_fanshot )
+            self setcurrentweaponspinlerp( 0 );
+        else
+            self setcurrentweaponspinlerp( 1 );
+    }
+}
+
+pythonspinshots()
+{
+    self endon( "disconnect" );
+    self.rgg_fanshot = 0;
+    for ( ;; )
+    {
+        self waittill( "weapon_fired" );
+        self.rgg_fanshot = 1;
+        // right away, so the next shot can't slip through
+        if ( isalive( self ) && getsubstr( self getcurrentweapon(), 0, 12 ) == "pythonfan_mp" && self attackbuttonpressed() && ( self playerads() > 0.05 || self adsbuttonpressed() ) )
+            self setcurrentweaponspinlerp( 0 );
     }
 }
 
@@ -6349,6 +6519,8 @@ slamfirewatch()
                 new = "win97slam_mp";
             else if ( getsubstr( old, 0, 10 ) == "sawnoff_mp" && issubstr( old, "+fastreload" ) )
                 new = "sawnoffbayo_mp";
+            else if ( getsubstr( old, 0, 9 ) == "python_mp" && issubstr( old, "+mk" ) )
+                new = "pythonfan_mp";
             if ( new == "" )
                 continue;
             parts = strtok( old, "+" );

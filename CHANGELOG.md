@@ -1,5 +1,41 @@
 # Changelog
 
+## 1.7 - Campaigns test, one-shot Python and Mag Of Holding
+
+Three downloads: **ChaosGunGame-v1.7.zip** (full, with the custom guns and Chaos TDM Draft), **ChaosGunGame-v1.7-Classic.zip** (normal guns, Gun Game only) and **ChaosGunGame-v1.7-Campaigns-Test.zip** (the unfinished new mode, a separate mod). Host and friends should all update: everyone's files have to match.
+
+### Campaigns: testable, but not playable
+The new objective mode can be tried for the first time. It is **testable, but not playable**: parts are unfinished, things will break, and it isn't ready for a real match yet.
+- **Bandits In Transit** is TranZit in multiplayer. Attackers push from the Bus Depot to the Diner, the Farm, the Power Station, down the road and into Town, then the teams swap sides.
+- **Six steps:** capture the station, steal the bomb, hold the farm, charge the bomb, ride the bus and blow the safe. After that comes Last Stand.
+- **Attackers** have 10 lives each and travel on the bus. **Defenders** come back in waves.
+- Both teams have at least 4 players, and bots fill the empty places.
+- Build and break boards on windows, refill at ammo crates, climb through windows and over fences.
+- A short cutscene shows all six places at the start. Everyone can vote to skip it.
+- **It is its own mod,** so it doesn't touch Chaos Gun Game. How to start it is in the README.
+- CAMPAIGNS in the full version's game mode menu still can't be picked.
+
+### Python (full version)
+- **One shot for every click.** Holding the trigger doesn't keep firing any more.
+- **Fan Fire** is the exception: hold the trigger to fan the hammer from the hip. While you aim it is one shot per click.
+
+### Chaos TDM Draft
+- **New legendary: Mag Of Holding.** 25% more bullets in your magazine. The extra ones are used first and show in gold near your ammo.
+- **Blessings take turns.** Once you have a primary they go primary, pistol, primary, and the title says which gun it is for.
+- **First card:** more often one of the weaker good blessings.
+- **Second card:** now one good and one evil blessing, and the good one is often one of the strongest.
+- **Rounds are shorter:** 1 minute 30 seconds before overtime, instead of 3 minutes. You can still change it in the game settings.
+- **Duelist:** Range Fixer and Un-extended Mag now work right on the Python in your left hand.
+
+### Dynamite (full version)
+- You can throw it back: stand close to burning dynamite and press your lethal button. The fuse keeps its time.
+
+### Fixes
+- Chaos TDM Draft: a gun you weren't holding could start a round with no ammo. Every gun is full now.
+
+### Credits
+Campaigns bomb by Sameer.Rayeen and ammo crate by Hurricane (both CC BY 4.0). Links are in the README.
+
 ## 1.6 - Western guns, Dynamite and the Duelist
 
 Two downloads: **ChaosGunGame-v1.6.zip** (full, with the custom guns and Chaos TDM Draft) and **ChaosGunGame-v1.6-Classic.zip** (normal guns, Gun Game only). Host and friends should all update: everyone's files have to match.

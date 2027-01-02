@@ -8,9 +8,9 @@ A **Black Ops II** multiplayer mod for **[Plutonium](https://plutonium.pw/)** th
 
 ---
 
-> **New in 1.6:** the **Winchester 1873**, **Winchester 1897** and **Sawn-Off**, a **Western sniper scope**, the **Dynamite** lethal, the **Duelist** perk in Chaos TDM Draft and four new combinations. See the **[full change list](CHANGELOG.md)**.
+> **New in 1.7:** a first **Campaigns** test, a Python that fires one shot per click, and the **Mag Of Holding** legendary in Chaos TDM Draft. See the **[full change list](CHANGELOG.md)**.
 >
-> **Campaigns is not playable yet.** It shows in the game mode menu, but it is still being made.
+> **Campaigns is testable, but not playable.** It is unfinished and will break. [How to try it](#campaigns-testable-but-not-playable).
 
 ---
 
@@ -22,14 +22,24 @@ To play it, load **Chaos Gun Game** from the Mods menu, start a private match an
 
 - **Keyboard:** A / D to move between cards, Space to select. **Controller:** D-pad and the jump button.
 - Bots fill the match up to 6 players. The host can type `seta cdraft_bots 0` in the console before starting to turn them off, or `seta cdraft_botdiff 1` for how good they are (0 easy, 1 normal, 2 hard, 3 veteran).
-- **Blessings** (extra modifiers for your primary) start in round 7. Only the team that lost the last round gets to choose a modifier or a blessing (after a draw, both teams do). Lose 4 rounds in a row and the third blessing is always a legendary one.
+- **Blessings** (extra modifiers) go to your primary and your pistol in turns. From round 7 on, most rounds give you only a blessing. Only the team that lost the last round gets to choose a modifier or a blessing (after a draw, both teams do). Lose 4 rounds in a row and the third blessing is always a legendary one.
 - Gun Game settings (everything starting with `cgg_`) don't change this mode.
+- **Mag Of Holding** is a legendary only this mode has: 25% more bullets in your magazine.
 - **Duelist** is a perk card for this mode: your pistol becomes a Python in the left hand and a Sawn-Off in the right.
 - It is an early test, so expect bugs.
 
-## Campaigns (not playable yet)
+## Campaigns (testable, but not playable)
 
-A new objective mode that is **still being made**. You will see **CAMPAIGNS** under MODDED GAMEMODES in the full version, but you can't pick it yet. The first map will be **Bandits In Transit**.
+A new objective mode that is **still being made**. You can test it now, but it is **not ready for a real match**: parts are unfinished and things will break.
+
+On the first map, **Bandits In Transit** (TranZit in multiplayer), attackers push from the Bus Depot to Town in six steps while the defenders try to stop them. Then the teams swap sides.
+
+**How to test it**
+1. Download **ChaosGunGame-v1.7-Campaigns-Test.zip** and put the `campaigns_test` folder in `%localappdata%\Plutonium\storage\t6\mods`.
+2. In Plutonium's Black Ops II **multiplayer**, open **Mods** and load **Campaigns Test**. It is a separate mod, so load it instead of Chaos Gun Game.
+3. Make a private match with **Team Deathmatch** on the map **Bandits In Transit**. Bots join by themselves.
+
+It uses the TranZit map from your own game, so Zombies has to be installed. Type `camp_skip 1` in the console to finish the current step. CAMPAIGNS in the full version's menu still can't be picked.
 
 ## Auto updater
 
@@ -285,6 +295,8 @@ These models are used in this mod and are licensed under [Creative Commons Attri
 - ["Winchester Model 1897"](https://sketchfab.com/3d-models/winchester-model-1897-6194ecd23344442fb23f5820f895a0d8) by **buh** (Winchester 1897)
 - ["Dual Shotguns"](https://sketchfab.com/3d-models/dual-shotguns-free-download-53c853edd6a141fa90914118cf1bfa0f) by **JonParrish** (Sawn-Off and Bayonet)
 - ["Dynamite"](https://sketchfab.com/3d-models/dynamite-a197f6156ec949f5808d6c5e25f22784) by **Danila Ivankov** (Dynamite lethal)
+- Campaigns bomb: ["Atomic Bomb | Trinity Nuclear Test"](https://sketchfab.com/3d-models/atomic-bomb-trinity-nuclear-test-49205a3213964b83998b3263a180cf07) by [**Sameer.Rayeen**](https://sketchfab.com/Sameer.Usman) on Sketchfab ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). Simplified, with one texture.
+- Campaigns ammo crate: ["Ammo box"](https://sketchfab.com/3d-models/ammo-box-05df245c7a7d4db1b6303ce57a9b0529) by [**Hurricane**](https://sketchfab.com/pavelsmith15) on Sketchfab ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). Resized.
 - ["Gyrojet Extras"](https://sketchfab.com/3d-models/gyrojet-extras-e2927b53318c4bee8df29681ed28521b) by [**Vasily**](https://sketchfab.com/3D-Models-Geek) (Gyrojet pistol)
 
 These models were resized, re-rigged and animated for use in Black Ops II. The GPL-3.0 license above covers this mod's code; the 3D models stay under their own CC BY 4.0 licenses.

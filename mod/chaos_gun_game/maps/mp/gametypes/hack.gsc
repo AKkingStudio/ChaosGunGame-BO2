@@ -146,6 +146,9 @@ clt_loadout( takeall, alreadyspawned )
     // Duelist: a Sawn-Off in the right hand and a Python in the left instead of your pistol.
     if ( self clt_hasperk( "duelist" ) )
         pistol = "duelist_mp";
+    // Fan Fire is its own copy of the Python, see chaos_gun_game.gsc
+    if ( getsubstr( pistol, 0, 9 ) == "python_mp" && issubstr( pistol, "+mk" ) )
+        pistol = "pythonfan_mp" + getsubstr( pistol, 9 );
     main = pistol;
     if ( isdefined( self.pers[ "clt_primarygun" ] ) )
         main = self.pers[ "clt_primarygun" ];
@@ -259,6 +262,7 @@ clt_onspawned()
     if ( !self istestclient() )
         self clt_inputsetup();
     self thread clt_modwatch();
+    self thread clt_holdwatch();
     self thread clt_firewatch();
     self thread clt_carcanoclip();
     self thread clt_olympiareload();
@@ -285,6 +289,7 @@ clt_checkpers()
     self.pers[ "clt_done" ] = 0;        // rounds this player has finished choosing for
     self.pers[ "clt_step" ] = 0;        // choices made for the next one
     self.pers[ "clt_offer" ] = undefined;
+    self.pers[ "clt_turn" ] = 0;        // blessings taken since there is a primary
     self.pers[ "clt_pistol" ] = undefined;
     self.pers[ "clt_pistolgun" ] = undefined;
     self.pers[ "clt_pistolatts" ] = "";
@@ -330,6 +335,7 @@ clt_tables()
     clt_add( "python_mp", "menu_mp_weapons_python", "Python", "", 5 );
     level.clt_pistols[ level.clt_pistols.size ] = "python_mp";
     precacheitem( "python_mp" );
+    precacheitem( "pythonfan_mp" );        // the one with Fan Fire
     clt_add( "gyrojet_mp", "menu_mp_weapons_gyrojet", "Gyrojet", "", 5 );
     level.clt_pistols[ level.clt_pistols.size ] = "gyrojet_mp";
     precacheitem( "gyrojet_mp" );
@@ -476,6 +482,8 @@ clt_tables()
     level.clt_info[ "mod_tribarrel" ][ "tip" ] = "Every shot fires two extra bullets, one to each side.";
     clt_add( "mod_reaping", "", "^3Soul Reaping", "+50 max health every kill", 12 );
     level.clt_info[ "mod_reaping" ][ "tip" ] = "Every kill with this gun gives you 50 more max health until the match ends.";
+    clt_add( "mod_holding", "", "^3Mag Of Holding", "25 percent bigger magazine", 11 );
+    level.clt_info[ "mod_holding" ][ "tip" ] = "Your magazine holds 25 percent more bullets. The extra ones are used first and show next to your ammo.";
     clt_add( "mod_reaper", "", "^6Reaper's Blessing", "+75 max health and\n+1 damage every kill", 16 );
     clt_add( "mod_damascus", "", "^6Damascus Barrel", "20 percent more damage,\nup to 50 percent more far away", 15 );
     level.clt_info[ "mod_damascus" ][ "tip" ] = "Every bullet does 20 percent more damage, and up to 50 percent more on top of that far away.";
@@ -587,6 +595,7 @@ clt_tables()
     clt_addpic( "rockets", "cgg_legend_rockets", 436 );
     clt_addpic( "tribarrel", "cgg_legend_tribarrel", 356 );
     clt_addpic( "reaping", "cgg_legend_reaping", 424 );
+    clt_addpic( "holding", "cgg_legend_holding", 510 );
     clt_addpic( "reaper", "cgg_combo_reaper", 292 );
     clt_addpic( "damascus", "cgg_combo_damascus", 289 );
     clt_addpic( "fixer", "cgg_combo_fixer", 212 );
@@ -594,9 +603,11 @@ clt_tables()
     level.clt_optics = strtok( "reflex holo acog mms rangefinder vzoom ir is", " " );
     level.clt_attorder = strtok( "acog dualclip extbarrel extclip fastads fastreload fmj grip holo ir is longbreath mk mms rangefinder reflex rf sf silencer stackfire stalker steadyaim swayreduc tacknife vzoom", " " );
     level.clt_goodmods = strtok( "vampire choke clean stabilizer grippy uranium explosive fastmag", " " );
+    level.clt_weakmods = strtok( "stabilizer grippy choke fastmag", " " );  // the weakest good ones
+    level.clt_bestmods = strtok( "vampire uranium explosive", " " );       // the strongest good ones
     level.clt_badmods = strtok( "halfmag loud heavy slippery rubber rusted unpenetrating", " " );
     level.clt_neutralmods = strtok( "knockback blood cleanse", " " );
-    level.clt_legendmods = strtok( "homing rockets tribarrel reaping", " " );
+    level.clt_legendmods = strtok( "homing rockets tribarrel reaping holding", " " );
     // two mods that turn into a third one, in the order they are checked
     level.clt_recipes = strtok( "reaping vampire reaper|choke clean damascus|choke stabilizer fixer", "|" );
     // the short text in the combo window (about 22 letters a line)
@@ -652,13 +663,13 @@ clt_steptitle( step )
     if ( step == "pistolatt" )
         return "PISTOL ATTACHMENT";
     if ( step == "pistolmod" )
-        return "PISTOL MODIFIER";
+        return "BLESSING FOR YOUR PISTOL";
     if ( step == "primary" )
         return "CHOOSE YOUR PRIMARY";
     if ( step == "primaryatt" )
         return "PRIMARY ATTACHMENT";
     if ( step == "primarymod" )
-        return "PRIMARY MODIFIER";
+        return "BLESSING FOR YOUR PRIMARY";
     if ( step == "perk" )
         return "CHOOSE A PERK";
     if ( step == "lethal" )
@@ -708,6 +719,15 @@ clt_dodraft( round, live )
             self.pers[ "clt_step" ]++;
             continue;
         }
+        // With two guns the blessings take turns: primary, pistol, primary...
+        // Everyone has their own turn, because only the team that lost gets one.
+        turns = clt_ispassive( step ) && isdefined( self.pers[ "clt_primary" ] );
+        if ( turns )
+        {
+            step = "primarymod";
+            if ( self.pers[ "clt_turn" ] % 2 )
+                step = "pistolmod";
+        }
         // The offer is kept, so nobody can get new cards by being interrupted.
         if ( !isdefined( self.pers[ "clt_offer" ] ) )
             self.pers[ "clt_offer" ] = self clt_makeoffer( step );
@@ -730,6 +750,8 @@ clt_dodraft( round, live )
         }
         else
             println( "CTD: nothing to offer for " + step );
+        if ( turns )
+            self.pers[ "clt_turn" ]++;
         self.pers[ "clt_offer" ] = undefined;
         self.pers[ "clt_step" ]++;
     }
@@ -793,13 +815,14 @@ clt_makeoffer( step )
         return clt_three( self clt_attpool( "pistol" ), 1 );
     if ( step == "primaryatt" )
         return clt_three( self clt_attpool( "primary" ), 1 );
+    slot = "primary";
     if ( step == "pistolmod" )
-        return self clt_modoffer( "pistol" );
-    offer = self clt_modoffer( "primary" );
+        slot = "pistol";
+    offer = self clt_modoffer( slot );
     // Four lost rounds in a row: the last blessing is a legendary one.
     if ( offer.size && clt_losingstreak( self.pers[ "team" ], self.pers[ "clt_done" ] ) >= 4 )
     {
-        legend = clt_shuffle( self clt_modpool( "primary", level.clt_legendmods ) );
+        legend = clt_shuffle( self clt_modpool( slot, level.clt_legendmods ) );
         if ( legend.size )
             offer[ offer.size - 1 ] = legend[ 0 ];
     }
@@ -954,7 +977,7 @@ clt_buildname( base, atts )
     return "";
 }
 
-// Card 1: one good. Card 2: two good and one bad.
+// Card 1: one good (often a weaker one). Card 2: one good (often a very good one) and one bad.
 // Card 3: Skip for the top of the team, a neutral one for the middle,
 //         a random one (maybe legendary) for the bottom.
 clt_modoffer( slot )
@@ -979,16 +1002,27 @@ clt_modoffer( slot )
         nextneutral = 2;
     }
     else if ( good.size )
-        offer[ offer.size ] = good[ 0 ];
-
-    if ( good.size >= 2 && bad.size )
     {
-        a = good[ 1 ];
-        b = good[ 0 ];
-        if ( good.size >= 3 )
-            b = good[ 2 ];
-        offer[ offer.size ] = a + " " + b + " " + bad[ 0 ];
+        // 65% of the time one of the weaker good ones, because it comes without a bad one
+        pick = good[ 0 ];
+        weak = clt_shuffle( self clt_modpool( slot, level.clt_weakmods ) );
+        if ( weak.size && randomint( 100 ) < 65 )
+            pick = weak[ 0 ];
+        offer[ offer.size ] = pick;
     }
+
+    // Card 2: the good one is more often (65%) one of the strongest there are, to make up for the bad one.
+    first = "";
+    if ( offer.size )
+        first = offer[ 0 ];
+    best = clt_shuffle( self clt_modpool( slot, level.clt_bestmods ) );
+    pick = "";
+    if ( randomint( 100 ) < 65 )
+        pick = clt_notthis( best, first );
+    if ( pick == "" )
+        pick = clt_notthis( good, first );
+    if ( pick != "" && bad.size )
+        offer[ offer.size ] = pick + " " + bad[ 0 ];
 
     place = self clt_place();
     third = "skip";
@@ -1007,6 +1041,15 @@ clt_modoffer( slot )
     }
     offer[ offer.size ] = third;
     return offer;
+}
+
+// The first one in the list that isn't on the other card already.
+clt_notthis( list, other )
+{
+    for ( i = 0; i < list.size; i++ )
+        if ( list[ i ] != other )
+            return list[ i ];
+    return "";
 }
 
 // Uranium Tipped and Explosive Rounds show up less often: 60% of the time they
@@ -1338,8 +1381,48 @@ clt_prematch()
     println( "CTD: round " + round + " starts" );
     for ( i = 0; i < level.players.size; i++ )
     {
+        level.players[ i ] clt_fillguns();
         level.players[ i ] freeze_player_controls( 0 );
         level.players[ i ] enableweapons();
+        level.players[ i ] thread clt_ammocheck();
+    }
+}
+
+// Nobody starts a round with an empty gun: every gun gets a full magazine and full reserves.
+clt_fillguns()
+{
+    if ( !isalive( self ) )
+        return;
+    guns = self getweaponslistprimaries();
+    for ( i = 0; i < guns.size; i++ )
+    {
+        if ( guns[ i ] == "knife_mp" || guns[ i ] == "none" )
+            continue;
+        clip = self getweaponammoclip( guns[ i ] );
+        stock = self getweaponammostock( guns[ i ] );
+        full = weaponclipsize( guns[ i ] );
+        if ( clip < full )
+            self setweaponammoclip( guns[ i ], full );
+        if ( !stock )
+            self givemaxammo( guns[ i ] );
+        if ( !clip || !stock )
+            println( "CTD: " + self.name + " had " + clip + "/" + stock + " in " + guns[ i ] + ", now " + self getweaponammoclip( guns[ i ] ) + "/" + self getweaponammostock( guns[ i ] ) );
+    }
+}
+
+// The same once more right after the start, for a gun that still turned out empty.
+clt_ammocheck()
+{
+    self endon( "disconnect" );
+    self endon( "death" );
+    level endon( "game_ended" );
+    self endon( "weapon_fired" );
+    wait 0.5;
+    gun = self getcurrentweapon();
+    if ( gun != "none" && gun != "knife_mp" && !self getweaponammoclip( gun ) && !self getweaponammostock( gun ) )
+    {
+        println( "CTD: " + self.name + " started with nothing in " + gun );
+        self clt_fillguns();
     }
 }
 
@@ -2489,6 +2572,8 @@ clt_heldmods()
         return " ";
     if ( held[ 0 ] == "sawnoffbayo_mp" )
         held[ 0 ] = "sawnoff_mp";      // the Bayonet is its own copy of the gun
+    if ( held[ 0 ] == "pythonfan_mp" )
+        held[ 0 ] = "python_mp";       // and so is Fan Fire
     if ( isdefined( self.pers[ "clt_primary" ] ) && held[ 0 ] == self.pers[ "clt_primary" ] )
         return " " + self.pers[ "clt_primarymods" ] + " ";
     if ( isdefined( self.pers[ "clt_pistol" ] ) && ( held[ 0 ] == self.pers[ "clt_pistol" ] || held[ 0 ] == "duelist_mp" ) )
@@ -2563,6 +2648,9 @@ clt_nofalloff( idamage, sweapon, head )
 {
     parts = strtok( sweapon, "+" );
     base = strtok( parts[ 0 ], "_" );
+    // the Duelist's left hand holds a Python
+    if ( base[ 0 ] == "pythonfan" || issubstr( parts[ 0 ], "duelist_lh" ) )
+        base[ 0 ] = "python";
     h = 1;
     if ( head )
         h = clt_headbonus( base[ 0 ] + "_mp" ) / 100;
@@ -2583,6 +2671,8 @@ clt_nofalloff( idamage, sweapon, head )
 
 clt_headbonus( base )
 {
+    if ( base == "pythonfan_mp" || base == "duelist_lh_mp" )
+        base = "python_mp";
     if ( clt_inarray( strtok( "fiveseven_mp fnp45_mp", " " ), base ) )
         return 140;
     if ( clt_inarray( strtok( "ksg_mp svu_mp m1911_mp python_mp gyrojet_mp barrett_mp win73_mp", " " ), base ) )
@@ -2914,6 +3004,109 @@ clt_homingtarget()
     return found;
 }
 
+// ---- Mag Of Holding: 25 percent more bullets in a magazine.
+// The game never lets a magazine go above its real size. So the extra bullets are kept here, and
+// while there are any, a shot takes one of them instead of one from the magazine.
+clt_holdsize( weapon, mods )
+{
+    size = weaponclipsize( weapon );
+    if ( clt_has( mods, "halfmag" ) )
+        size = int( max( 1, int( size / 2 ) ) );
+    return size;
+}
+
+clt_holdshots()
+{
+    self endon( "disconnect" );
+    level endon( "game_ended" );
+    for ( ;; )
+    {
+        self waittill( "weapon_fired", weapon );
+        if ( !isdefined( weapon ) )
+            weapon = self getcurrentweapon();
+        if ( !isdefined( self.clt_extra ) || !isdefined( self.clt_extra[ weapon ] ) || self.clt_extra[ weapon ] < 1 )
+            continue;
+        if ( !clt_has( self clt_heldmods(), "holding" ) )
+            continue;
+        self.clt_extra[ weapon ]--;
+        self setweaponammoclip( weapon, self getweaponammoclip( weapon ) + 1 );
+    }
+}
+
+clt_holdwatch()
+{
+    self endon( "disconnect" );
+    level endon( "game_ended" );
+    self thread clt_holdshots();
+    self.clt_extra = [];
+    before = [];
+    old = 0;
+    text = undefined;
+    for ( ;; )
+    {
+        wait 0.1;
+        show = 0;
+        if ( !isalive( self ) )
+        {
+            self.clt_extra = [];        // a new life starts with full ones
+            before = [];
+        }
+        else
+        {
+            mods = self clt_heldmods();
+            held = self getcurrentweapon();
+            if ( held != "none" && clt_has( mods, "holding" ) )
+            {
+                guns = [];
+                guns[ 0 ] = held;
+                if ( getsubstr( held, 0, 10 ) == "duelist_mp" )
+                    guns[ 1 ] = "duelist_lh_mp";
+                for ( i = 0; i < guns.size; i++ )
+                {
+                    gun = guns[ i ];
+                    size = clt_holdsize( gun, mods );
+                    most = int( max( 1, int( size * 0.25 + 0.5 ) ) );
+                    clip = self getweaponammoclip( gun );
+                    if ( !isdefined( self.clt_extra[ gun ] ) )
+                        self.clt_extra[ gun ] = most;
+                    else if ( isdefined( before[ gun ] ) && before[ gun ] < size && clip >= size && !level.inprematchperiod )
+                    {
+                        // just reloaded: the extra ones come out of the reserves too
+                        add = most - self.clt_extra[ gun ];
+                        stock = self getweaponammostock( gun );
+                        if ( add > stock )
+                            add = stock;
+                        if ( add > 0 )
+                        {
+                            self.clt_extra[ gun ] += add;
+                            self setweaponammostock( gun, stock - add );
+                        }
+                    }
+                    before[ gun ] = clip;
+                    show += self.clt_extra[ gun ];
+                }
+            }
+        }
+        if ( show == old || self istestclient() )
+            continue;
+        old = show;
+        if ( !isdefined( text ) )
+        {
+            text = self createfontstring( "objective", 1.5 );
+            text.horzalign = "user_right";
+            text.vertalign = "user_bottom";
+            text.alignx = "right";
+            text.aligny = "bottom";
+            text.x = -14;
+            text.y = -92;
+            text.color = ( 1, 0.8, 0.3 );
+            text.hidewheninmenu = 1;
+        }
+        text.alpha = show > 0;
+        text settext( "+" + show );
+    }
+}
+
 // Mods that work while the gun is in your hands.
 clt_modwatch()
 {
@@ -2969,6 +3162,9 @@ clt_modwatch()
                 self setweaponammoclip( weapon, cap );
                 self setweaponammostock( weapon, self getweaponammostock( weapon ) + clip - cap );
             }
+            // the Python in a Duelist's left hand has half a cylinder too
+            if ( getsubstr( weapon, 0, 10 ) == "duelist_mp" && self getweaponammoclip( "duelist_lh_mp" ) > 3 )
+                self setweaponammoclip( "duelist_lh_mp", 3 );
         }
     }
 }
@@ -3286,7 +3482,7 @@ clt_fanfire()
             continue;
         }
         w = self getcurrentweapon();
-        fan = isdefined( w ) && getsubstr( w, 0, 9 ) == "python_mp" && issubstr( w, "+mk" ) && self playerads() < 0.05 && !self adsbuttonpressed();
+        fan = isdefined( w ) && getsubstr( w, 0, 12 ) == "pythonfan_mp" && self playerads() < 0.05 && !self adsbuttonpressed();
         if ( fan && !given && !self hasperk( "specialty_rof" ) )
         {
             self setperk( "specialty_rof" );
