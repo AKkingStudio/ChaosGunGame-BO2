@@ -1,4 +1,4 @@
-// Bandits In Transit - test build 3.9: the Campaigns mode. The mode itself is in the second half.
+// Bandits In Transit - test build 4.4: the Campaigns mode. The mode itself is in the second half.
 // Server side map script. The zombies version of this file isn't used.
 #include common_scripts\utility;
 #include maps\mp\_utility;
@@ -11,6 +11,12 @@ main()
         setdvar( "camp_on", 1 );
     level.tz_camp = getdvarint( "camp_on" );
     println( "TZ: map script started, gametype " + getdvar( "g_gametype" ) );
+    if ( getdvar( "g_gametype" ) != "tdef" )
+    {
+        level.tz_camp = 0;
+        level.tz_wrong = 1;
+        level thread tz_wrongmode();
+    }
     tz_zombieboards();
     level.tz_areas = [];
     tz_area( "Bus Depot", "-6785 5591 -26 288.6;-6416 5600 -26.45 237.2;-6538 5200 -28 163.8;-6915 5155 -28 39.8;-7040 5233 -28 17.6;-6960 5206 -28 44;-7144 5264 -28 4.59999;-6577 5607 -28 244.2" );
@@ -65,7 +71,7 @@ main()
         level thread cp_main();
         level thread cp_report();
     }
-    else
+    else if ( !isdefined( level.tz_wrong ) )
     {
         level thread tz_selftest();
         level thread tz_cratespots();
@@ -421,6 +427,9 @@ tz_moveicon( c )
 // The most spare bullets a gun can have: 2 magazines. With the one in the gun that makes 3.
 tz_spare( gun )
 {
+    // the Sawn-Off only holds 2 shells, so it gets 6 reloads instead of 2
+    if ( getsubstr( gun, 0, 7 ) == "sawnoff" )
+        return int( min( 12, weaponmaxammo( gun ) ) );
     return int( min( weaponclipsize( gun ) * 2, weaponmaxammo( gun ) ) );
 }
 
@@ -880,6 +889,18 @@ tz_nextnode( dist )
 
 tz_busdamage( einflictor, eattacker, idamage, idflags, smeansofdeath, sweapon, vpoint, vdir, shitloc, psoffsettime, damagefromunderneath, modelindex, partname, vsurfacenormal )
 {
+}
+
+tz_wrongmode()
+{
+    level waittill( "connected" );
+    wait 5;
+    for ( i = 15; i > 0; i-- )
+    {
+        iprintlnbold( "^3Bandits In Transit^7 only works in the ^3Campaigns^7 game mode.  Back to the lobby in " + i );
+        wait 1;
+    }
+    exitlevel( 0 );
 }
 
 // Runs in the very first moment of a round. Later than that, players who stayed in the match keep
@@ -2351,7 +2372,8 @@ tz_doorhold( open )
 //   camp_bomb 60         seconds until the bomb goes off     camp_laststand 1
 //   camp_teamsize 4      players on each team at least. Bots keep both teams the same size
 //   camp_botdiff 1       0 easy, 1 normal, 2 hard, 3 veteran       camp_bots 1
-//   camp_busspeed 300    how fast the bus takes the attackers to the next area (inches a second)
+//   camp_busspeed 380    how fast the bus takes the attackers to the next area (inches a second)
+//   camp_drain 360       seconds for a full charge at the power station to run out (charging takes 90)
 //   camp_step 1          which step a match starts on, for testing (1 to 6)
 //   camp_intro 1         0 = no film before the match
 //   camp_skip 1          typed during a match: finishes the current step
@@ -2386,6 +2408,7 @@ cp_init()
     cp.wavea = max( 1, cp_set( "camp_wavea", 10 ) );
     cp.waved = max( 1, cp_set( "camp_waved", 15 ) );
     cp.loss = cp_set( "camp_loss", 20 );
+    cp.draintime = max( 30, cp_set( "camp_drain", 360 ) );
     cp.bombtime = max( 10, cp_set( "camp_bomb", 60 ) );
     cp.laststandon = cp_set( "camp_laststand", 1 );
     cp.teamsize = max( 1, min( 9, cp_set( "camp_teamsize", 4 ) ) );
@@ -2396,7 +2419,7 @@ cp_init()
     cp.step = cp.first;
     cp.live = 0;
     cp.waves = gettime();
-    cp.busspeed = max( 50, cp_set( "camp_busspeed", 300 ) );
+    cp.busspeed = max( 50, cp_set( "camp_busspeed", 380 ) );
     cp.travel = 0;
     cp.depart = 0;
     cp.finalpush = 0;
@@ -2555,7 +2578,7 @@ cp_hooks()
     level.onroundswitch = ::cp_roundswitch;
     level.bot_gametype = ::cp_botthink;
     level.tz_buswant = ::cp_buswant;
-    println( "CAMP: version 3.9, hooks in, attackers " + game[ "attackers" ] + ", round " + ( game[ "roundsplayed" ] + 1 ) );
+    println( "CAMP: version 4.4, hooks in, attackers " + game[ "attackers" ] + ", round " + ( game[ "roundsplayed" ] + 1 ) );
 }
 
 cp_roundswitch()
@@ -3517,11 +3540,14 @@ cp_farm()
     zones = [];
     zones[ 0 ] = barn;
     zones[ 1 ] = house;
+    cp_bar( 0 );
+    cp_farmbar( barn, -75, "Barn" );
+    cp_farmbar( house, 75, "House" );
     for ( ;; )
     {
         wait 0.2;
         if ( cp_skip() )
-            return;
+            break;
         for ( i = 0; i < 2; i++ )
         {
             z = zones[ i ];
@@ -3547,11 +3573,83 @@ cp_farm()
             }
         }
         cp.frac = ( barn.done + house.done ) / 2;
-        cp_bar( cp.frac );
+        cp_farmbarnow( barn );
+        cp_farmbarnow( house );
         if ( barn.taken && house.taken )
-            return;
+            break;
+    }
+    cp_farmbaroff( barn );
+    cp_farmbaroff( house );
+}
+
+// The barn and the house each have their own bar, next to each other, with the name above it.
+cp_farmbar( z, x, title )
+{
+    z.title = title;
+    z.bars = [];
+    z.labels = [];
+    sides = strtok( "a d", " " );
+    for ( i = 0; i < 2; i++ )
+    {
+        team = game[ "attackers" ];
+        color = ( 0.4, 0.9, 0.4 );
+        if ( sides[ i ] == "d" )
+        {
+            team = game[ "defenders" ];
+            color = ( 1, 0.4, 0.3 );
+        }
+        h = createserverfontstring( "default", 1.3, team );
+        h setpoint( "TOP", "TOP", x, 44 );
+        h.hidewheninmenu = 1;
+        h settext( title );
+        z.labels[ i ] = h;
+        b = createserverbar( color, 120, 8, undefined, team );
+        b setpoint( "TOP", "TOP", x, 62 );
+        b.hidewheninmenu = 1;
+        b.bar.hidewheninmenu = 1;
+        b.alpha = 0.5;
+        b.bar.alpha = 0;
+        z.bars[ i ] = b;
     }
 }
+
+cp_farmbarnow( z )
+{
+    if ( !isdefined( z.shown ) || abs( z.shown - z.done ) >= 0.004 || ( z.done > 0 ) != ( z.shown > 0 ) )
+    {
+        z.shown = z.done;
+        for ( i = 0; i < 2; i++ )
+        {
+            z.bars[ i ].bar.alpha = z.done > 0;
+            if ( z.done > 0 )
+                z.bars[ i ] updatebar( z.done );
+        }
+    }
+    if ( isdefined( z.toldheld ) && z.toldheld == z.taken )
+        return;
+    z.toldheld = z.taken;
+    if ( z.taken )
+    {
+        z.labels[ 0 ] settext( "^2" + z.title + ": yours" );
+        z.labels[ 1 ] settext( "^1" + z.title + ": lost" );
+        return;
+    }
+    z.labels[ 0 ] settext( z.title );
+    z.labels[ 1 ] settext( z.title );
+}
+
+cp_farmbaroff( z )
+{
+    for ( i = 0; i < 2; i++ )
+    {
+        z.bars[ i ].bar destroy();
+        if ( isdefined( z.bars[ i ].barframe ) && z.bars[ i ].barframe != z.bars[ i ] )
+            z.bars[ i ].barframe destroy();
+        z.bars[ i ] destroy();
+        z.labels[ i ] destroy();
+    }
+}
+
 
 cp_power()
 {
@@ -3577,6 +3675,9 @@ cp_power()
             now = "charging";
             done = min( 1, done + 0.2 / 90 );
         }
+        // it loses its charge again while nobody charges it, or while a defender blocks it
+        if ( now != "charging" )
+            done = max( 0, done - 0.2 / cp.draintime );
         if ( now != was )
         {
             was = now;
@@ -3824,6 +3925,8 @@ cp_carry( p )
     p.cp_oldgun = p getcurrentweapon();
     p switchtoweapon( "fiveseven_mp" );
     p thread cp_carrierlimits();
+    if ( p istestclient() )
+        p thread cp_botdeliver();
     cp_say( "^2" + p.name + " has the bomb!^7  Get it to the bus", "^1" + p.name + " has the bomb!" );
     cp_changeicon( "bomb", "waypoint_defend", "waypoint_kill" );
     println( "CAMP: " + p.name + " picked the bomb up" );
@@ -3843,6 +3946,91 @@ cp_carrierlimits()
             self switchtoweapon( "fiveseven_mp" );
         wait 0.4;
     }
+}
+
+// A bot with the bomb runs to the bus and nothing else. It shoots back on the way, but it doesn't
+// chase anyone or hide. The bus stands on its stop, so it goes for a place next to it.
+cp_botdeliver()
+{
+    self endon( "disconnect" );
+    self endon( "cp_nobomb" );
+    self endon( "death" );
+    cp = level.cp;
+    self cancelgoal( "cp" );
+    self.cp_goalname = "deliver";
+    self.cp_leaving = undefined;
+    spot = undefined;
+    next = 0;
+    best = distance2d( self.origin, cp.stop );
+    bettertime = gettime();
+    for ( ;; )
+    {
+        far = distance2d( self.origin, cp.stop );
+        if ( far < best - 60 )
+        {
+            best = far;
+            bettertime = gettime();
+        }
+        // no closer for 12 seconds: on to a path point nearer to the bus
+        if ( gettime() > bettertime + 12000 )
+        {
+            nodes = getnodesinradius( self.origin, 450, 60, 200, "Path" );
+            go = undefined;
+            near = far;
+            for ( i = 0; i < nodes.size; i++ )
+                if ( distance2d( nodes[ i ].origin, cp.stop ) < near )
+                {
+                    near = distance2d( nodes[ i ].origin, cp.stop );
+                    go = nodes[ i ].origin;
+                }
+            println( "CPBOT: " + self.name + " is stuck with the bomb at " + self.origin );
+            if ( isdefined( go ) )
+                self setorigin( cp_ground( go ) + ( 0, 0, 4 ) );
+            best = near;
+            bettertime = gettime();
+            next = 0;
+        }
+        if ( !isdefined( spot ) || gettime() > next )
+        {
+            spot = self cp_dropoff();
+            next = gettime() + 4000;
+            self cancelgoal( "cp" );
+        }
+        self cancelgoal( "enemy_patrol" );
+        self cancelgoal( "cover" );
+        self cancelgoal( "flee" );
+        self.cp_goalfor = spot;
+        if ( !self hasgoal( "cp" ) )
+            self addgoal( spot, 24, 4, "cp" );
+        wait 0.15;
+    }
+}
+
+// The closest place next to the bus that this bot has a way to.
+cp_dropoff()
+{
+    cp = level.cp;
+    nodes = getnodesinradius( cp.stop, 235, 0, 200, "Path" );
+    best = undefined;
+    any = undefined;
+    for ( i = 0; i < nodes.size; i++ )
+    {
+        o = nodes[ i ].origin;
+        l = level.tz_thebus worldtolocalcoords( o );
+        if ( abs( l[ 1 ] ) < 85 && l[ 0 ] > -130 && l[ 0 ] < 420 )
+            continue;       // under the bus
+        if ( !isdefined( any ) || distance2d( o, self.origin ) < distance2d( any, self.origin ) )
+            any = o;
+        if ( isdefined( best ) && distance2d( o, self.origin ) >= distance2d( best, self.origin ) )
+            continue;
+        if ( findpath( self.origin, o, undefined, 0, 1 ) )
+            best = o;
+    }
+    if ( isdefined( best ) )
+        return best;
+    if ( isdefined( any ) )
+        return any;
+    return cp_besidebus().origin;
 }
 
 cp_uncarry( p )
@@ -3970,6 +4158,8 @@ cp_spawnplayer( predicted )
         return;
     }
     self spawn( spot.origin, spot.angles, "tdm" );
+    if ( level.cp.step == 4 )
+        println( "CAMP: " + self.name + " " + self cp_mine() + " comes in at " + spot.origin + ", bus at " + int( level.tz_busat ) );
     if ( !isdefined( self.cp_role ) )
         self.cp_role = randomint( 100 );
     self.cp_out = undefined;
@@ -4191,14 +4381,35 @@ cp_farmspot()
     return s;
 }
 
-// On the road: attackers a short run behind the bus, defenders ahead of it.
+// On the road the spawns move along with the bus: attackers come in a short run behind it,
+// defenders ahead of it. The emptiest of a few places.
 cp_roadspot( side )
 {
-    at = level.tz_busat - 750;
+    best = undefined;
+    bestfar = -1;
+    for ( i = 0; i < 5; i++ )
+    {
+        s = cp_roadplace( side );
+        far = 100000;
+        for ( k = 0; k < level.players.size; k++ )
+            if ( level.players[ k ] != self && isalive( level.players[ k ] ) )
+                far = min( far, distance( level.players[ k ].origin, s.origin ) );
+        if ( far > bestfar )
+        {
+            bestfar = far;
+            best = s;
+        }
+    }
+    return best;
+}
+
+cp_roadplace( side )
+{
+    at = level.tz_busat - 550;
     look = 200;
     if ( side == "d" )
     {
-        at = min( level.tz_busat + 1700, level.cp.steps[ 5 ].bus + 600 );
+        at = min( level.tz_busat + 1400, level.cp.steps[ 5 ].bus + 600 );
         look = -200;
     }
     at += randomintrange( -120, 120 );
@@ -5055,8 +5266,8 @@ cp_botthink()
         self cp_busboards();
         return;
     }
-    if ( isdefined( self.cp_leaving ) )
-        return;
+    if ( isdefined( self.cp_leaving ) || isdefined( self.cp_carrying ) )
+        return;     // cp_botdeliver moves the one with the bomb
     self cp_botboards();
     self cp_botstuck();
 
@@ -5174,7 +5385,9 @@ cp_botjob( side )
     role = self.cp_role;
     own = self cp_number( side );
     // a teammate's dog tag close by comes first, but not for the only one standing in a point
-    if ( cp_haslives( side ) && !isdefined( self.cp_carrying ) && !self cp_needed( side ) )
+    // and the bomb comes before the tags
+    fetch = side == "a" && cp.step == 1 && !cp.travel && isdefined( cp.bomb ) && !isdefined( cp.bomb.carrier ) && self cp_closest( "a", cp.bomb.ent.origin, 2 );
+    if ( cp_haslives( side ) && !fetch && !isdefined( self.cp_carrying ) && !self cp_needed( side ) )
         for ( i = 0; i < cp.tags.size; i++ )
             if ( isdefined( cp.tags[ i ] ) && cp.tags[ i ].side == side && distance( self.origin, cp.tags[ i ].origin ) < 300 && self cp_closest( side, cp.tags[ i ].origin, 1 ) )
                 return cp_job( "tag", cp.tags[ i ].origin, 0, 3 );
@@ -5224,7 +5437,7 @@ cp_botjob( side )
                 return cp_job( "guard the bomb", cp.charger, 450, 2 );
             return cp_job( "hold the bomb", cp.charger, 120, 3 );
         case 4:
-            return cp_job( "bus", cp_ground( cp.target + ( 0, 0, 20 ) ), 0, 3 );
+            return cp_job( "bus", cp_busside( own ), 0, 3 );
         case 5:
             near = cp_alarm( side, cp.safe, 260 );
             // the side with work at the safe: attackers plant it, defenders defuse it
@@ -5243,6 +5456,37 @@ cp_botjob( side )
             return cp_job( "hold the safe", cp.safe, 220, 3 );
     }
     return undefined;
+}
+
+// A place next to the bus, a little ahead of its middle because it drives on. Under the bus there
+// is no path, a bot sent there would stay where it is.
+cp_busside( own )
+{
+    bus = level.tz_thebus;
+    y = 150;
+    if ( own % 2 )
+        y = -150;
+    want = bus localtoworldcoords( ( 200 - int( own / 2 ) % 2 * 120, y, 20 ) );
+    mid = bus localtoworldcoords( ( 140, 0, 20 ) );
+    nodes = getnodesinradius( mid, 400, 0, 200, "Path" );
+    best = undefined;
+    bestfar = 100000;
+    for ( i = 0; i < nodes.size; i++ )
+    {
+        o = nodes[ i ].origin;
+        l = bus worldtolocalcoords( o );
+        if ( abs( l[ 1 ] ) < 85 && l[ 0 ] > -130 && l[ 0 ] < 420 )
+            continue;
+        far = distance2d( o, want );
+        if ( far < bestfar )
+        {
+            bestfar = far;
+            best = o;
+        }
+    }
+    if ( isdefined( best ) )
+        return best;
+    return cp_ground( want );
 }
 
 // Nobody else of this team is in the point.

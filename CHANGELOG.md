@@ -2,7 +2,7 @@
 
 ## 1.7 - Campaigns test, one-shot Python and Mag Of Holding
 
-Three downloads: **ChaosGunGame-v1.7.zip** (full, with the custom guns and Chaos TDM Draft), **ChaosGunGame-v1.7-Classic.zip** (normal guns, Gun Game only) and **ChaosGunGame-v1.7-Campaigns-Test.zip** (the unfinished new mode, a separate mod). Host and friends should all update: everyone's files have to match.
+Two downloads: **ChaosGunGame-v1.7.zip** (full, with the custom guns and all the new modes) and **ChaosGunGame-v1.7-Classic.zip** (normal guns, Gun Game only). Host and friends should all update: everyone's files have to match.
 
 ### Campaigns: testable, but not playable
 The new objective mode can be tried for the first time. It is **testable, but not playable**: parts are unfinished, things will break, and it isn't ready for a real match yet.
@@ -12,8 +12,17 @@ The new objective mode can be tried for the first time. It is **testable, but no
 - Both teams have at least 4 players, and bots fill the empty places.
 - Build and break boards on windows, refill at ammo crates, climb through windows and over fences.
 - A short cutscene shows all six places at the start. Everyone can vote to skip it.
-- **It is its own mod,** so it doesn't touch Chaos Gun Game. How to start it is in the README.
-- CAMPAIGNS in the full version's game mode menu still can't be picked.
+- **It has its own game mode:** pick CAMPAIGNS under MODDED GAMEMODES. The map changes by itself, and the campaign only works there. Zombies has to be installed, because it uses the TranZit map from your own game.
+- The Diner: bring the bomb to the bus. Bots can deliver it too.
+- The Farm: the barn and the house each have their own progress bar.
+- The Power Station: the bomb slowly loses its charge while nobody charges it.
+- The Road to Town: both teams spawn close to the bus and move along with it.
+
+### Cops and Robbers TDM (test version)
+- New mode under MODDED GAMEMODES: Team Deathmatch where everybody plays a Cops n Robbers class. No scorestreaks.
+
+### Sawn-Off (full version)
+- More reserve ammo: 40 shells instead of 28, and 36 instead of 24 when you hold two.
 
 ### Python (full version)
 - **One shot for every click.** Holding the trigger doesn't keep firing any more.

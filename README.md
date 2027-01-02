@@ -2,13 +2,13 @@
 
 A **Black Ops II** multiplayer mod for **[Plutonium](https://plutonium.pw/)** that turns Gun Game into chaos: random guns, random attachment builds for every player, random perks, care packages and a roulette wheel that picks random events faster and faster.
 
-> Changes **Gun Game** and adds a new mode, **Chaos TDM Draft**. The full version also lets you use its custom guns in your own classes. Everything else about the normal modes stays the same.
+> Changes **Gun Game** and adds new modes: **Chaos TDM Draft**, **Cops and Robbers TDM** and an unfinished **Campaigns**. The full version also lets you use its custom guns in your own classes. Everything else about the normal modes stays the same.
 
 **Website:** https://akkingstudio.github.io/ChaosGunGame-BO2/
 
 ---
 
-> **New in 1.7:** a first **Campaigns** test, a Python that fires one shot per click, and the **Mag Of Holding** legendary in Chaos TDM Draft. See the **[full change list](CHANGELOG.md)**.
+> **New in 1.7:** a first **Campaigns** test, the new **Cops and Robbers TDM** mode, a Python that fires one shot per click, and the **Mag Of Holding** legendary in Chaos TDM Draft. See the **[full change list](CHANGELOG.md)**.
 >
 > **Campaigns is testable, but not playable.** It is unfinished and will break. [How to try it](#campaigns-testable-but-not-playable).
 
@@ -35,11 +35,15 @@ A new objective mode that is **still being made**. You can test it now, but it i
 On the first map, **Bandits In Transit** (TranZit in multiplayer), attackers push from the Bus Depot to Town in six steps while the defenders try to stop them. Then the teams swap sides.
 
 **How to test it**
-1. Download **ChaosGunGame-v1.7-Campaigns-Test.zip** and put the `campaigns_test` folder in `%localappdata%\Plutonium\storage\t6\mods`.
-2. In Plutonium's Black Ops II **multiplayer**, open **Mods** and load **Campaigns Test**. It is a separate mod, so load it instead of Chaos Gun Game.
-3. Make a private match with **Team Deathmatch** on the map **Bandits In Transit**. Bots join by themselves.
+1. Get the **Full** version and load **Chaos Gun Game** from the Mods menu. Campaigns is part of it, there is nothing extra to download.
+2. Start a private match and open **Change Game Mode > MODDED GAMEMODES > CAMPAIGNS**. The map changes to **Bandits In Transit** by itself.
+3. Start the match. Bots join by themselves.
 
-It uses the TranZit map from your own game, so Zombies has to be installed. Type `camp_skip 1` in the console to finish the current step. CAMPAIGNS in the full version's menu still can't be picked.
+It uses the TranZit map from your own game, so Zombies has to be installed (for everyone in the match). The campaign only works in this mode. Type `camp_skip 1` in the console to finish the current step.
+
+## Cops and Robbers TDM (test version)
+
+Also in the **Full** version, under MODDED GAMEMODES. Team Deathmatch where everybody plays a class: Demolitionist, Bandit, Desperado, Rustler or Vulture for the robbers, Deputy, Sheriff, Jailer, Rancher or Miner for the cops, and a few classes for both sides. Some classes can only be taken by one player per team. There are no scorestreaks, and bots fill the match up to 12 players (`seta cnr_bots 0` turns them off).
 
 ## Auto updater
 

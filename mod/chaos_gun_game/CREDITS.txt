@@ -34,3 +34,14 @@ Model credits
 - Sawn-Off and its Bayonet: "Dual Shotguns | Free download" (https://sketchfab.com/3d-models/dual-shotguns-free-download-53c853edd6a141fa90914118cf1bfa0f) by JonParrish on Sketchfab (CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)). Split into moving parts, rescaled and animated.
 - Winchester 1873: "Winchester 1873 - free model" (https://sketchfab.com/3d-models/winchester-1873-free-model-c781f7f4ad8042f789b979ebbbe75944) by Danya on Sketchfab (CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)). Split into moving parts, rescaled and animated. Its sling is also used on the Winchester 1897.
 - Winchester 1897: "Winchester Model 1897" (https://sketchfab.com/3d-models/winchester-model-1897-6194ecd23344442fb23f5820f895a0d8) by buh on Sketchfab (CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)). Split into moving parts, rescaled and animated.
+
+Campaigns model credits (both CC BY 4.0, https://creativecommons.org/licenses/by/4.0/)
+
+- The bomb: "Atomic Bomb | Trinity Nuclear Test" by Sameer.Rayeen (https://sketchfab.com/Sameer.Usman)
+  https://sketchfab.com/3d-models/atomic-bomb-trinity-nuclear-test-49205a3213964b83998b3263a180cf07
+  Changed: fewer triangles, one texture, a smaller copy to carry.
+- The ammo crate: "Ammo box" by Hurricane (https://sketchfab.com/pavelsmith15)
+  https://sketchfab.com/3d-models/ammo-box-05df245c7a7d4db1b6303ce57a9b0529
+  Changed: resized for the game.
+
+The map is TranZit from Black Ops II. It is not included: the mod loads it from your own game.
