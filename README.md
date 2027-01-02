@@ -49,6 +49,8 @@ Also in the **Full** version, under MODDED GAMEMODES. Team Deathmatch where ever
 
 Windows: download [Play-Chaos-Gun-Game.bat](Play-Chaos-Gun-Game.bat), close the game and double-click it. It installs the newest Full version from the latest release, keeps your previous copy as `chaos_gun_game_old`, then opens Plutonium.
 
+**"Bad Image" or `XINPUT1_3.dll` error?** A Windows file on your PC is damaged or missing. Download [Fix-DirectX.bat](Fix-DirectX.bat), close Plutonium and double-click it. It repairs the old DirectX files with Microsoft's own installer. Restart your PC afterwards.
+
 ## Features
 
 ### Custom guns (full version)
